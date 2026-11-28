@@ -4278,13 +4278,22 @@
         let usersPresenceMap = {};
 
         function saveStorage() {
-            localStorage.setItem('happynation_adm_br7_users', JSON.stringify(usersData));
-            localStorage.setItem('happynation_admin_recargas', JSON.stringify(recargasData));
-            localStorage.setItem('happynation_admin_cnhs', JSON.stringify(cnhsData));
-            localStorage.setItem('happynation_admin_atestados', JSON.stringify(atestadosData));
-            localStorage.setItem('happynation_admin_exames', JSON.stringify(examesData));
-            localStorage.setItem('happynation_indicacoes', JSON.stringify(indicacoesData));
-            localStorage.setItem('happynation_assinantes', JSON.stringify(assinantesData));
+            try { localStorage.setItem('happynation_adm_br7_users', JSON.stringify(usersData)); } catch(e){}
+            try { localStorage.setItem('happynation_admin_recargas', JSON.stringify(recargasData)); } catch(e){}
+            try {
+                const safeCnhs = (cnhsData || []).map(c => {
+                    if (c && c.foto && c.foto.length > 500) {
+                        const { foto, ...rest } = c;
+                        return rest;
+                    }
+                    return c;
+                });
+                localStorage.setItem('happynation_admin_cnhs', JSON.stringify(safeCnhs));
+            } catch(e) {}
+            try { localStorage.setItem('happynation_admin_atestados', JSON.stringify(atestadosData)); } catch(e){}
+            try { localStorage.setItem('happynation_admin_exames', JSON.stringify(examesData)); } catch(e){}
+            try { localStorage.setItem('happynation_indicacoes', JSON.stringify(indicacoesData)); } catch(e){}
+            try { localStorage.setItem('happynation_assinantes', JSON.stringify(assinantesData)); } catch(e){}
 
             // Sincroniza em tempo real com o usuário logado para o index.html e demais páginas
             try {
@@ -7758,9 +7767,9 @@
             }
 
             // 1. Atualiza visual do painel e cache local
-            saveStorage();
-            renderUsersTable();
             closeModal('modalSaldo');
+            renderUsersTable();
+            try { saveStorage(); } catch(eStorage) {}
             showToast(`⚡ R$ ${amount.toFixed(2).replace('.', ',')} creditado para ${activeUserForSaldo.nome}! Novo saldo: R$ ${novoSaldo.toFixed(2).replace('.', ',')}`);
 
             // 2. Persiste direto no PostgreSQL do Supabase via REST nativo garantido
