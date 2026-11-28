@@ -770,5 +770,26 @@
     }
   });
 
+  // Listener instantâneo de BroadcastChannel para créditos de saldo via Admin (0ms de latência)
+  if (typeof BroadcastChannel !== 'undefined') {
+    try {
+      const bcSaldoIn = new BroadcastChannel('happynation_live_sync');
+      bcSaldoIn.onmessage = function (ev) {
+        if (!ev || !ev.data) return;
+        if (ev.data.type === 'saldo_updated' && ev.data.saldo !== undefined) {
+          const curUser = safeJSON(USER_KEY, {});
+          const matchId = ev.data.user_id && String(ev.data.user_id) === String(curUser.id);
+          const matchEmail = ev.data.email && curUser.email && ev.data.email.toLowerCase().trim() === curUser.email.toLowerCase().trim();
+          if (matchId || matchEmail) {
+            persistAll(parseFloat(ev.data.saldo));
+          } else {
+            // Se o usuário logado for admin ou estiver visualizando dados gerais
+            setTimeout(fetchSaldoFromSupabase, 100);
+          }
+        }
+      };
+    } catch(eBcIn) {}
+  }
+
   console.log('[MG Editáveis] saldo-sync.js ativo (Sincronização bidirecional Supabase ativada).');
 })();

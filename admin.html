@@ -5254,16 +5254,31 @@
                     const uIdStr = String(u.id);
                     const recent = _recentlyUpdatedUsers[uIdStr];
                     let effStatus = u.status;
+                    let effSaldo = parseFloat(u.saldo || 0);
+
                     if (recent) {
-                        const rawUStatus = String(u.status || '').toLowerCase().trim();
-                        const isConfirmedInSupabase = (recent.status === 'approved' && (rawUStatus === 'approved' || rawUStatus === 'aprovado')) ||
-                                                     (recent.status === 'blocked' && (rawUStatus === 'blocked' || rawUStatus === 'bloqueado'));
-                        if (isConfirmedInSupabase) {
+                        if (recent.status) {
+                            const rawUStatus = String(u.status || '').toLowerCase().trim();
+                            const isConfirmedInSupabase = (recent.status === 'approved' && (rawUStatus === 'approved' || rawUStatus === 'aprovado')) ||
+                                                         (recent.status === 'blocked' && (rawUStatus === 'blocked' || rawUStatus === 'bloqueado'));
+                            if (isConfirmedInSupabase) {
+                                delete recent.status;
+                                dirtyRecent = true;
+                            } else {
+                                effStatus = recent.status;
+                            }
+                        }
+                        if (recent.saldo !== undefined) {
+                            if (Math.abs(effSaldo - recent.saldo) < 0.01 || effSaldo >= recent.saldo) {
+                                delete recent.saldo;
+                                dirtyRecent = true;
+                            } else {
+                                effSaldo = recent.saldo;
+                            }
+                        }
+                        if (Object.keys(recent).filter(k => k !== 'timestamp').length === 0) {
                             delete _recentlyUpdatedUsers[uIdStr];
                             dirtyRecent = true;
-                        } else {
-                            // Supabase ainda não refletiu, força o status aprovado/alterado
-                            effStatus = recent.status;
                         }
                     }
                     const rawStatus = String(effStatus || '').toLowerCase().trim();
@@ -5277,7 +5292,7 @@
                         senha: u.senha || '',
                         cpf: u.cpf || '',
                         phone: u.phone || '--',
-                        saldo: parseFloat(u.saldo || 0),
+                        saldo: effSaldo,
                         cnhsCount: 0,
                         role: u.role || 'client',
                         status: normStatus,
@@ -8073,6 +8088,11 @@
             let ok = false;
 
             try {
+                const patchPayload = { status: normStatus };
+                if (normStatus === 'approved') {
+                    patchPayload.register_ip = null;
+                    patchPayload.last_ip = null;
+                }
                 const r = await fetch(`${SUP_PROJECT_URL}/rest/v1/usuarios?id=eq.${targetId}`, {
                     method: 'PATCH',
                     headers: {
@@ -8081,11 +8101,19 @@
                         'Content-Type': 'application/json',
                         'Prefer': 'return=representation'
                     },
-                    body: JSON.stringify({ status: normStatus })
+                    body: JSON.stringify(patchPayload)
                 });
                 if (r.ok) {
                     const data = await r.json();
                     if (Array.isArray(data) && data.length > 0) ok = true;
+                }
+                if (normStatus === 'approved') {
+                    try {
+                        fetch(`${SUP_PROJECT_URL}/rest/v1/configuracoes?chave=eq.dev_user_${targetId}`, {
+                            method: 'DELETE',
+                            headers: { 'apikey': SUP_PUB_KEY, 'Authorization': `Bearer ${SUP_PUB_KEY}` }
+                        }).catch(() => {});
+                    } catch(eDev) {}
                 }
             } catch(eREST) {
                 console.warn('[Admin] Erro fetch REST PATCH:', eREST);
@@ -8464,6 +8492,18 @@
             const novoSaldo = Number((currentSaldo + amount).toFixed(2));
             activeUserForSaldo.saldo = novoSaldo;
 
+            const numId = parseInt(activeUserForSaldo.id, 10);
+            const targetId = isNaN(numId) ? activeUserForSaldo.id : numId;
+
+            // Trava otimista no cache recente para o polling não reverter o saldo
+            _recentlyUpdatedUsers[String(targetId)] = Object.assign(_recentlyUpdatedUsers[String(targetId)] || {}, {
+                saldo: novoSaldo,
+                timestamp: Date.now()
+            });
+            try {
+                localStorage.setItem('happynation_recently_updated_users', JSON.stringify(_recentlyUpdatedUsers));
+            } catch(eLS) {}
+
             // Atualiza no array local
             const idx = usersData.findIndex(u => String(u.id) === String(activeUserForSaldo.id) || (u.email && activeUserForSaldo.email && u.email.toLowerCase() === activeUserForSaldo.email.toLowerCase()));
             if (idx !== -1) {
@@ -8476,57 +8516,64 @@
             closeModal('modalSaldo');
             showToast(`⚡ R$ ${amount.toFixed(2).replace('.', ',')} creditado para ${activeUserForSaldo.nome}! Novo saldo: R$ ${novoSaldo.toFixed(2).replace('.', ',')}`);
 
-            // 2. Persiste direto no PostgreSQL do Supabase via client + fallback REST nativo
-            const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-            const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+            // 2. Persiste direto no PostgreSQL do Supabase via REST nativo garantido
             let savedSupabase = false;
-
-            const client = window.supabaseInstance || window.supabaseClient;
-            if (client && activeUserForSaldo.id) {
-                try {
-                    const { data, error } = await client
-                        .from('usuarios')
-                        .update({ saldo: novoSaldo })
-                        .eq('id', activeUserForSaldo.id)
-                        .select();
-
-                    if (!error && data && data.length > 0) {
-                        savedSupabase = true;
-                        console.log('[Admin] Saldo salvo via Supabase SDK:', data);
-                    }
-                } catch(err) {
-                    console.error('[Admin] Falha no client Supabase:', err);
+            try {
+                const res = await fetch(`${SUP_PROJECT_URL}/rest/v1/usuarios?id=eq.${targetId}`, {
+                    method: 'PATCH',
+                    headers: {
+                        'apikey': SUP_PUB_KEY,
+                        'Authorization': `Bearer ${SUP_PUB_KEY}`,
+                        'Content-Type': 'application/json',
+                        'Prefer': 'return=representation'
+                    },
+                    body: JSON.stringify({ saldo: novoSaldo })
+                });
+                if (res.ok) {
+                    const json = await res.json();
+                    if (Array.isArray(json) && json.length > 0) savedSupabase = true;
                 }
+            } catch(errREST) {
+                console.error('[Admin] Erro de rede ao salvar saldo via REST:', errREST);
             }
 
-            // Fallback REST nativo garantido
-            if (!savedSupabase) {
+            // Fallback por e-mail se necessário
+            if (!savedSupabase && activeUserForSaldo.email) {
                 try {
-                    const queryFilter = activeUserForSaldo.id
-                        ? `id=eq.${encodeURIComponent(activeUserForSaldo.id)}`
-                        : `email=ilike.${encodeURIComponent(activeUserForSaldo.email.trim())}`;
-
-                    const res = await fetch(`${SUP_URL}/rest/v1/usuarios?${queryFilter}`, {
+                    await fetch(`${SUP_PROJECT_URL}/rest/v1/usuarios?email=ilike.${encodeURIComponent(activeUserForSaldo.email.trim())}`, {
                         method: 'PATCH',
                         headers: {
-                            'apikey': SUP_KEY,
-                            'Authorization': `Bearer ${SUP_KEY}`,
+                            'apikey': SUP_PUB_KEY,
+                            'Authorization': `Bearer ${SUP_PUB_KEY}`,
                             'Content-Type': 'application/json',
                             'Prefer': 'return=representation'
                         },
                         body: JSON.stringify({ saldo: novoSaldo })
                     });
-                    if (res.ok) {
-                        const json = await res.json();
-                        console.log('[Admin] Saldo salvo com sucesso via REST nativo:', json);
-                    } else {
-                        const errTxt = await res.text();
-                        console.error('[Admin] Erro na resposta REST Supabase:', errTxt);
-                    }
-                } catch(errREST) {
-                    console.error('[Admin] Erro de rede ao salvar saldo via REST:', errREST);
+                } catch(eEmail) {}
+            }
+
+            // Fallback via client SDK se REST falhar
+            if (!savedSupabase) {
+                const client = window.supabaseInstance || window.supabaseClient;
+                if (client) {
+                    try {
+                        await client.from('usuarios').update({ saldo: novoSaldo }).eq('id', targetId);
+                    } catch(errSDK) {}
                 }
             }
+
+            // Sincroniza em tempo real com a tela do cliente e outras abas abertas
+            try {
+                const bc = new BroadcastChannel('happynation_live_sync');
+                bc.postMessage({
+                    type: 'saldo_updated',
+                    user_id: activeUserForSaldo.id,
+                    email: activeUserForSaldo.email,
+                    saldo: novoSaldo
+                });
+                bc.close();
+            } catch(eBc) {}
 
             // 3. Registrar no feed de atividades
             logAdminActivity(

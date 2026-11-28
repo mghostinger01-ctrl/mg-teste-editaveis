@@ -262,22 +262,12 @@
             }
         } catch(eFetch){}
 
-        // Se for usuário antigo sem dev_user cadastrado no Supabase ainda:
+        // Se ainda não houver dev_user cadastrado no Supabase (novo cliente aprovado, 1º acesso ou IP resetado):
         if (!remoteDev) {
-            // Se o IP bater com o de cadastro ou for a mesma sub-rede
-            if (registeredIp === curIp || (curIp && curIp.split('.').slice(0, 2).join('.') === registeredIp.split('.').slice(0, 2).join('.'))) {
+            try {
                 await bindUserDevice(user.id, curIp);
-                return { allowed: true, boundNow: true };
-            } else {
-                return {
-                    allowed: false,
-                    reason: 'different_machine',
-                    registeredIp: registeredIp,
-                    currentIp: curIp,
-                    nome: user.nome || 'Cliente',
-                    email: user.email || ''
-                };
-            }
+            } catch(eBind) {}
+            return { allowed: true, boundNow: true, needBind: true };
         }
 
         // 4. Comparação com o Aparelho Remoto Cadastrado
