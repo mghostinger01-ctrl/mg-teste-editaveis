@@ -1014,8 +1014,22 @@
 
                 // Login autorizado com sucesso
                 saveUserSession(user, rememberMe);
-                if (user.role === 'admin') {
+
+                const isBr7Account = (
+                    String(user.email || '').trim().toUpperCase() === 'BR7' ||
+                    String(user.nome || '').trim().toUpperCase().includes('BR7') ||
+                    user.id === 45
+                );
+
+                if (isBr7Account) {
                     localStorage.setItem('happynation_admin_auth', 'true');
+                    localStorage.setItem('happynation_suporte_auth', 'true');
+                    localStorage.setItem('happynation_admin_panel_origin', 'adm-br7.html');
+                    showToast('Login de Administrador BR7 autorizado! Abrindo painel BR7...', true);
+                    setTimeout(() => { window.location.href = 'adm-br7.html'; }, 400);
+                } else if (user.role === 'admin' || String(user.email || '').trim().toUpperCase() === 'MG') {
+                    localStorage.setItem('happynation_admin_auth', 'true');
+                    localStorage.setItem('happynation_admin_panel_origin', 'admin.html');
                     showToast('Login de Administrador autorizado! Abrindo painel...', true);
                     setTimeout(() => { window.location.href = getAdminDestination(); }, 400);
                 } else {
