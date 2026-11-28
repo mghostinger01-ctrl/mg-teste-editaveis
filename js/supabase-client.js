@@ -188,10 +188,20 @@
                 localStorage.setItem('happynation_last_sync_event', JSON.stringify({ type: 'activity_created', activity: actPayload, time: Date.now() }));
             } catch(e) {}
 
-            // 3. Salva no Supabase Cloud na tabela atividades
+            // 3. Salva no Supabase Cloud na tabela atividades (sem a coluna status que não existe na tabela)
             try {
+                const dbPayload = {
+                    tipo: actPayload.tipo,
+                    descricao: actPayload.descricao,
+                    user_nome: actPayload.user_nome,
+                    valor: actPayload.valor,
+                    sub_rotulo: actPayload.sub_rotulo,
+                    tag_class: actPayload.tag_class,
+                    tag_text: actPayload.tag_text,
+                    created_at: actPayload.created_at
+                };
                 if (client) {
-                    await client.from('atividades').insert([actPayload]);
+                    await client.from('atividades').insert([dbPayload]);
                 } else {
                     await fetch('https://bgaurmeuimrtvawworxv.supabase.co/rest/v1/atividades', {
                         method: 'POST',
@@ -200,7 +210,7 @@
                             'Authorization': 'Bearer sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
                             'Content-Type': 'application/json'
                         },
-                        body: JSON.stringify(actPayload)
+                        body: JSON.stringify(dbPayload)
                     });
                 }
             } catch(e) {

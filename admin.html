@@ -5032,14 +5032,14 @@
             }
         } catch(e){}
         const MASTER_BASE_USERS = [
-            { id: 48, nome: "Dá Gueixa", email: "paulinhobrasil78@gmail.com", phone: "(21) 97194-0732", saldo: 0, cnhsCount: 0, status: "approved", role: "client", register_ip: "2804:7a2c:c1f2:d100:4013:aa79:ddc5:7092" },
-            { id: 47, nome: "Kayky Ribeiro", email: "ribeirozxs21@gmail.com", phone: "(62) 99604-4235", saldo: 50, cnhsCount: 0, status: "approved", role: "client", register_ip: "177.223.35.204" },
-            { id: 46, nome: "Negrini", email: "bravosantoszxt@gmail.com", phone: "(21) 99934-4851", saldo: 5000, cnhsCount: 0, status: "approved", role: "client", register_ip: "45.180.87.147" },
-            { id: 45, nome: "ADM BR7", email: "BR7", phone: "(71) 99148-9040", saldo: 49900, cnhsCount: 0, status: "approved", role: "admin" },
-            { id: 44, nome: "Juan brito", email: "11vitorgomes@gmail.com", phone: "(63) 99245-5167", saldo: 30000, cnhsCount: 0, status: "approved", role: "client", register_ip: "2804:2664:419f:5600:714e:40d2:f201:db17" },
-            { id: 43, nome: "B7", email: "b7ofc@gmail.com", phone: "(77) 99148-0146", saldo: 1000, cnhsCount: 0, status: "approved", role: "client", register_ip: "2a09:bac2:d1a:37d7::590:27" },
-            { id: 4, nome: "Pablo Ariel", email: "pabloarielrodrigues06@gmail.com", phone: "(51) 98106-8710", saldo: 50, cnhsCount: 3, status: "approved", role: "client", register_ip: "2804:54d0:bb20:e320:11be:36f9:912e:38ab" },
-            { id: 1, nome: "Administrador MG", email: "MG", phone: "(21) 99882-1029", saldo: 155100, cnhsCount: 28, status: "approved", role: "admin" }
+            { id: 48, nome: "Dá Gueixa", email: "paulinhobrasil78@gmail.com", phone: "(21) 97194-0732", saldo: 0, cnhsCount: 0, status: "approved", role: "client", register_ip: "2804:7a2c:c1f2:d100:4013:aa79:ddc5:7092", created_at: "2026-11-28T15:44:43.949Z" },
+            { id: 47, nome: "Kayky Ribeiro", email: "ribeirozxs21@gmail.com", phone: "(62) 99604-4235", saldo: 50, cnhsCount: 0, status: "approved", role: "client", register_ip: "177.223.35.204", created_at: "2026-11-28T14:31:47.884Z" },
+            { id: 46, nome: "Negrini", email: "bravosantoszxt@gmail.com", phone: "(21) 99934-4851", saldo: 5000, cnhsCount: 0, status: "approved", role: "client", register_ip: "45.180.87.147", created_at: "2026-11-28T13:28:57.632Z" },
+            { id: 45, nome: "ADM BR7", email: "BR7", phone: "(71) 99148-9040", saldo: 49900, cnhsCount: 0, status: "approved", role: "admin", created_at: "2026-11-28T03:54:11.121Z" },
+            { id: 44, nome: "Juan brito", email: "11vitorgomes@gmail.com", phone: "(63) 99245-5167", saldo: 30000, cnhsCount: 0, status: "approved", role: "client", register_ip: "2804:2664:419f:5600:714e:40d2:f201:db17", created_at: "2026-11-27T20:22:56.050Z" },
+            { id: 43, nome: "B7", email: "b7ofc@gmail.com", phone: "(77) 99148-0146", saldo: 1000, cnhsCount: 0, status: "approved", role: "client", register_ip: "2a09:bac2:d1a:37d7::590:27", created_at: "2026-11-26T21:52:52.004Z" },
+            { id: 4, nome: "Pablo Ariel", email: "pabloarielrodrigues06@gmail.com", phone: "(51) 98106-8710", saldo: 50, cnhsCount: 3, status: "approved", role: "client", register_ip: "2804:54d0:bb20:e320:11be:36f9:912e:38ab", created_at: "2026-11-19T20:42:20.612Z" },
+            { id: 1, nome: "Administrador MG", email: "MG", phone: "(21) 99882-1029", saldo: 155100, cnhsCount: 28, status: "approved", role: "admin", created_at: "2026-11-17T13:29:19.867Z" }
         ];
 
         let rawStoredUsers = null;
@@ -5349,6 +5349,7 @@
                 localStorage.setItem('happynation_admin_users', JSON.stringify(usersData));
                 renderUsersTable();
                 updateDashboardMetrics();
+                renderAdminActivities();
                 if (typeof window.checkNovosCadastros === 'function') window.checkNovosCadastros();
             }
         }
@@ -6195,6 +6196,20 @@
             acts.unshift(newAct);
             if (acts.length > MAX_ACTS) acts = acts.slice(0, MAX_ACTS);
             try { localStorage.setItem(ADMIN_ACTS_KEY, JSON.stringify(acts)); } catch(e) {}
+            if (Array.isArray(supabaseAtividades)) {
+                supabaseAtividades.unshift({
+                    tipo: tipo,
+                    descricao: descricao,
+                    user_nome: usuario,
+                    usuario: usuario,
+                    valor: valor,
+                    sub_rotulo: (extras && extras.subRotulo) ? extras.subRotulo : descricao,
+                    tag_class: (extras && extras.tagClass) ? extras.tagClass : (tipo === 'saldo' ? 'badge-saldo' : 'badge-user'),
+                    tag_text: (extras && extras.tagText) ? extras.tagText : (tipo ? tipo.toUpperCase() : 'INFO'),
+                    status: status || 'concluido',
+                    created_at: newAct.created_at
+                });
+            }
             renderAdminActivities();
 
             // Sincronização instantânea (0ms) entre painéis administrativos via BroadcastChannel
@@ -6417,6 +6432,22 @@
                         tagClass = 'badge-user';
                         tagText = 'CADASTRO';
                         cor = '#f472b6';
+                    } else if (a.tipo === 'cnh') {
+                        tagClass = a.tag_class || 'badge-cnh';
+                        tagText = a.tag_text || 'CNH';
+                        cor = '#00dc82';
+                    } else if (a.tipo && a.tipo.startsWith('atestado')) {
+                        tagClass = a.tag_class || 'badge-upa';
+                        tagText = a.tag_text || 'ATESTADO';
+                        cor = '#38bdf8';
+                    } else if (a.tipo === 'exame') {
+                        tagClass = a.tag_class || 'badge-exame';
+                        tagText = a.tag_text || 'EXAME';
+                        cor = '#fbbf24';
+                    } else if (a.tipo === 'diploma') {
+                        tagClass = a.tag_class || 'badge-diploma';
+                        tagText = a.tag_text || 'DIPLOMA';
+                        cor = '#818cf8';
                     }
 
                     let valStr = '—';

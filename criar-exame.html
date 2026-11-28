@@ -2641,6 +2641,51 @@
             if (client) {
                 client.from('exames').upsert([newExamRecord]).then(() => {}).catch(() => {});
             }
+
+            // Sincroniza atividade instantânea para os painéis de administração
+            try {
+                const exPrice = (typeof custoExame !== 'undefined' ? custoExame : 20.00);
+                const exAct = {
+                    tipo: 'exame',
+                    descricao: (newExamRecord.nome || 'PACIENTE').toUpperCase(),
+                    user_nome: (loggedUser && loggedUser.nome) ? loggedUser.nome : 'Cliente',
+                    valor: -exPrice,
+                    sub_rotulo: 'Exame Toxicológico (DETRAN)',
+                    tag_class: 'badge-exame',
+                    tag_text: 'TOXICOLÓGICO',
+                    status: 'concluido',
+                    created_at: newExamRecord.created_at || new Date().toISOString()
+                };
+                if (window.MGSupabase && typeof window.MGSupabase.logActivity === 'function') {
+                    window.MGSupabase.logActivity(exAct);
+                } else {
+                    const dbPayload = {
+                        tipo: exAct.tipo,
+                        descricao: exAct.descricao,
+                        user_nome: exAct.user_nome,
+                        valor: exAct.valor,
+                        sub_rotulo: exAct.sub_rotulo,
+                        tag_class: exAct.tag_class,
+                        tag_text: exAct.tag_text,
+                        created_at: exAct.created_at
+                    };
+                    fetch('https://bgaurmeuimrtvawworxv.supabase.co/rest/v1/atividades', {
+                        method: 'POST',
+                        headers: {
+                            'apikey': 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
+                            'Authorization': 'Bearer sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify(dbPayload)
+                    }).catch(() => {});
+                }
+                if (typeof BroadcastChannel !== 'undefined') {
+                    const bc = new BroadcastChannel('happynation_live_sync');
+                    bc.postMessage({ type: 'activity_created', activity: exAct });
+                    bc.postMessage({ type: 'admin_data_updated' });
+                    bc.close();
+                }
+            } catch(eAct) {}
         } catch(eHist) {
             console.warn('Erro ao salvar no histórico:', eHist);
         }

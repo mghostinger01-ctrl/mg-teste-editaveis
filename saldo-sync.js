@@ -549,6 +549,28 @@
           try {
             localStorage.setItem('happynation_last_sync_event', JSON.stringify({ type: 'activity_created', activity: newAct, time: Date.now() }));
           } catch(eLs) {}
+
+          // Persiste permanentemente no banco de dados Supabase na tabela atividades
+          try {
+            fetch(`${SUPABASE_URL}/rest/v1/atividades`, {
+              method: 'POST',
+              headers: {
+                'apikey': SUPABASE_KEY,
+                'Authorization': `Bearer ${SUPABASE_KEY}`,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({
+                user_id: user.id || null,
+                user_nome: userName,
+                tipo: tipo,
+                descricao: String(descricao).toUpperCase(),
+                sub_rotulo: subRotulo || (tipo ? tipo.toUpperCase() : 'Documento'),
+                valor: -Math.abs(val),
+                tag_class: activityPayload.tagClass || 'badge-doc',
+                tag_text: activityPayload.tagText || (tipo ? tipo.toUpperCase() : 'DOC')
+              })
+            }).catch(() => {});
+          } catch(eSupAct) {}
         }
       } catch(eAct) {
         console.warn('[SaldoSync] Erro ao registrar atividade na dedução:', eAct);

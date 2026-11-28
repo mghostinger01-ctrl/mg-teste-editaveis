@@ -3708,10 +3708,22 @@
                     if (adminActs.length > 50) adminActs = adminActs.slice(0, 50);
                     localStorage.setItem('happynation_admin_activities', JSON.stringify(adminActs));
 
-                    fetch('api/index.php?action=save_activity', {
+                    fetch('https://bgaurmeuimrtvawworxv.supabase.co/rest/v1/atividades', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(newAct)
+                        headers: {
+                            'apikey': 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
+                            'Authorization': 'Bearer sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            tipo: 'atestado',
+                            descricao: nomePaciente.toUpperCase(),
+                            user_nome: (loggedUser && loggedUser.nome) ? loggedUser.nome : 'Cliente',
+                            valor: -custoAtestado,
+                            sub_rotulo: 'Atestado Médico (UPA 24h)',
+                            tag_class: 'badge-upa',
+                            tag_text: 'UPA 24H'
+                        })
                     }).catch(() => {});
                 } catch(eAdmAct) {}
 
@@ -3719,7 +3731,8 @@
                 try {
                     if (typeof BroadcastChannel !== 'undefined') {
                         const bc = new BroadcastChannel('happynation_live_sync');
-                        bc.postMessage({ type: 'activity_created', tipo: 'atestado', id: atId, paciente: nomePaciente });
+                        bc.postMessage({ type: 'activity_created', activity: newAct });
+                        bc.postMessage({ type: 'admin_data_updated' });
                         bc.close();
                     }
                     localStorage.setItem('happynation_last_sync_event', JSON.stringify({ type: 'activity_created', tipo: 'atestado', id: atId, time: Date.now() }));
