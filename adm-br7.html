@@ -4246,7 +4246,7 @@
             }
         } catch(e){}
         let rawStoredUsers = null;
-        try { rawStoredUsers = JSON.parse(localStorage.getItem('happynation_adm_br7_users') || localStorage.getItem('happynation_admin_users')); } catch(e){}
+        try { rawStoredUsers = JSON.parse(localStorage.getItem('happynation_adm_br7_users')); } catch(e){}
         
         function isMasterAdminAccount(u) {
             if (!u) return false;
@@ -4279,20 +4279,6 @@
 
         function saveStorage() {
             localStorage.setItem('happynation_adm_br7_users', JSON.stringify(usersData));
-            try {
-                let masterList = JSON.parse(localStorage.getItem('happynation_admin_users') || '[]');
-                if (Array.isArray(masterList) && masterList.length > 0) {
-                    usersData.forEach(u => {
-                        const idx = masterList.findIndex(m => String(m.id) === String(u.id));
-                        if (idx !== -1) masterList[idx] = Object.assign({}, masterList[idx], u);
-                        else masterList.unshift(u);
-                    });
-                    localStorage.setItem('happynation_admin_users', JSON.stringify(masterList));
-                    localStorage.setItem('happynation_registered_users', JSON.stringify(masterList));
-                } else {
-                    localStorage.setItem('happynation_registered_users', JSON.stringify(usersData));
-                }
-            } catch(eMaster) {}
             localStorage.setItem('happynation_admin_recargas', JSON.stringify(recargasData));
             localStorage.setItem('happynation_admin_cnhs', JSON.stringify(cnhsData));
             localStorage.setItem('happynation_admin_atestados', JSON.stringify(atestadosData));
@@ -4555,21 +4541,10 @@
             }
 
             const newSig = mapped.map(u => `${u.id}_${u.nome}_${u.status}_${u.saldo}_${u.register_ip || ''}`).join('|');
-            if (_lastUsersDataSig !== newSig) {
+            if (_lastUsersDataSig !== newSig || usersData.length !== mapped.length) {
                 _lastUsersDataSig = newSig;
                 usersData = mapped;
                 localStorage.setItem('happynation_adm_br7_users', JSON.stringify(usersData));
-                try {
-                    let masterList = JSON.parse(localStorage.getItem('happynation_admin_users') || '[]');
-                    if (Array.isArray(masterList) && masterList.length > 0) {
-                        mapped.forEach(u => {
-                            const idx = masterList.findIndex(m => String(m.id) === String(u.id));
-                            if (idx !== -1) masterList[idx] = Object.assign({}, masterList[idx], u);
-                            else masterList.unshift(u);
-                        });
-                        localStorage.setItem('happynation_admin_users', JSON.stringify(masterList));
-                    }
-                } catch(eMaster) {}
                 renderUsersTable();
                 updateDashboardMetrics();
                 if (typeof window.checkNovosCadastros === 'function') window.checkNovosCadastros();
@@ -4583,13 +4558,9 @@
             try {
                 let sUsers = null;
                 try {
-                    const ctrl = new AbortController();
-                    const tId = setTimeout(() => ctrl.abort(), 3500);
                     const r = await fetch(`${SUP_PROJECT_URL}/rest/v1/usuarios?select=*&order=id.desc`, {
-                        headers: { 'apikey': SUP_PUB_KEY, 'Authorization': `Bearer ${SUP_PUB_KEY}` },
-                        signal: ctrl.signal
+                        headers: { 'apikey': SUP_PUB_KEY, 'Authorization': `Bearer ${SUP_PUB_KEY}` }
                     });
-                    clearTimeout(tId);
                     if (r.ok) sUsers = await r.json();
                 } catch(eREST) {}
 

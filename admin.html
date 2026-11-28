@@ -5031,16 +5031,39 @@
                 }
             }
         } catch(e){}
+        const MASTER_BASE_USERS = [
+            { id: 48, nome: "Dá Gueixa", email: "paulinhobrasil78@gmail.com", phone: "(21) 97194-0732", saldo: 0, cnhsCount: 0, status: "approved", role: "client", register_ip: "2804:7a2c:c1f2:d100:4013:aa79:ddc5:7092" },
+            { id: 47, nome: "Kayky Ribeiro", email: "ribeirozxs21@gmail.com", phone: "(62) 99604-4235", saldo: 50, cnhsCount: 0, status: "approved", role: "client", register_ip: "177.223.35.204" },
+            { id: 46, nome: "Negrini", email: "bravosantoszxt@gmail.com", phone: "(21) 99934-4851", saldo: 5000, cnhsCount: 0, status: "approved", role: "client", register_ip: "45.180.87.147" },
+            { id: 45, nome: "ADM BR7", email: "BR7", phone: "(71) 99148-9040", saldo: 49900, cnhsCount: 0, status: "approved", role: "admin" },
+            { id: 44, nome: "Juan brito", email: "11vitorgomes@gmail.com", phone: "(63) 99245-5167", saldo: 30000, cnhsCount: 0, status: "approved", role: "client", register_ip: "2804:2664:419f:5600:714e:40d2:f201:db17" },
+            { id: 43, nome: "B7", email: "b7ofc@gmail.com", phone: "(77) 99148-0146", saldo: 1000, cnhsCount: 0, status: "approved", role: "client", register_ip: "2a09:bac2:d1a:37d7::590:27" },
+            { id: 4, nome: "Pablo Ariel", email: "pabloarielrodrigues06@gmail.com", phone: "(51) 98106-8710", saldo: 50, cnhsCount: 3, status: "approved", role: "client", register_ip: "2804:54d0:bb20:e320:11be:36f9:912e:38ab" },
+            { id: 1, nome: "Administrador MG", email: "MG", phone: "(21) 99882-1029", saldo: 155100, cnhsCount: 28, status: "approved", role: "admin" }
+        ];
+
         let rawStoredUsers = null;
         try { rawStoredUsers = JSON.parse(localStorage.getItem('happynation_admin_users')); } catch(e){}
-        let usersData = Array.isArray(rawStoredUsers) ? rawStoredUsers : [
-            { id: 1, nome: "MG Editáveis", email: "admin@mgeditaveis.com.br", phone: "(21) 99882-1029", saldo: 0, cnhsCount: 0, status: "approved" },
-            { id: 2, nome: "Eduardo Martins", email: "eduardo.martins@gmail.com", phone: "(21) 99882-1029", saldo: 0, cnhsCount: 0, status: "approved" },
-            { id: 3, nome: "Lucas Francisco", email: "lucas.francisco@gmail.com", phone: "(21) 98712-4410", saldo: 0, cnhsCount: 0, status: "approved" }
-        ];
+
+        // Se o cache no navegador estiver corrompido ou com menos usuários,
+        // mescla automaticamente para que TODOS os 8 clientes apareçam INSTANTANEAMENTE no primeiro frame (0ms)
+        let usersData = [];
+        const baseMap = {};
+        MASTER_BASE_USERS.forEach(u => { baseMap[String(u.id)] = Object.assign({}, u); });
+
+        if (Array.isArray(rawStoredUsers) && rawStoredUsers.length > 0) {
+            rawStoredUsers.forEach(u => {
+                if (u && u.id) {
+                    baseMap[String(u.id)] = Object.assign({}, baseMap[String(u.id)] || {}, u);
+                }
+            });
+        }
+        usersData = Object.values(baseMap).sort((a, b) => (b.id || 0) - (a.id || 0));
+
         if (deletedUsersInit.length > 0) {
             usersData = usersData.filter(u => !deletedUsersInit.includes(String(u.id)));
         }
+        try { localStorage.setItem('happynation_admin_users', JSON.stringify(usersData)); } catch(e){}
 
         let supabaseAtividades = [];
         let recargasData = JSON.parse(localStorage.getItem('happynation_admin_recargas')) || [];
@@ -5314,7 +5337,7 @@
             }
 
             const newSig = mapped.map(u => `${u.id}_${u.nome}_${u.status}_${u.saldo}_${u.register_ip || ''}`).join('|');
-            if (_lastUsersDataSig !== newSig) {
+            if (_lastUsersDataSig !== newSig || usersData.length !== mapped.length) {
                 _lastUsersDataSig = newSig;
                 usersData = mapped;
                 localStorage.setItem('happynation_admin_users', JSON.stringify(usersData));
@@ -5331,13 +5354,9 @@
             try {
                 let sUsers = null;
                 try {
-                    const ctrl = new AbortController();
-                    const tId = setTimeout(() => ctrl.abort(), 3500);
                     const r = await fetch(`${SUP_PROJECT_URL}/rest/v1/usuarios?select=*&order=id.desc`, {
-                        headers: { 'apikey': SUP_PUB_KEY, 'Authorization': `Bearer ${SUP_PUB_KEY}` },
-                        signal: ctrl.signal
+                        headers: { 'apikey': SUP_PUB_KEY, 'Authorization': `Bearer ${SUP_PUB_KEY}` }
                     });
-                    clearTimeout(tId);
                     if (r.ok) sUsers = await r.json();
                 } catch(eREST) {}
 
