@@ -4065,7 +4065,7 @@
             _recentlyUpdatedUsers = JSON.parse(localStorage.getItem('happynation_recently_updated_users') || '{}');
             const nowTime = Date.now();
             for (const k in _recentlyUpdatedUsers) {
-                if (nowTime - _recentlyUpdatedUsers[k].timestamp > 120000) {
+                if (nowTime - _recentlyUpdatedUsers[k].timestamp > 4000) {
                     delete _recentlyUpdatedUsers[k];
                 }
             }
@@ -4109,28 +4109,34 @@
                     let effSaldo = parseFloat(u.saldo || 0);
 
                     if (recent) {
-                        if (recent.status) {
-                            const rawUStatus = String(u.status || '').toLowerCase().trim();
-                            const isConfirmedInSupabase = (recent.status === 'approved' && (rawUStatus === 'approved' || rawUStatus === 'aprovado')) ||
-                                                         (recent.status === 'blocked' && (rawUStatus === 'blocked' || rawUStatus === 'bloqueado'));
-                            if (isConfirmedInSupabase) {
-                                delete recent.status;
-                                dirtyRecent = true;
-                            } else {
-                                effStatus = recent.status;
-                            }
-                        }
-                        if (recent.saldo !== undefined) {
-                            if (Math.abs(effSaldo - recent.saldo) < 0.01 || effSaldo >= recent.saldo) {
-                                delete recent.saldo;
-                                dirtyRecent = true;
-                            } else {
-                                effSaldo = recent.saldo;
-                            }
-                        }
-                        if (Object.keys(recent).filter(k => k !== 'timestamp').length === 0) {
+                        const age = Date.now() - (recent.timestamp || 0);
+                        if (age > 4000) {
                             delete _recentlyUpdatedUsers[uIdStr];
                             dirtyRecent = true;
+                        } else {
+                            if (recent.status) {
+                                const rawUStatus = String(u.status || '').toLowerCase().trim();
+                                const isConfirmedInSupabase = (recent.status === 'approved' && (rawUStatus === 'approved' || rawUStatus === 'aprovado')) ||
+                                                             (recent.status === 'blocked' && (rawUStatus === 'blocked' || rawUStatus === 'bloqueado'));
+                                if (isConfirmedInSupabase) {
+                                    delete recent.status;
+                                    dirtyRecent = true;
+                                } else {
+                                    effStatus = recent.status;
+                                }
+                            }
+                            if (recent.saldo !== undefined) {
+                                if (Math.abs(effSaldo - recent.saldo) < 0.01) {
+                                    delete recent.saldo;
+                                    dirtyRecent = true;
+                                } else {
+                                    effSaldo = recent.saldo;
+                                }
+                            }
+                            if (Object.keys(recent).filter(k => k !== 'timestamp').length === 0) {
+                                delete _recentlyUpdatedUsers[uIdStr];
+                                dirtyRecent = true;
+                            }
                         }
                     }
                     const rawStatus = String(effStatus || '').toLowerCase().trim();
@@ -4288,7 +4294,7 @@
                             const uIdStr = String(u.id);
                             const recent = _recentlyUpdatedUsers[uIdStr];
                             let effStatus = u.status;
-                            if (recent && (Date.now() - recent.timestamp < 120000)) {
+                            if (recent && (Date.now() - recent.timestamp < 4000)) {
                                 effStatus = recent.status;
                             }
                             const rawStatus = String(effStatus || '').toLowerCase().trim();
