@@ -1931,18 +1931,14 @@ function loadUserCnhs(user) {
             // Garante que o status correto seja aplicado na entrada consolidada
             if (isRecentlyToggled) {
                 cur.status = window._togglingStatus;
-            } else if (isLocallyCanceled) {
-                cur.status = 'Desativada';
-            } else if (item.status === 'Desativada' || item.status === 'Inativo' || (parsedDados && (parsedDados.status === 'Desativada' || parsedDados.status === 'Inativo'))) {
+            } else if (isLocallyCanceled || cur.status === 'Desativada' || item.status === 'Desativada' || item.status === 'Inativo' || (parsedDados && (parsedDados.status === 'Desativada' || parsedDados.status === 'Inativo'))) {
                 cur.status = 'Desativada';
                 if (cleanItemCpf && !canceledList.includes(cleanItemCpf)) {
                     canceledList.push(cleanItemCpf);
                     try { localStorage.setItem('happynation_canceled_cpfs', JSON.stringify(canceledList)); } catch(e){}
                 }
-            } else if (item.status === 'Ativo') {
-                if (!isLocallyCanceled) {
-                    cur.status = 'Ativo';
-                }
+            } else {
+                cur.status = 'Ativo';
             }
             return;
         }
@@ -2046,6 +2042,9 @@ function loadUserCnhs(user) {
                             return copy;
                         });
                         localStorage.setItem(userCnhsKey, JSON.stringify(compactToCache));
+                        if (isAdmin) {
+                            localStorage.setItem('happynation_admin_cnhs', JSON.stringify(compactToCache));
+                        }
                     } catch(eCache) {}
                 }
 
@@ -2660,16 +2659,7 @@ async function toggleCnhStatus(cnhId) {
     const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
     const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
     try {
-        let updatedDadosJson = null;
-        if (item.dados_json || item.dados) {
-            try {
-                const dj = item.dados_json ? (typeof item.dados_json === 'string' ? JSON.parse(item.dados_json) : Object.assign({}, item.dados_json)) : Object.assign({}, item.dados);
-                dj.status = newStatus;
-                updatedDadosJson = JSON.stringify(dj);
-            } catch(eDj) {}
-        }
         const patchPayload = { status: newStatus };
-        if (updatedDadosJson) patchPayload.dados_json = updatedDadosJson;
 
         const promises = [];
 
