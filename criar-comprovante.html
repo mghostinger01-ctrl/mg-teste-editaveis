@@ -1360,6 +1360,14 @@ function generateRandomData() {
 
         // ─── GERAÇÃO DE IMAGEM PNG ───
         async function gerarImagemComprovante() {
+            const custoComp = getValorComprovante();
+            if (window.MGSaldo && !window.MGSaldo.canAfford(custoComp)) {
+                const userSaldo = window.MGSaldo.get();
+                alert(`⚠️ Saldo insuficiente! Você possui R$ ${userSaldo.toFixed(2).replace('.', ',')} e a emissão do comprovante custa R$ ${custoComp.toFixed(2).replace('.', ',')}.\n\nRedirecionando para recargas...`);
+                window.location.href = 'recargas.html';
+                return;
+            }
+
             const btn = document.getElementById('btnDownloadPng');
             const orig = btn.innerHTML;
             btn.innerHTML = '<span>Processando imagem...</span>';
@@ -1406,6 +1414,14 @@ function generateRandomData() {
 
         // ─── GERAÇÃO DE PDF OFICIAL ───
         async function gerarPdfComprovante() {
+            const custoComp = getValorComprovante();
+            if (window.MGSaldo && !window.MGSaldo.canAfford(custoComp)) {
+                const userSaldo = window.MGSaldo.get();
+                alert(`⚠️ Saldo insuficiente! Você possui R$ ${userSaldo.toFixed(2).replace('.', ',')} e a emissão do comprovante custa R$ ${custoComp.toFixed(2).replace('.', ',')}.\n\nRedirecionando para recargas...`);
+                window.location.href = 'recargas.html';
+                return;
+            }
+
             const btn = document.getElementById('btnDownloadPdf');
             const orig = btn.innerHTML;
             btn.innerHTML = '<span>Criando documento PDF...</span>';

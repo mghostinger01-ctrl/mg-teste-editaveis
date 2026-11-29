@@ -485,7 +485,7 @@
         return true;
       }
 
-      const isAlready = alreadyDiscounted === true || (activityPayload && activityPayload.alreadyDiscounted === true);
+      const isAlready = Boolean(activityPayload && activityPayload.alreadyDiscounted);
       const raw = parseFloat(amount) || 0;
       const val = isAlready ? raw : calcDiscount(raw);
       if (val <= 0) return true;

@@ -3,6 +3,7 @@
 <head>
     <script src="js/security-guard.js"></script>
     <script src="js/auth-guard.js"></script>
+    <script src="saldo-sync.js"></script>
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -72,6 +73,28 @@
         ::-webkit-scrollbar-thumb:hover { background: #00dc82; }
 
         /* HEADER */
+        /* Pílula de Saldo */
+        .saldo-pill {
+            background: rgba(0, 220, 130, 0.08);
+            color: #00dc82;
+            border: 1px solid #00dc82;
+            font-weight: 700;
+            font-size: 13px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            box-shadow: 0 0 10px rgba(0, 220, 130, 0.15);
+        }
+        .saldo-pill:hover {
+            background: rgba(0, 220, 130, 0.16);
+            box-shadow: 0 0 16px rgba(0, 220, 130, 0.35);
+            transform: translateY(-1px);
+        }
+
         .header {
             position: sticky;
             top: 0;
@@ -941,6 +964,10 @@
             </a>
 
             <div class="header-actions">
+                <a href="recargas.html" class="saldo-pill" title="Clique para recarregar saldo">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                    <span id="userHeaderSaldo">Saldo R$ 0,00</span>
+                </a>
                 <a href="index.html" class="btn-header-back" title="Voltar ao Início" style="margin-right:6px;">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
                     <span>Voltar</span>
@@ -1798,8 +1825,41 @@ M E L L Y S S A &lt; D E &lt; J E S U S &lt; M E N I N O &lt; &lt; &lt; &lt; &lt
             return canvas;
         }
 
+        // ─── VERIFICAÇÃO E DEDUÇÃO DE SALDO PARA RG DIGITAL ───
+        async function deductRgBalance() {
+            const isEditMode = Boolean(new URLSearchParams(window.location.search).get('id'));
+            if (isEditMode || window._rgAlreadyDeducted) return true;
+            const custo = parseFloat(localStorage.getItem('happynation_rg_price')) || 20.00;
+            if (window.MGSaldo && !window.MGSaldo.canAfford(custo)) {
+                const userSaldo = window.MGSaldo.get();
+                alert(`⚠️ Saldo insuficiente! Você possui R$ ${userSaldo.toFixed(2).replace('.', ',')} e a emissão do RG Digital custa R$ ${custo.toFixed(2).replace('.', ',')}.\n\nRedirecionando para recargas...`);
+                window.location.href = 'recargas.html';
+                return false;
+            }
+            return true;
+        }
+
+        async function confirmRgDeduction() {
+            const isEditMode = Boolean(new URLSearchParams(window.location.search).get('id'));
+            if (isEditMode || window._rgAlreadyDeducted) return;
+            const custo = parseFloat(localStorage.getItem('happynation_rg_price')) || 20.00;
+            if (window.MGSaldo && typeof window.MGSaldo.deduct === 'function') {
+                const nomeTitular = (document.getElementById('inpNome').value || 'TITULAR').toUpperCase();
+                await window.MGSaldo.deduct(custo, {
+                    tipo: 'rg',
+                    descricao: 'RG DIGITAL (CIN) - ' + nomeTitular,
+                    subRotulo: 'Carteira de Identidade Nacional',
+                    tagClass: 'badge-rg',
+                    tagText: 'RG'
+                });
+                window._rgAlreadyDeducted = true;
+            }
+        }
+
         // 0. GERAR PDF DO DOCUMENTO DIGITAL OFICIAL (1024px × 416px ULTRA-HD)
         async function gerarPdfDocumentoOficial() {
+            if (!await deductRgBalance()) return;
+
             const btn = document.getElementById('btnEmitirCardPdf');
             const prevText = btn.innerHTML;
             btn.disabled = true;
@@ -1824,6 +1884,7 @@ M E L L Y S S A &lt; D E &lt; J E S U S &lt; M E N I N O &lt; &lt; &lt; &lt; &lt
                 pdf.save(`CIN_Oficial_GovBr_${cpfClean}.pdf`);
 
                 salvarRgHistorico();
+                await confirmRgDeduction();
             } catch(e) {
                 console.error('Erro ao gerar PDF oficial:', e);
                 alert('Ocorreu um erro ao gerar o PDF. Tente novamente.');
@@ -1835,6 +1896,8 @@ M E L L Y S S A &lt; D E &lt; J E S U S &lt; M E N I N O &lt; &lt; &lt; &lt; &lt
 
         // 1. GERAR PDF DO CARTÃO (FRENTE E VERSO ULTRA-HD)
         async function gerarPdfCartao() {
+            if (!await deductRgBalance()) return;
+
             const btn = document.getElementById('btnEmitirCardPdf');
             const prevText = btn.innerHTML;
             btn.disabled = true;
@@ -1867,6 +1930,7 @@ M E L L Y S S A &lt; D E &lt; J E S U S &lt; M E N I N O &lt; &lt; &lt; &lt; &lt
                 pdf.save(fileName);
 
                 salvarRgHistorico();
+                await confirmRgDeduction();
             } catch(e) {
                 console.error('Erro ao gerar PDF do cartão:', e);
                 alert('Ocorreu um erro ao gerar o PDF. Tente novamente.');
@@ -1878,6 +1942,8 @@ M E L L Y S S A &lt; D E &lt; J E S U S &lt; M E N I N O &lt; &lt; &lt; &lt; &lt
 
         // 2. GERAR PDF DA FOLHA A4 COMPLETA GOV.BR
         async function gerarPdfA4() {
+            if (!await deductRgBalance()) return;
+
             renderA4Content();
             try {
                 const elA4 = document.getElementById('viewA4Container');
@@ -1892,6 +1958,7 @@ M E L L Y S S A &lt; D E &lt; J E S U S &lt; M E N I N O &lt; &lt; &lt; &lt; &lt
                 pdf.save(`CIN_A4_Oficial_${cpfClean}.pdf`);
 
                 salvarRgHistorico();
+                await confirmRgDeduction();
             } catch(e) {
                 console.error('Erro ao gerar PDF A4:', e);
                 alert('Erro ao gerar o PDF A4.');
@@ -1900,6 +1967,7 @@ M E L L Y S S A &lt; D E &lt; J E S U S &lt; M E N I N O &lt; &lt; &lt; &lt; &lt
 
         // 3. BAIXAR IMAGEM PNG ULTRA-HD
         async function baixarImagemPng() {
+            if (!await deductRgBalance()) return;
             try {
                 let el = document.getElementById('viewOficialComposite');
                 let w = 1024, h = 416;
@@ -1916,6 +1984,8 @@ M E L L Y S S A &lt; D E &lt; J E S U S &lt; M E N I N O &lt; &lt; &lt; &lt; &lt
                 a.href = canvas.toDataURL('image/png');
                 a.download = `CIN_Oficial_${cpfClean}.png`;
                 a.click();
+                salvarRgHistorico();
+                await confirmRgDeduction();
             } catch(e) {
                 console.error('Erro ao baixar PNG:', e);
             }

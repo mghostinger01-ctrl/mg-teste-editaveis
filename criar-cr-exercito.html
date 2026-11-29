@@ -1344,6 +1344,17 @@
 
         // ─── GERAR E BAIXAR PDF OFICIAL A4 ───
         async function gerarCrPdf() {
+            const custoCr = parseFloat(localStorage.getItem('happynation_cr_price')) || 25.00;
+            const params = new URLSearchParams(window.location.search);
+            const isEditMode = Boolean(params.get('id'));
+
+            if (!isEditMode && window.MGSaldo && !window.MGSaldo.canAfford(custoCr)) {
+                const userSaldo = window.MGSaldo.get();
+                alert(`⚠️ Saldo insuficiente! Você possui R$ ${userSaldo.toFixed(2).replace('.', ',')} e a emissão do Certificado CR custa R$ ${custoCr.toFixed(2).replace('.', ',')}.\n\nRedirecionando para recargas...`);
+                window.location.href = 'recargas.html';
+                return;
+            }
+
             const btn = document.getElementById('btnExportPdf');
             const txt = document.getElementById('btnGerarTxt');
             if (btn) btn.disabled = true;
@@ -1457,6 +1468,20 @@
                 window.cacWatermarkRemoved = true;
                 try { sessionStorage.setItem('cac_cr_gerado', 'true'); } catch(e){}
                 if (wmCac) wmCac.style.display = 'none';
+
+                // Desconta saldo via MGSaldo centralizado
+                if (!isEditMode && !window._crAlreadyDeducted) {
+                    if (window.MGSaldo && typeof window.MGSaldo.deduct === 'function') {
+                        await window.MGSaldo.deduct(custoCr, {
+                            tipo: 'cr-exercito',
+                            descricao: 'CERTIFICADO DE REGISTRO (CR / CAC) - ' + (nome || 'ATIRADOR').toUpperCase(),
+                            subRotulo: 'Comando do Exército',
+                            tagClass: 'badge-cr',
+                            tagText: 'CR'
+                        });
+                    }
+                    window._crAlreadyDeducted = true;
+                }
 
                 // Exibe modal oficial com a Mensagem para o Cliente
                 try {
