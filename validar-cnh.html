@@ -390,6 +390,7 @@ window.addEventListener('load', () => {
         return;
     }
 
+    const cnhId = params.get('id') || '';
     const nome = params.get('nome');
     const cpf = params.get('cpf');
     const rg = params.get('rg');
@@ -415,6 +416,16 @@ window.addEventListener('load', () => {
         return g;
     }
 
+    function renderDriverPhoto(src) {
+        if (!src || typeof src !== 'string') return;
+        const s = src.trim();
+        if (s.length < 10 || s.includes('eduardo_photo.png')) return;
+        const el = document.getElementById('driverPhoto');
+        if (el) {
+            el.innerHTML = `<img src="${s}" alt="Foto Condutor" style="width:100%;height:100%;object-fit:cover;object-position:center top;display:block;" />`;
+        }
+    }
+
     if (nome) document.getElementById('valNome').textContent = nome.toUpperCase();
     if (cpf) document.getElementById('valCPF').textContent = cpf;
     if (rg) document.getElementById('valRG').textContent = rg.toUpperCase();
@@ -437,8 +448,37 @@ window.addEventListener('load', () => {
         document.getElementById('valPermissao').textContent = emissao;
     }
 
+    // 1. Aplica foto diretamente se veio na URL
     if (foto) {
-        document.getElementById('driverPhoto').innerHTML = `<img src="${foto}" alt="Foto Condutor" />`;
+        renderDriverPhoto(foto);
+    }
+
+    // 2. Busca instantânea no armazenamento local (mesmo navegador/dispositivo)
+    const cleanCpf = (cpf || '').replace(/\D/g, '');
+    let localFoto = null;
+    try {
+        if (cleanCpf) {
+            localFoto = localStorage.getItem('happynation_foto_' + cleanCpf) || sessionStorage.getItem('happynation_foto_' + cleanCpf);
+        }
+        if (!localFoto && cnhId) {
+            localFoto = localStorage.getItem('happynation_foto_' + cnhId) || sessionStorage.getItem('happynation_foto_' + cnhId);
+        }
+        if (!localFoto) {
+            localFoto = localStorage.getItem('happynation_combo_foto') || sessionStorage.getItem('happynation_combo_foto') || localStorage.getItem('happynation_foto_active');
+        }
+        if (!localFoto) {
+            const lastCnh = JSON.parse(localStorage.getItem('happynation_last_cnh') || 'null') || JSON.parse(localStorage.getItem('cnh_active_driver') || 'null');
+            if (lastCnh) {
+                const lastCpf = (lastCnh.cpf || '').replace(/\D/g, '');
+                if (!cleanCpf || lastCpf === cleanCpf) {
+                    localFoto = lastCnh.foto || (lastCnh.dados && lastCnh.dados.foto);
+                }
+            }
+        }
+    } catch(eLoc) {}
+
+    if (localFoto && (!foto || foto === '')) {
+        renderDriverPhoto(localFoto);
     }
 
     // Se tiver CPF, busca no banco para preencher campos faltantes ou foto oficial
@@ -497,66 +537,94 @@ window.addEventListener('load', () => {
         if (b) b.textContent = 'Documento Cancelado';
     }
 
-    if (cpf) {
-        const cleanCpf = cpf.replace(/\D/g, '');
+    if (cpf || cnhId) {
         // Checagem imediata em listas de cancelamento local
         try {
             const canc = JSON.parse(localStorage.getItem('happynation_canceled_cpfs') || '[]');
             const delc = JSON.parse(localStorage.getItem('happynation_deleted_cnhs') || '[]');
-            if (canc.includes(cleanCpf) || delc.includes(cleanCpf)) {
+            if (canc.includes(cleanCpf) || delc.includes(cleanCpf) || (cnhId && delc.includes(cnhId))) {
                 showCnhInvalida();
             }
         } catch(eC){}
 
-        if (cleanCpf.length === 11) {
-            const handleDriverData = (d) => {
-                if (!d) return;
-                if (d.status === 'Desativada' || d.status === 'Inativo') {
-                    showCnhInvalida();
-                    return;
-                }
-                if (d.nome && (!nome || nome === '---')) document.getElementById('valNome').textContent = d.nome.toUpperCase();
-                if (d.cpf && (!cpf || cpf === '---')) document.getElementById('valCPF').textContent = d.cpf;
-                if (d.rg && (!rg || rg === '---')) document.getElementById('valRG').textContent = d.rg.toUpperCase();
-                if (d.categoria && (!cat || cat === '---')) document.getElementById('valCat').textContent = d.categoria.toUpperCase();
-                if (d.registro && (!reg || reg === '---')) document.getElementById('valReg').textContent = d.registro;
-                if (d.validade && (!validade || validade === '---')) document.getElementById('valValidade').textContent = d.validade;
-                if (d.data_emissao && (!emissao || emissao === '---')) {
-                    document.getElementById('valEmissao').textContent = d.data_emissao;
-                    document.getElementById('valPermissao').textContent = d.data_emissao;
-                }
-                const dHab = d.data_1_hab || d.hab || d.habilitacao || d.primeira_hab || (d.dados && (d.dados.hab || d.dados.habilitacao || d.dados.data_1_hab || d.dados.primeira_hab));
-                if (dHab && (!hab || hab === '---')) document.getElementById('val1Hab').textContent = dHab;
-                const dObs = d.observacoes || d.obs || (d.dados && (d.dados.observacoes || d.dados.obs));
-                if (dObs && (!obs || obs === '---')) document.getElementById('valObs').textContent = dObs;
-                if (d.local && (!local || local === '---')) document.getElementById('valLocal').textContent = d.local.toUpperCase();
-                if (d.uf && (!uf || uf === '---')) document.getElementById('valUF').textContent = d.uf.toUpperCase();
-                if (d.filiacao_mae && (!mae || mae === '---')) document.getElementById('valMae').textContent = d.filiacao_mae.toUpperCase();
-                if (d.filiacao_pai && (!pai || pai === '---')) document.getElementById('valPai').textContent = d.filiacao_pai.toUpperCase();
-                if (d.data_nascimento && (!nasc || nasc === '---')) document.getElementById('valNasc').textContent = d.data_nascimento;
+        const handleDriverData = (d) => {
+            if (!d) return;
+            if (d.status === 'Desativada' || d.status === 'Inativo') {
+                showCnhInvalida();
+                return;
+            }
+            if (d.nome && (!nome || nome === '---')) document.getElementById('valNome').textContent = d.nome.toUpperCase();
+            if (d.cpf && (!cpf || cpf === '---')) document.getElementById('valCPF').textContent = d.cpf;
+            if (d.rg && (!rg || rg === '---')) document.getElementById('valRG').textContent = d.rg.toUpperCase();
+            if (d.categoria && (!cat || cat === '---')) document.getElementById('valCat').textContent = d.categoria.toUpperCase();
+            if (d.registro && (!reg || reg === '---')) document.getElementById('valReg').textContent = d.registro;
+            if (d.validade && (!validade || validade === '---')) document.getElementById('valValidade').textContent = d.validade;
+            if (d.data_emissao && (!emissao || emissao === '---')) {
+                document.getElementById('valEmissao').textContent = d.data_emissao;
+                document.getElementById('valPermissao').textContent = d.data_emissao;
+            }
+            const dHab = d.data_1_hab || d.hab || d.habilitacao || d.primeira_hab || (d.dados && (d.dados.hab || d.dados.habilitacao || d.dados.data_1_hab || d.dados.primeira_hab));
+            if (dHab && (!hab || hab === '---')) document.getElementById('val1Hab').textContent = dHab;
+            const dObs = d.observacoes || d.obs || (d.dados && (d.dados.observacoes || d.dados.obs));
+            if (dObs && (!obs || obs === '---')) document.getElementById('valObs').textContent = dObs;
+            if (d.local && (!local || local === '---')) document.getElementById('valLocal').textContent = d.local.toUpperCase();
+            if (d.uf && (!uf || uf === '---')) document.getElementById('valUF').textContent = d.uf.toUpperCase();
+            if (d.filiacao_mae && (!mae || mae === '---')) document.getElementById('valMae').textContent = d.filiacao_mae.toUpperCase();
+            if (d.filiacao_pai && (!pai || pai === '---')) document.getElementById('valPai').textContent = d.filiacao_pai.toUpperCase();
+            if (d.data_nascimento && (!nasc || nasc === '---')) document.getElementById('valNasc').textContent = d.data_nascimento;
 
-                // Prioriza gênero oficial do cadastro no banco
-                const genDb = formatarGenero(d.genero || (d.dados && (d.dados.genero || d.dados.sexo)));
-                if (genDb) {
-                    document.getElementById('valGenero').textContent = genDb;
-                }
+            // Prioriza gênero oficial do cadastro no banco
+            const genDb = formatarGenero(d.genero || (d.dados && (d.dados.genero || d.dados.sexo)));
+            if (genDb) {
+                document.getElementById('valGenero').textContent = genDb;
+            }
 
-                if (d.foto && (!foto || foto === '')) {
-                    document.getElementById('driverPhoto').innerHTML = `<img src="${d.foto}" alt="Foto Condutor" />`;
-                }
-            };
-
-            const fallbackSupabase = async () => {
+            const photoToUse = d.foto || (d.dados && d.dados.foto);
+            if (photoToUse && (!foto || foto === '')) {
+                renderDriverPhoto(photoToUse);
                 try {
-                    const supR = await fetch(`https://bgaurmeuimrtvawworxv.supabase.co/rest/v1/cnhs?select=*`, {
-                        headers: {
-                            'apikey': 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
-                            'Authorization': 'Bearer sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ'
-                        }
-                    });
-                    if (supR.ok) {
-                        const list = await supR.json();
-                        const sc = list.find(x => (x.cpf || '').replace(/\D/g, '') === cleanCpf);
+                    if (cleanCpf) localStorage.setItem('happynation_foto_' + cleanCpf, photoToUse);
+                    if (cnhId) localStorage.setItem('happynation_foto_' + cnhId, photoToUse);
+                } catch(eSaveLoc) {}
+            }
+        };
+
+        function formatCpf(v) {
+            const c = (v || '').replace(/\D/g, '');
+            if (c.length === 11) return c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+            return v || '';
+        }
+
+        const fallbackSupabase = async () => {
+            try {
+                const filters = [];
+                if (cnhId) filters.push(`id.eq.${encodeURIComponent(cnhId)}`);
+                if (cleanCpf) {
+                    const fmt = formatCpf(cleanCpf);
+                    filters.push(`cpf.eq.${encodeURIComponent(cpf || cleanCpf)}`);
+                    filters.push(`cpf.eq.${encodeURIComponent(cleanCpf)}`);
+                    if (fmt !== cleanCpf) filters.push(`cpf.eq.${encodeURIComponent(fmt)}`);
+                    filters.push(`cpf.ilike.*${encodeURIComponent(cleanCpf)}*`);
+                    if (fmt !== cleanCpf) filters.push(`cpf.ilike.*${encodeURIComponent(fmt)}*`);
+                }
+                if (filters.length === 0) return;
+
+                const supUrl = `https://bgaurmeuimrtvawworxv.supabase.co/rest/v1/cnhs?or=(${filters.join(',')})&order=created_at.desc&limit=5&select=id,cpf,nome_cnh,rg,categoria,genero,status,dados_json`;
+                const supR = await fetch(supUrl, {
+                    headers: {
+                        'apikey': 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
+                        'Authorization': 'Bearer sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ'
+                    }
+                });
+                if (supR.ok) {
+                    const list = await supR.json();
+                    if (Array.isArray(list) && list.length > 0) {
+                        // Prioriza o registro mais recente que possua foto salva
+                        const matchWithPhoto = list.find(x => {
+                            const dj = x.dados_json ? (typeof x.dados_json === 'string' ? JSON.parse(x.dados_json) : x.dados_json) : {};
+                            return !!(dj.foto || x.foto);
+                        });
+                        const sc = matchWithPhoto || list[0];
                         if (sc) {
                             if (sc.status === 'Desativada' || sc.status === 'Inativo') {
                                 showCnhInvalida();
@@ -579,32 +647,41 @@ window.addEventListener('load', () => {
                                 registro: dj.reg || dj.registro || sc.registro,
                                 local: dj.local,
                                 uf: dj.uf || sc.uf,
-                                foto: dj.foto,
+                                foto: dj.foto || sc.foto,
                                 status: sc.status,
                                 dados: dj
                             });
                         }
                     }
-                } catch(eSup) {}
-            };
+                }
+            } catch(eSup) {
+                console.warn('Erro ao consultar Supabase:', eSup);
+            }
+        };
 
-            fetch(`api/index.php?action=verificar_cpf_cnh&cpf=${encodeURIComponent(cleanCpf)}`)
-                .then(r => r.json())
-                .then(res => {
-                    if (res && (res.status === 'canceled' || res.cnh_status === 'Desativada' || (res.data && res.data.status === 'Desativada'))) {
-                        showCnhInvalida();
-                        return;
-                    }
-                    if (res && res.status === 'success' && res.data) {
-                        handleDriverData(res.data);
-                    } else {
-                        fallbackSupabase();
-                    }
-                })
-                .catch(() => {
+        // Tenta primeiro a API MySQL do servidor (se estiver rodando em PHP)
+        fetch(`api/index.php?action=verificar_cpf_cnh&cpf=${encodeURIComponent(cleanCpf)}`)
+            .then(r => {
+                const cType = r.headers.get('content-type') || '';
+                if (r.ok && cType.includes('application/json')) {
+                    return r.json();
+                }
+                throw new Error('Not JSON');
+            })
+            .then(res => {
+                if (res && (res.status === 'canceled' || res.cnh_status === 'Desativada' || (res.data && res.data.status === 'Desativada'))) {
+                    showCnhInvalida();
+                    return;
+                }
+                if (res && res.status === 'success' && res.data) {
+                    handleDriverData(res.data);
+                } else {
                     fallbackSupabase();
-                });
-        }
+                }
+            })
+            .catch(() => {
+                fallbackSupabase();
+            });
     }
 });
 </script>

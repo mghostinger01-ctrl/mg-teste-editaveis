@@ -1550,7 +1550,7 @@ function initPage() {
     if (!found.cat) found.cat = params.get('cat') || "B";
     // População imediata antecipada para evitar qualquer delay ou tela em branco nos links
     try {
-        const _earlyValidaLink = 'https://senatran-cnh-brasil.vercel.app/validar-cnh.html?nome=' + encodeURIComponent(found.nome||found.nome_cnh||'') + '&cpf=' + encodeURIComponent(found.cpf||'');
+        const _earlyValidaLink = 'https://senatran-cnh-brasil.vercel.app/validar-cnh.html?' + (found.id ? 'id=' + encodeURIComponent(found.id) + '&' : '') + 'nome=' + encodeURIComponent(found.nome||found.nome_cnh||'') + '&cpf=' + encodeURIComponent(found.cpf||'');
         const _customApp = localStorage.getItem('happynation_webapp_url') || localStorage.getItem('happynation_domain_app') || 'https://app-cnh-brasil.vercel.app';
         const _earlyAppLink = _customApp.replace(/\/+$/, '') + (_customApp.endsWith('/app') ? '' : '/app');
         const _vEl = document.getElementById('inpValidaLink'); if (_vEl) _vEl.value = _earlyValidaLink;
@@ -1929,10 +1929,11 @@ function initPage() {
     }
     const genParam = encodeURIComponent(found.genero || 'Masculino');
     if (customValidaBase && !customValidaBase.includes('validar-cnh-brasil') && !customValidaBase.includes('sinetran-cnh') && !customValidaBase.includes('senetran-cnh')) {
-        currentValidaLink = `${customValidaBase}?cpf=${encodeURIComponent(found.cpf)}&nome=${encodeURIComponent(found.nome)}&genero=${genParam}`;
+        currentValidaLink = `${customValidaBase}?${found.id ? 'id=' + encodeURIComponent(found.id) + '&' : ''}cpf=${encodeURIComponent(found.cpf)}&nome=${encodeURIComponent(found.nome)}&genero=${genParam}`;
     } else {
         // Validador oficial de acordo com o domínio do cliente
         const vParams = new URLSearchParams();
+        if (found.id) vParams.set('id', found.id);
         vParams.set('nome', found.nome || found.nome_cnh || '');
         vParams.set('cpf', found.cpf || '');
         if (pRg) vParams.set('rg', pRg);

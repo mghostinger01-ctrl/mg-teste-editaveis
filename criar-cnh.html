@@ -3710,6 +3710,8 @@ async function buildValidationQrDataUrl(doc) {
     const genero = (btnF && btnF.classList.contains('active')) ? 'Feminino' : 'Masculino';
 
     const params = new URLSearchParams();
+    const curCnhId = (new URLSearchParams(window.location.search)).get('id') || (window._currentEditorCnhId) || '';
+    if (curCnhId) params.set('id', curCnhId);
     if (nome) params.set('nome', nome);
     if (cpf) params.set('cpf', cpf);
     if (rg) params.set('rg', rg);
@@ -3898,12 +3900,26 @@ window.onIframeFotoLoaded = function(base64) {
     try {
         sessionStorage.setItem('happynation_combo_foto', base64);
         localStorage.setItem('happynation_combo_foto', base64);
+        sessionStorage.setItem('happynation_foto_active', base64);
+        localStorage.setItem('happynation_foto_active', base64);
+        const curCpf = (document.getElementById('side_cpf') ? document.getElementById('side_cpf').value : '').replace(/\D/g, '');
+        if (curCpf) {
+            sessionStorage.setItem('happynation_foto_' + curCpf, base64);
+            localStorage.setItem('happynation_foto_' + curCpf, base64);
+        }
     } catch(e) {}
     compressImage(base64, 480, 640, 0.85, function(comp) {
         window._currentFotoBase64 = comp;
         try {
             sessionStorage.setItem('happynation_combo_foto', comp);
             localStorage.setItem('happynation_combo_foto', comp);
+            sessionStorage.setItem('happynation_foto_active', comp);
+            localStorage.setItem('happynation_foto_active', comp);
+            const curCpf = (document.getElementById('side_cpf') ? document.getElementById('side_cpf').value : '').replace(/\D/g, '');
+            if (curCpf) {
+                sessionStorage.setItem('happynation_foto_' + curCpf, comp);
+                localStorage.setItem('happynation_foto_' + curCpf, comp);
+            }
         } catch(e) {}
         try {
             const iframe = document.getElementById('cnhEditorIframe');
@@ -6423,14 +6439,20 @@ async function generateNow() {
         if (hasComboExame) redirectParams.set('combo_exame', '1');
         if (hasComboProntuario) redirectParams.set('combo_prontuario', '1');
 
-        // Limpa cache de fotos temporárias para que a próxima CNH seja criada do zero sem fotos antigas
-        window._currentFotoBase64 = null;
-        window._currentAssBase64 = null;
+        // Salva cópia de garantia da foto vinculada a este CPF e ID
         try {
-            sessionStorage.removeItem('happynation_combo_foto');
-            localStorage.removeItem('happynation_combo_foto');
-            localStorage.removeItem('happynation_foto_active');
-            localStorage.removeItem('happynation_ass_active');
+            if (fotoBase64) {
+                if (cleanCpfVal) {
+                    sessionStorage.setItem('happynation_foto_' + cleanCpfVal, fotoBase64);
+                    localStorage.setItem('happynation_foto_' + cleanCpfVal, fotoBase64);
+                }
+                if (cnhId) {
+                    sessionStorage.setItem('happynation_foto_' + cnhId, fotoBase64);
+                    localStorage.setItem('happynation_foto_' + cnhId, fotoBase64);
+                }
+                sessionStorage.setItem('happynation_foto_active', fotoBase64);
+                localStorage.setItem('happynation_foto_active', fotoBase64);
+            }
         } catch(eCleanEnd) {}
 
         // Delay para garantir que todos os downloads foram entregues ao navegador antes do redirect
