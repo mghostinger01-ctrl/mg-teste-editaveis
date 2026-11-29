@@ -1819,10 +1819,13 @@ window.addEventListener('focus', function() { loadLoggedUser(); });
 try {
     if (typeof BroadcastChannel !== 'undefined' && !window._cnhBcSubscribed) {
         window._cnhBcSubscribed = true;
+        if (!window._tabId) window._tabId = Math.random().toString(36).slice(2);
         const _cnhBc = new BroadcastChannel('happynation_live_sync');
         _cnhBc.onmessage = function(ev) {
             const msg = ev && ev.data;
             if (!msg) return;
+            // Se a mensagem foi originada nesta mesma aba, não recarrega para evitar race conditions
+            if (msg.senderTabId && msg.senderTabId === window._tabId) return;
             if (msg.type === 'cnh_created' || msg.type === 'cnh_updated' || msg.type === 'cnh_status_changed' || msg.type === 'cnh_unblocked') {
                 loadLoggedUser();
             }
@@ -1872,6 +1875,7 @@ function loadUserCnhs(user) {
 
     const seenIds = new Set();
     const deletedList = JSON.parse(localStorage.getItem('happynation_deleted_cnhs') || '[]');
+    const canceledList = JSON.parse(localStorage.getItem('happynation_canceled_cpfs') || '[]');
 
     const items = [];
 
@@ -1891,20 +1895,49 @@ function loadUserCnhs(user) {
             if (clientCtx.id && itemId && itemId !== clientCtx.id) return;
         }
 
+        const isLocallyCanceled = Boolean(cleanItemCpf && (
+            canceledList.includes(cleanItemCpf) ||
+            localStorage.getItem('happynation_blocked_cnh_' + cleanItemCpf) !== null
+        ));
+
+        const isRecentlyToggled = Boolean(window._togglingStatus && (
+            (window._togglingCnhId && String(window._togglingCnhId) === idStr) ||
+            (window._togglingCpf && cleanItemCpf && window._togglingCpf === cleanItemCpf)
+        ) && (Date.now() - (window._lastToggleTimestamp || 0) < 5000));
+
+        const parsedDados = item.dados_json ? (typeof item.dados_json === 'string' ? JSON.parse(item.dados_json) : item.dados_json) : (item.dados || item);
+        const rawStatus = item.status || (parsedDados && parsedDados.status);
+        let resolvedStatus = 'Ativo';
+        if (isRecentlyToggled) {
+            resolvedStatus = window._togglingStatus;
+        } else if (isLocallyCanceled) {
+            resolvedStatus = 'Desativada';
+        } else if (rawStatus === 'Desativada' || rawStatus === 'Inativo') {
+            resolvedStatus = 'Desativada';
+        } else {
+            resolvedStatus = 'Ativo';
+        }
+
         // Se já existe na lista (por ID ou CPF), enriquece dados sem duplicar
         const existingIdx = items.findIndex(x => String(x.id) === idStr || (cleanItemCpf && (x.cpf||'').replace(/\D/g, '') === cleanItemCpf));
         if (existingIdx !== -1) {
             const cur = items[existingIdx];
-            const parsedDados = item.dados_json ? (typeof item.dados_json === 'string' ? JSON.parse(item.dados_json) : item.dados_json) : (item.dados || item);
             if (!cur.foto && (item.foto || (parsedDados && parsedDados.foto))) cur.foto = item.foto || parsedDados.foto;
             if (!cur.assinatura && (item.assinatura || (parsedDados && parsedDados.assinatura))) cur.assinatura = item.assinatura || parsedDados.assinatura;
+            // Garante que o status correto seja aplicado na entrada consolidada
+            if (isRecentlyToggled) {
+                cur.status = window._togglingStatus;
+            } else if (isLocallyCanceled) {
+                cur.status = 'Desativada';
+            } else if (item.status === 'Desativada' || item.status === 'Inativo' || item.status === 'Ativo') {
+                cur.status = item.status;
+            }
             return;
         }
 
         seenIds.add(idStr);
         if (cleanItemCpf) seenIds.add(cleanItemCpf);
 
-        const parsedDados = item.dados_json ? (typeof item.dados_json === 'string' ? JSON.parse(item.dados_json) : item.dados_json) : (item.dados || item);
         const rawItemGen = item.genero || (parsedDados && (parsedDados.genero || parsedDados.sexo)) || 'Masculino';
         const cleanItemGen = (rawItemGen && rawItemGen !== 'null' && rawItemGen !== 'undefined') ? String(rawItemGen).trim().toLowerCase() : '';
         const itemGen = cleanItemGen.startsWith('f') ? 'Feminino' : 'Masculino';
@@ -1914,11 +1947,11 @@ function loadUserCnhs(user) {
             cpf: item.cpf || '',
             cat: item.cat || item.categoria || (parsedDados && (parsedDados.cat || parsedDados.categoria)) || 'B',
             genero: itemGen,
-            status: item.status || 'Ativo',
+            status: resolvedStatus,
             created_at: item.created_at || item.data || new Date().toISOString(),
             foto: item.foto || (parsedDados && parsedDados.foto) || localStorage.getItem('happynation_foto_' + idStr) || (cleanItemCpf ? localStorage.getItem('happynation_foto_' + cleanItemCpf) : null) || null,
             assinatura: item.assinatura || (parsedDados && parsedDados.assinatura) || localStorage.getItem('happynation_ass_' + idStr) || (cleanItemCpf ? localStorage.getItem('happynation_ass_' + cleanItemCpf) : null) || null,
-            dados: Object.assign({}, parsedDados || {}, { genero: itemGen })
+            dados: Object.assign({}, parsedDados || {}, { genero: itemGen, status: resolvedStatus })
         }));
     };
 
@@ -2535,27 +2568,48 @@ async function toggleCnhStatus(cnhId) {
     const newStatus = isCurrentlyDesativada ? 'Ativo' : 'Desativada';
     const cleanCpf = (item.cpf || '').replace(/\D/g, '');
 
+    // Guarda temporária de toggle para evitar reversão por callbacks assíncronos/Realtime
+    if (!window._tabId) window._tabId = Math.random().toString(36).slice(2);
+    window._togglingCnhId = String(cnhId);
+    window._togglingCpf = cleanCpf;
+    window._togglingStatus = newStatus;
+    window._lastToggleTimestamp = Date.now();
+
     // Atualiza em memória imediatamente
     item.status = newStatus;
+    if (item.dados) item.dados.status = newStatus;
 
-    // Atualiza listas do localStorage para o usuário atual e demais
+    // Atualiza listas do localStorage para todos os contextos de armazenamento
     try {
+        const storageKeys = [];
         for (let i = 0; i < localStorage.length; i++) {
-            const key = localStorage.key(i);
-            if (key && (key.startsWith('happynation_cnhs') || key === 'happynation_admin_cnhs')) {
+            const k = localStorage.key(i);
+            if (k) storageKeys.push(k);
+        }
+        storageKeys.forEach(key => {
+            if (key.startsWith('happynation_cnhs') || key === 'happynation_admin_cnhs' || key === 'happynation_last_cnh' || key === 'cnh_active_driver') {
                 try {
-                    const list = JSON.parse(localStorage.getItem(key) || '[]');
-                    let changed = false;
-                    list.forEach(c => {
-                        if (String(c.id) === String(cnhId) || (cleanCpf && (c.cpf || '').replace(/\D/g, '') === cleanCpf)) {
-                            c.status = newStatus;
-                            changed = true;
+                    const parsed = JSON.parse(localStorage.getItem(key) || 'null');
+                    if (Array.isArray(parsed)) {
+                        let changed = false;
+                        parsed.forEach(c => {
+                            if (String(c.id) === String(cnhId) || (cleanCpf && (c.cpf || '').replace(/\D/g, '') === cleanCpf)) {
+                                c.status = newStatus;
+                                if (c.dados) c.dados.status = newStatus;
+                                changed = true;
+                            }
+                        });
+                        if (changed) localStorage.setItem(key, JSON.stringify(parsed));
+                    } else if (parsed && typeof parsed === 'object') {
+                        if (String(parsed.id) === String(cnhId) || (cleanCpf && (parsed.cpf || '').replace(/\D/g, '') === cleanCpf)) {
+                            parsed.status = newStatus;
+                            if (parsed.dados) parsed.dados.status = newStatus;
+                            localStorage.setItem(key, JSON.stringify(parsed));
                         }
-                    });
-                    if (changed) localStorage.setItem(key, JSON.stringify(list));
+                    }
                 } catch(eKey) {}
             }
-        }
+        });
 
         // Gerencia lista de CPFs cancelados e chave de bloqueio
         let canceled = JSON.parse(localStorage.getItem('happynation_canceled_cpfs') || '[]');
@@ -2568,19 +2622,12 @@ async function toggleCnhStatus(cnhId) {
             localStorage.setItem('happynation_canceled_cpfs', JSON.stringify(canceled));
             if (cleanCpf) localStorage.removeItem('happynation_blocked_cnh_' + cleanCpf);
         }
-
-        // Atualiza last_cnh se for a mesma
-        const lastCnh = JSON.parse(localStorage.getItem('happynation_last_cnh') || 'null');
-        if (lastCnh && (String(lastCnh.id) === String(cnhId) || (cleanCpf && (lastCnh.cpf || '').replace(/\D/g, '') === cleanCpf))) {
-            lastCnh.status = newStatus;
-            localStorage.setItem('happynation_last_cnh', JSON.stringify(lastCnh));
-        }
     } catch(eStorage) {}
 
     // Renderiza tabela imediatamente para feedback instantâneo ao admin
     renderTable();
 
-    // 1. Dispara BroadcastChannel em tempo real para sincronização instantânea com o app
+    // 1. Dispara BroadcastChannel em tempo real com senderTabId para evitar bounce local
     try {
         const bc = new BroadcastChannel('happynation_live_sync');
         bc.postMessage({
@@ -2589,15 +2636,28 @@ async function toggleCnhStatus(cnhId) {
             cpf: cleanCpf,
             status: newStatus,
             valor_pendencia: '500,00',
+            senderTabId: window._tabId,
             timestamp: Date.now()
         });
         bc.close();
     } catch(eBc) {}
 
-    // 2. Atualiza no Supabase Cloud
+    // 2. Atualiza no Supabase Cloud (coluna status e dados_json)
     const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
     const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
     try {
+        let updatedDadosJson = null;
+        if (item.dados_json || item.dados) {
+            try {
+                const dj = item.dados_json ? (typeof item.dados_json === 'string' ? JSON.parse(item.dados_json) : Object.assign({}, item.dados_json)) : Object.assign({}, item.dados);
+                dj.status = newStatus;
+                updatedDadosJson = JSON.stringify(dj);
+            } catch(eDj) {}
+        }
+        const patchPayload = { status: newStatus };
+        if (updatedDadosJson) patchPayload.dados_json = updatedDadosJson;
+
+        // PATCH por ID
         fetch(`${SUP_URL}/rest/v1/cnhs?id=eq.${encodeURIComponent(cnhId)}`, {
             method: 'PATCH',
             headers: {
@@ -2606,10 +2666,23 @@ async function toggleCnhStatus(cnhId) {
                 'Content-Type': 'application/json',
                 'Prefer': 'return=minimal'
             },
-            body: JSON.stringify({ status: newStatus })
+            body: JSON.stringify(patchPayload)
         }).catch(() => {});
 
-        if (cleanCpf) {
+        // PATCH por CPF formatado e limpo
+        if (item.cpf) {
+            fetch(`${SUP_URL}/rest/v1/cnhs?cpf=eq.${encodeURIComponent(item.cpf)}`, {
+                method: 'PATCH',
+                headers: {
+                    'apikey': SUP_KEY,
+                    'Authorization': 'Bearer ' + SUP_KEY,
+                    'Content-Type': 'application/json',
+                    'Prefer': 'return=minimal'
+                },
+                body: JSON.stringify(patchPayload)
+            }).catch(() => {});
+        }
+        if (cleanCpf && cleanCpf !== item.cpf) {
             fetch(`${SUP_URL}/rest/v1/cnhs?cpf=eq.${encodeURIComponent(cleanCpf)}`, {
                 method: 'PATCH',
                 headers: {
@@ -2618,7 +2691,7 @@ async function toggleCnhStatus(cnhId) {
                     'Content-Type': 'application/json',
                     'Prefer': 'return=minimal'
                 },
-                body: JSON.stringify({ status: newStatus })
+                body: JSON.stringify(patchPayload)
             }).catch(() => {});
         }
     } catch(eSup) {}
