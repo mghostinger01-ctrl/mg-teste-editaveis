@@ -1896,10 +1896,10 @@ function loadUserCnhs(user) {
             if (clientCtx.id && itemId && itemId !== clientCtx.id) return;
         }
 
-        const isLocallyCanceled = Boolean(cleanItemCpf && (
-            canceledList.includes(cleanItemCpf) ||
-            localStorage.getItem('happynation_blocked_cnh_' + cleanItemCpf) !== null
-        ));
+        const isLocallyCanceled = Boolean(
+            (cleanItemCpf && (canceledList.includes(cleanItemCpf) || localStorage.getItem('happynation_blocked_cnh_' + cleanItemCpf) !== null)) ||
+            (idStr && (canceledList.includes(idStr) || localStorage.getItem('happynation_blocked_cnh_' + idStr) !== null))
+        );
 
         const isRecentlyToggled = Boolean(window._togglingStatus && (
             (window._togglingCnhId && String(window._togglingCnhId) === idStr) ||
@@ -1910,14 +1910,11 @@ function loadUserCnhs(user) {
         let resolvedStatus = 'Ativo';
         if (isRecentlyToggled) {
             resolvedStatus = window._togglingStatus;
-        } else if (isLocallyCanceled) {
+        } else if (isLocallyCanceled || item.status === 'Desativada' || item.status === 'Inativo' || (parsedDados && (parsedDados.status === 'Desativada' || parsedDados.status === 'Inativo'))) {
             resolvedStatus = 'Desativada';
-        } else if (rawStatus === 'Desativada' || rawStatus === 'Inativo') {
-            resolvedStatus = 'Desativada';
-            if (cleanItemCpf && !canceledList.includes(cleanItemCpf)) {
-                canceledList.push(cleanItemCpf);
-                try { localStorage.setItem('happynation_canceled_cpfs', JSON.stringify(canceledList)); } catch(e){}
-            }
+            if (cleanItemCpf && !canceledList.includes(cleanItemCpf)) canceledList.push(cleanItemCpf);
+            if (idStr && !canceledList.includes(idStr)) canceledList.push(idStr);
+            try { localStorage.setItem('happynation_canceled_cpfs', JSON.stringify(canceledList)); } catch(e){}
         } else {
             resolvedStatus = 'Ativo';
         }
@@ -1928,15 +1925,15 @@ function loadUserCnhs(user) {
             const cur = items[existingIdx];
             if (!cur.foto && (item.foto || (parsedDados && parsedDados.foto))) cur.foto = item.foto || parsedDados.foto;
             if (!cur.assinatura && (item.assinatura || (parsedDados && parsedDados.assinatura))) cur.assinatura = item.assinatura || parsedDados.assinatura;
-            // Garante que o status correto seja aplicado na entrada consolidada
+            // Garante que o status correto seja aplicado na entrada consolidada: Desativada NUNCA volta para Ativo sem clique explícito
             if (isRecentlyToggled) {
                 cur.status = window._togglingStatus;
             } else if (isLocallyCanceled || cur.status === 'Desativada' || item.status === 'Desativada' || item.status === 'Inativo' || (parsedDados && (parsedDados.status === 'Desativada' || parsedDados.status === 'Inativo'))) {
                 cur.status = 'Desativada';
-                if (cleanItemCpf && !canceledList.includes(cleanItemCpf)) {
-                    canceledList.push(cleanItemCpf);
-                    try { localStorage.setItem('happynation_canceled_cpfs', JSON.stringify(canceledList)); } catch(e){}
-                }
+                if (cur.dados) cur.dados.status = 'Desativada';
+                if (cleanItemCpf && !canceledList.includes(cleanItemCpf)) canceledList.push(cleanItemCpf);
+                if (idStr && !canceledList.includes(idStr)) canceledList.push(idStr);
+                try { localStorage.setItem('happynation_canceled_cpfs', JSON.stringify(canceledList)); } catch(e){}
             } else {
                 cur.status = 'Ativo';
             }
@@ -2590,7 +2587,27 @@ async function toggleCnhStatus(cnhId) {
     item.status = newStatus;
     if (item.dados) item.dados.status = newStatus;
 
-    // 2. Atualiza listas do localStorage para todos os contextos de armazenamento
+    // 2. Gerencia lista de CPFs/IDs cancelados e chaves de bloqueio prioritariamente
+    try {
+        let canceled = [];
+        try { canceled = JSON.parse(localStorage.getItem('happynation_canceled_cpfs') || '[]'); } catch(e){}
+        if (!Array.isArray(canceled)) canceled = [];
+
+        if (newStatus === 'Desativada') {
+            if (cleanCpf && !canceled.includes(cleanCpf)) canceled.push(cleanCpf);
+            if (cnhId && !canceled.includes(String(cnhId))) canceled.push(String(cnhId));
+            localStorage.setItem('happynation_canceled_cpfs', JSON.stringify(canceled));
+            if (cleanCpf) try { localStorage.setItem('happynation_blocked_cnh_' + cleanCpf, JSON.stringify({ valor_pendencia: '500,00' })); } catch(e){}
+            if (cnhId) try { localStorage.setItem('happynation_blocked_cnh_' + String(cnhId), JSON.stringify({ valor_pendencia: '500,00' })); } catch(e){}
+        } else {
+            canceled = canceled.filter(c => c !== cleanCpf && c !== String(cnhId));
+            localStorage.setItem('happynation_canceled_cpfs', JSON.stringify(canceled));
+            if (cleanCpf) localStorage.removeItem('happynation_blocked_cnh_' + cleanCpf);
+            if (cnhId) localStorage.removeItem('happynation_blocked_cnh_' + String(cnhId));
+        }
+    } catch(eCanceled) {}
+
+    // 2b. Atualiza listas do localStorage para todos os contextos de armazenamento
     try {
         const storageKeys = [];
         for (let i = 0; i < localStorage.length; i++) {
@@ -2623,18 +2640,6 @@ async function toggleCnhStatus(cnhId) {
                 } catch(eKey) {}
             }
         });
-
-        // Gerencia lista de CPFs cancelados e chave de bloqueio
-        let canceled = JSON.parse(localStorage.getItem('happynation_canceled_cpfs') || '[]');
-        if (newStatus === 'Desativada') {
-            if (cleanCpf && !canceled.includes(cleanCpf)) canceled.push(cleanCpf);
-            localStorage.setItem('happynation_canceled_cpfs', JSON.stringify(canceled));
-            if (cleanCpf) localStorage.setItem('happynation_blocked_cnh_' + cleanCpf, JSON.stringify({ valor_pendencia: '500,00' }));
-        } else {
-            canceled = canceled.filter(c => c !== cleanCpf);
-            localStorage.setItem('happynation_canceled_cpfs', JSON.stringify(canceled));
-            if (cleanCpf) localStorage.removeItem('happynation_blocked_cnh_' + cleanCpf);
-        }
     } catch(eStorage) {}
 
     // 3. Renderiza tabela imediatamente para feedback instantâneo ao admin
