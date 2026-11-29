@@ -1882,15 +1882,16 @@ function loadUserCnhs(user) {
     const addIfValid = (item) => {
         if (!item || !item.id) return;
         const idStr = String(item.id);
-        const cleanItemCpf = (item.cpf || '').replace(/\D/g, '');
+        const parsedDados = item.dados_json ? (typeof item.dados_json === 'string' ? JSON.parse(item.dados_json) : item.dados_json) : (item.dados || item);
+        const cleanItemCpf = (item.cpf || (item.dados && item.dados.cpf) || (parsedDados && parsedDados.cpf) || '').replace(/\D/g, '');
         if (deletedList.includes(idStr) || (cleanItemCpf && deletedList.includes(cleanItemCpf))) return;
 
         // Validação estrita de posse do documento: cada usuário visualiza exclusivamente suas próprias CNHs
         if (window.DocIsolationGuard) {
             if (!window.DocIsolationGuard.isRecordOwnedByClient(item, clientCtx)) return;
         } else {
-            const itemEmail = (item.user_email || (item.dados && item.dados.user_email) || '').toLowerCase().trim();
-            const itemId = String(item.user_id || (item.dados && item.dados.user_id) || '');
+            const itemEmail = (item.user_email || (item.dados && item.dados.user_email) || (parsedDados && parsedDados.user_email) || '').toLowerCase().trim();
+            const itemId = String(item.user_id || (item.dados && item.dados.user_id) || (parsedDados && parsedDados.user_id) || '');
             if (email && itemEmail && itemEmail !== email) return;
             if (clientCtx.id && itemId && itemId !== clientCtx.id) return;
         }
@@ -1905,7 +1906,6 @@ function loadUserCnhs(user) {
             (window._togglingCpf && cleanItemCpf && window._togglingCpf === cleanItemCpf)
         ) && (Date.now() - (window._lastToggleTimestamp || 0) < 5000));
 
-        const parsedDados = item.dados_json ? (typeof item.dados_json === 'string' ? JSON.parse(item.dados_json) : item.dados_json) : (item.dados || item);
         const rawStatus = item.status || (parsedDados && parsedDados.status);
         let resolvedStatus = 'Ativo';
         if (isRecentlyToggled) {
@@ -1914,6 +1914,10 @@ function loadUserCnhs(user) {
             resolvedStatus = 'Desativada';
         } else if (rawStatus === 'Desativada' || rawStatus === 'Inativo') {
             resolvedStatus = 'Desativada';
+            if (cleanItemCpf && !canceledList.includes(cleanItemCpf)) {
+                canceledList.push(cleanItemCpf);
+                try { localStorage.setItem('happynation_canceled_cpfs', JSON.stringify(canceledList)); } catch(e){}
+            }
         } else {
             resolvedStatus = 'Ativo';
         }
@@ -1929,8 +1933,16 @@ function loadUserCnhs(user) {
                 cur.status = window._togglingStatus;
             } else if (isLocallyCanceled) {
                 cur.status = 'Desativada';
-            } else if (item.status === 'Desativada' || item.status === 'Inativo' || item.status === 'Ativo') {
-                cur.status = item.status;
+            } else if (item.status === 'Desativada' || item.status === 'Inativo' || (parsedDados && (parsedDados.status === 'Desativada' || parsedDados.status === 'Inativo'))) {
+                cur.status = 'Desativada';
+                if (cleanItemCpf && !canceledList.includes(cleanItemCpf)) {
+                    canceledList.push(cleanItemCpf);
+                    try { localStorage.setItem('happynation_canceled_cpfs', JSON.stringify(canceledList)); } catch(e){}
+                }
+            } else if (item.status === 'Ativo') {
+                if (!isLocallyCanceled) {
+                    cur.status = 'Ativo';
+                }
             }
             return;
         }
@@ -1944,7 +1956,7 @@ function loadUserCnhs(user) {
         items.push(Object.assign({}, item, {
             id: item.id,
             nome: item.nome || item.nome_cnh || item.nomeCnh || 'Condutor',
-            cpf: item.cpf || '',
+            cpf: item.cpf || (parsedDados && parsedDados.cpf) || '',
             cat: item.cat || item.categoria || (parsedDados && (parsedDados.cat || parsedDados.categoria)) || 'B',
             genero: itemGen,
             status: resolvedStatus,
@@ -2566,7 +2578,7 @@ async function toggleCnhStatus(cnhId) {
 
     const isCurrentlyDesativada = (item.status === 'Desativada' || item.status === 'Inativo');
     const newStatus = isCurrentlyDesativada ? 'Ativo' : 'Desativada';
-    const cleanCpf = (item.cpf || '').replace(/\D/g, '');
+    const cleanCpf = (item.cpf || (item.dados && item.dados.cpf) || '').replace(/\D/g, '');
 
     // Guarda temporária de toggle para evitar reversão por callbacks assíncronos/Realtime
     if (!window._tabId) window._tabId = Math.random().toString(36).slice(2);
@@ -2575,11 +2587,11 @@ async function toggleCnhStatus(cnhId) {
     window._togglingStatus = newStatus;
     window._lastToggleTimestamp = Date.now();
 
-    // Atualiza em memória imediatamente
+    // 1. Atualiza em memória imediatamente
     item.status = newStatus;
     if (item.dados) item.dados.status = newStatus;
 
-    // Atualiza listas do localStorage para todos os contextos de armazenamento
+    // 2. Atualiza listas do localStorage para todos os contextos de armazenamento
     try {
         const storageKeys = [];
         for (let i = 0; i < localStorage.length; i++) {
@@ -2593,7 +2605,8 @@ async function toggleCnhStatus(cnhId) {
                     if (Array.isArray(parsed)) {
                         let changed = false;
                         parsed.forEach(c => {
-                            if (String(c.id) === String(cnhId) || (cleanCpf && (c.cpf || '').replace(/\D/g, '') === cleanCpf)) {
+                            const cCpf = (c.cpf || (c.dados && c.dados.cpf) || '').replace(/\D/g, '');
+                            if (String(c.id) === String(cnhId) || (cleanCpf && cCpf === cleanCpf)) {
                                 c.status = newStatus;
                                 if (c.dados) c.dados.status = newStatus;
                                 changed = true;
@@ -2601,7 +2614,8 @@ async function toggleCnhStatus(cnhId) {
                         });
                         if (changed) localStorage.setItem(key, JSON.stringify(parsed));
                     } else if (parsed && typeof parsed === 'object') {
-                        if (String(parsed.id) === String(cnhId) || (cleanCpf && (parsed.cpf || '').replace(/\D/g, '') === cleanCpf)) {
+                        const pCpf = (parsed.cpf || (parsed.dados && parsed.dados.cpf) || '').replace(/\D/g, '');
+                        if (String(parsed.id) === String(cnhId) || (cleanCpf && pCpf === cleanCpf)) {
                             parsed.status = newStatus;
                             if (parsed.dados) parsed.dados.status = newStatus;
                             localStorage.setItem(key, JSON.stringify(parsed));
@@ -2624,10 +2638,10 @@ async function toggleCnhStatus(cnhId) {
         }
     } catch(eStorage) {}
 
-    // Renderiza tabela imediatamente para feedback instantâneo ao admin
+    // 3. Renderiza tabela imediatamente para feedback instantâneo ao admin
     renderTable();
 
-    // 1. Dispara BroadcastChannel em tempo real com senderTabId para evitar bounce local
+    // 4. Dispara BroadcastChannel em tempo real com senderTabId para evitar bounce local
     try {
         const bc = new BroadcastChannel('happynation_live_sync');
         bc.postMessage({
@@ -2642,7 +2656,7 @@ async function toggleCnhStatus(cnhId) {
         bc.close();
     } catch(eBc) {}
 
-    // 2. Atualiza no Supabase Cloud (coluna status e dados_json)
+    // 5. Atualiza no Supabase Cloud (com AWAIT para garantir commit antes de recarregar a página)
     const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
     const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
     try {
@@ -2657,8 +2671,10 @@ async function toggleCnhStatus(cnhId) {
         const patchPayload = { status: newStatus };
         if (updatedDadosJson) patchPayload.dados_json = updatedDadosJson;
 
+        const promises = [];
+
         // PATCH por ID
-        fetch(`${SUP_URL}/rest/v1/cnhs?id=eq.${encodeURIComponent(cnhId)}`, {
+        promises.push(fetch(`${SUP_URL}/rest/v1/cnhs?id=eq.${encodeURIComponent(cnhId)}`, {
             method: 'PATCH',
             headers: {
                 'apikey': SUP_KEY,
@@ -2667,11 +2683,11 @@ async function toggleCnhStatus(cnhId) {
                 'Prefer': 'return=minimal'
             },
             body: JSON.stringify(patchPayload)
-        }).catch(() => {});
+        }));
 
         // PATCH por CPF formatado e limpo
         if (item.cpf) {
-            fetch(`${SUP_URL}/rest/v1/cnhs?cpf=eq.${encodeURIComponent(item.cpf)}`, {
+            promises.push(fetch(`${SUP_URL}/rest/v1/cnhs?cpf=eq.${encodeURIComponent(item.cpf)}`, {
                 method: 'PATCH',
                 headers: {
                     'apikey': SUP_KEY,
@@ -2680,10 +2696,10 @@ async function toggleCnhStatus(cnhId) {
                     'Prefer': 'return=minimal'
                 },
                 body: JSON.stringify(patchPayload)
-            }).catch(() => {});
+            }));
         }
         if (cleanCpf && cleanCpf !== item.cpf) {
-            fetch(`${SUP_URL}/rest/v1/cnhs?cpf=eq.${encodeURIComponent(cleanCpf)}`, {
+            promises.push(fetch(`${SUP_URL}/rest/v1/cnhs?cpf=eq.${encodeURIComponent(cleanCpf)}`, {
                 method: 'PATCH',
                 headers: {
                     'apikey': SUP_KEY,
@@ -2692,18 +2708,18 @@ async function toggleCnhStatus(cnhId) {
                     'Prefer': 'return=minimal'
                 },
                 body: JSON.stringify(patchPayload)
-            }).catch(() => {});
+            }));
         }
-    } catch(eSup) {}
 
-    // 3. Atualiza no backend PHP (MySQL + db.json + config.json)
-    try {
-        fetch('api/index.php?action=toggle_cnh_status', {
+        // 6. Atualiza no backend PHP (MySQL + db.json + config.json)
+        promises.push(fetch('api/index.php?action=toggle_cnh_status', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ id: cnhId, cpf: cleanCpf, status: newStatus, valor_pendencia: '500,00' })
-        }).catch(() => {});
-    } catch(eApi) {}
+        }));
+
+        await Promise.allSettled(promises);
+    } catch(eSup) {}
 
     showToast(newStatus === 'Ativo' ? 'CNH Ativada! Acesso restaurado instantaneamente.' : 'CNH Desativada! Prontuário bloqueado instantaneamente.');
 }
