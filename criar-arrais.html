@@ -601,6 +601,7 @@
         .cha-val.wrap { white-space:normal; font-size:14px; line-height:15px; }
         .cha-val-sub { position:absolute; left:6px; right:2px; top:21px; font-size:13.4px; line-height:16px; color:#000; text-transform:uppercase; white-space:nowrap; overflow:hidden; }
         .cha-photo-box { position:absolute; left:442px; top:167px; width:144px; height:192px; border:1.5px solid #5d7466; box-sizing:border-box; background:#fff; overflow:hidden; }
+        .cha-photo-empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:10px; font-size:13px; line-height:16px; color:#6b7f73; background:#f3f7f4; }
         .cha-photo-img { width:100%; height:100%; object-fit:cover; object-position:center top; display:block; }
         .cha-verso-logo { left:274px; top:256px; }
         .cha-verso-brand { left:166px; top:344px; width:300px; text-align:center; font-weight:900; font-size:25px; line-height:22px; letter-spacing:0.5px; color:#212a49; }
@@ -828,7 +829,7 @@
             <div class="form-group">
                 <label class="form-label">Foto 3x4 do Condutor</label>
                 <div class="photo-upload-row">
-                    <img id="thumbPhoto" src="assets/foto_francisco_cha.jpg" class="photo-thumb-prev" alt="Foto Condutor">
+                    <div id="thumbPhotoEmpty" class="photo-thumb-prev" style="display:flex;align-items:center;justify-content:center;font-size:9px;color:#94a3b8;text-align:center;line-height:1.1;">sem foto</div><img id="thumbPhoto" class="photo-thumb-prev" alt="Foto Condutor" style="display:none;">
                     <div style="display:flex; flex-direction:column; gap:6px;">
                         <input type="file" id="inpPhotoFile" accept="image/*" style="display:none;" onchange="handlePhotoUpload(event)">
                         <button type="button" class="btn-upload-file" onclick="document.getElementById('inpPhotoFile').click()">
@@ -999,7 +1000,7 @@
                                 <div class="cha-lbl" style="left:226px;top:308px;">Nº de Inscrição <small>(Registration Number)</small></div>
                                 <div class="cha-box" style="left:226px;top:322px;width:180px;height:38px;"><div class="cha-val " id="prevInscricao">899Q2109653047</div></div>
 
-                                <div class="cha-photo-box"><img id="prevPhoto" src="assets/foto_francisco_cha.jpg" class="cha-photo-img" alt="Foto Condutor"></div>
+                                <div class="cha-photo-box"><div class="cha-photo-empty" id="prevPhotoEmpty">Faça o upload da foto</div><img id="prevPhoto" class="cha-photo-img" alt="Foto Condutor" style="display:none;"></div>
                             </div>
 
                             <!-- 2. CARTÃO VERSO -->
@@ -1177,6 +1178,15 @@
         }
 
         // ─── UPLOAD DA FOTO DO CONDUTOR ───
+        function setPhoto(src) {
+            const has = !!src;
+            const prev = document.getElementById('prevPhoto');
+            const thumb = document.getElementById('thumbPhoto');
+            if (prev) { if (has) prev.src = src; else prev.removeAttribute('src'); prev.style.display = has ? 'block' : 'none'; }
+            if (thumb) { if (has) thumb.src = src; else thumb.removeAttribute('src'); thumb.style.display = has ? 'block' : 'none'; }
+            const pe = document.getElementById('prevPhotoEmpty'); if (pe) pe.style.display = has ? 'none' : 'flex';
+            const te = document.getElementById('thumbPhotoEmpty'); if (te) te.style.display = has ? 'none' : 'flex';
+        }
         function handlePhotoUpload(event) {
             const file = event.target.files && event.target.files[0];
             if (!file) return;
@@ -1184,10 +1194,7 @@
             const reader = new FileReader();
             reader.onload = function(e) {
                 const b64 = e.target.result;
-                const prev = document.getElementById('prevPhoto');
-                const thumb = document.getElementById('thumbPhoto');
-                if (prev) prev.src = b64;
-                if (thumb) thumb.src = b64;
+                setPhoto(b64);
             };
             reader.readAsDataURL(file);
         }
@@ -1207,8 +1214,8 @@
             document.getElementById('inpDataEmissao').value = DEFAULT_CHA.emissao;
             document.getElementById('inpQrUrl').value = DEFAULT_CHA.qrUrl;
 
-            document.getElementById('prevPhoto').src = 'assets/foto_francisco_cha.jpg';
-            document.getElementById('thumbPhoto').src = 'assets/foto_francisco_cha.jpg';
+            setPhoto('');
+            const pf = document.getElementById('inpPhotoFile'); if (pf) pf.value = '';
 
             updateCha();
         }
