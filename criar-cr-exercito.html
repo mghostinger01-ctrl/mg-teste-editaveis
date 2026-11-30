@@ -602,6 +602,24 @@
             display: flex;
             justify-content: center;
             align-items: flex-start;
+            scrollbar-width: thin !important;
+            scrollbar-color: #24292b #0c0e0f !important;
+        }
+        .doc-viewport::-webkit-scrollbar {
+            width: 8px !important;
+            height: 8px !important;
+        }
+        .doc-viewport::-webkit-scrollbar-track {
+            background: #0c0e0f !important;
+            border-radius: 4px;
+        }
+        .doc-viewport::-webkit-scrollbar-thumb {
+            background: #24292b !important;
+            border-radius: 4px;
+            border: 1px solid #141718;
+        }
+        .doc-viewport::-webkit-scrollbar-thumb:hover {
+            background: #00dc82 !important;
         }
         .doc-zoom-wrapper {
             transform-origin: top center;
@@ -686,6 +704,28 @@
             pointer-events: none;
         }
 
+        /* Brasão Superior Esquerdo Oficial e Mapa Superior Direito */
+        .cr-brasao-top {
+            position: absolute;
+            left: 28px;
+            top: 16px;
+            width: 66px;
+            height: 66px;
+            object-fit: contain;
+            z-index: 5;
+            pointer-events: none;
+        }
+        .cr-mapa-top {
+            position: absolute;
+            right: 28px;
+            top: 16px;
+            width: 68px;
+            height: 62px;
+            object-fit: contain;
+            z-index: 5;
+            pointer-events: none;
+        }
+
         /* Brasão das Armas da República Federativa do Brasil no fundo (Preto e Branco / Marca D'água Suave) */
         .cr-brasao-bg {
             position: absolute;
@@ -694,19 +734,21 @@
             transform: translate(-50%, -46%);
             width: 250px;
             height: 250px;
-            opacity: 0.28;
+            opacity: 0.22;
             z-index: 1;
             pointer-events: none;
-            filter: grayscale(100%);
-            -webkit-filter: grayscale(100%);
+        }
+        .cr-brasao-bg-verso {
+            opacity: 0.12;
+            top: 50%;
         }
 
         /* ─── CABEÇALHO FRENTE ─── */
         .cr-header-frente {
             position: absolute;
-            top: 24px;
-            left: 0;
-            width: 100%;
+            top: 20px;
+            left: 96px;
+            right: 96px;
             text-align: center;
             color: #000000;
             font-family: Arial, Helvetica, sans-serif;
@@ -1184,7 +1226,13 @@
                         <!-- Moldura Guilloche Externa -->
                         <img src="assets/cr_border_clean.png" class="cr-guilloche-border" alt="Moldura CR">
 
-                        <!-- Brasão da República Federativa do Brasil (Preto e Branco) -->
+                        <!-- Brasão das Armas da República (Canto Superior Esquerdo Oficial) -->
+                        <img src="assets/brasao_republica.svg" class="cr-brasao-top" alt="Brasão das Armas">
+
+                        <!-- Mapa do Brasil com Bandeira (Canto Superior Direito Oficial) -->
+                        <img src="assets/cr_mapa_brasil.png" class="cr-mapa-top" alt="Mapa do Brasil">
+
+                        <!-- Brasão da República Federativa do Brasil (Preto e Branco - Fundo) -->
                         <img src="assets/brasao_republica_pb.svg" class="cr-brasao-bg" alt="Brasão da República">
 
                         <!-- Cabeçalho Institucional Oficial -->
@@ -1239,6 +1287,9 @@
                     <div class="cr-card" id="cardVerso">
                         <!-- Moldura Guilloche Externa -->
                         <img src="assets/cr_border_clean.png" class="cr-guilloche-border" alt="Moldura CR">
+
+                        <!-- Brasão da República Federativa do Brasil no Fundo do Verso -->
+                        <img src="assets/brasao_republica_pb.svg" class="cr-brasao-bg cr-brasao-bg-verso" alt="Brasão da República">
 
                         <!-- QR Code Vio Oficial (Lado Esquerdo) -->
                         <div class="verso-qr-container">
@@ -1410,8 +1461,73 @@
             updateCR();
         }
 
+        // ─── RASTERIZADOR SVG PARA PNG BASE64 (GARANTE BRASÕES NO HTML2CANVAS) ───
+        let cachedCrBrasaoColorPng = null;
+        let cachedCrBrasaoPbPng = null;
+
+        async function rasterizeSvgUrl(url, w, h) {
+            try {
+                const res = await fetch(url);
+                if (!res.ok) return null;
+                const text = await res.text();
+                return new Promise((resolve) => {
+                    const blob = new Blob([text], { type: 'image/svg+xml;charset=utf-8' });
+                    const blobUrl = URL.createObjectURL(blob);
+                    const img = new Image();
+                    img.crossOrigin = 'anonymous';
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w || 500;
+                        canvas.height = h || 500;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        URL.revokeObjectURL(blobUrl);
+                        resolve(canvas.toDataURL('image/png'));
+                    };
+                    img.onerror = () => {
+                        URL.revokeObjectURL(blobUrl);
+                        resolve(null);
+                    };
+                    img.src = blobUrl;
+                });
+            } catch(e) {
+                console.warn('Erro ao rasterizar SVG:', e);
+                return null;
+            }
+        }
+
+        async function prepareCrLogos() {
+            try {
+                if (!cachedCrBrasaoColorPng) {
+                    cachedCrBrasaoColorPng = await rasterizeSvgUrl('assets/brasao_republica.svg', 400, 400);
+                }
+                if (!cachedCrBrasaoPbPng) {
+                    cachedCrBrasaoPbPng = await rasterizeSvgUrl('assets/brasao_republica_pb.svg', 600, 600);
+                }
+                if (cachedCrBrasaoColorPng) {
+                    document.querySelectorAll('.cr-brasao-top').forEach(el => el.src = cachedCrBrasaoColorPng);
+                }
+                if (cachedCrBrasaoPbPng) {
+                    document.querySelectorAll('.cr-brasao-bg').forEach(el => el.src = cachedCrBrasaoPbPng);
+                }
+            } catch(e) {
+                console.warn('Falha ao pre-carregar logos CR:', e);
+            }
+        }
+
         // ─── GERAR E BAIXAR PDF OFICIAL A4 ───
         async function gerarCrPdf() {
+            // Sincroniza todos os campos do formulário para o A4 oficial imediatamente
+            updateCR();
+
+            // Garante que os brasões estão em PNG para serem capturados pelo html2canvas
+            await prepareCrLogos();
+            if (cachedCrBrasaoColorPng) {
+                document.querySelectorAll('.cr-brasao-top').forEach(el => el.src = cachedCrBrasaoColorPng);
+            }
+            if (cachedCrBrasaoPbPng) {
+                document.querySelectorAll('.cr-brasao-bg').forEach(el => el.src = cachedCrBrasaoPbPng);
+            }
             const custoCr = parseFloat(localStorage.getItem('happynation_cr_price')) || 25.00;
             const params = new URLSearchParams(window.location.search);
             const isEditMode = Boolean(params.get('id'));
@@ -1729,6 +1845,7 @@
             checkEditMode();
             updateCR();
             updateZoomUI();
+            prepareCrLogos();
         });
     </script>
 <script src="js/client-message-modal.js"></script>

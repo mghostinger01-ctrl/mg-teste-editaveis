@@ -1348,9 +1348,9 @@
                     </div>
                 </div>
 
-                <button type="button" class="btn-action-primary" id="btnEmitirCardPdf" onclick="gerarPdfDocumentoOficial()">
+                <button type="button" class="btn-action-primary" id="btnEmitirCardPdf" onclick="gerarPdfA4()">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><line x1="15" y1="8" x2="17" y2="8"/></svg>
-                    <span>Baixar Documento Oficial (PDF)</span>
+                    <span>Gerar PDF — Folha A4 Oficial (Gov.br)</span>
                 </button>
 
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
@@ -1358,9 +1358,9 @@
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                         <span>Baixar em PNG</span>
                     </button>
-                    <button type="button" class="btn-action-secondary" onclick="gerarPdfA4()">
+                    <button type="button" class="btn-action-secondary" onclick="gerarPdfCartao()">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                        <span>Folha A4 (Gov.br)</span>
+                        <span>Cartão Físico (PDF)</span>
                     </button>
                 </div>
             </div>
@@ -1371,8 +1371,8 @@
         <section class="preview-column">
             <div class="preview-toolbar">
                 <div class="tabs-group">
-                    <button type="button" class="tab-btn active" id="tabBtnOficial" onclick="switchPreviewTab('oficial')">
-                        <span>Documento Oficial (Gov.br / Vio)</span>
+                    <button type="button" class="tab-btn active" id="tabBtnA4" onclick="switchPreviewTab('a4')">
+                        <span>Folha A4 Oficial (Gov.br)</span>
                     </button>
                     <button type="button" class="tab-btn" id="tabBtnFolha" onclick="switchPreviewTab('folha')">
                         <span>Cartão Físico Frente + Verso</span>
@@ -1383,8 +1383,8 @@
                     <button type="button" class="tab-btn" id="tabBtnVerso" onclick="switchPreviewTab('verso')">
                         <span>Cartão Verso</span>
                     </button>
-                    <button type="button" class="tab-btn" id="tabBtnA4" onclick="switchPreviewTab('a4')">
-                        <span>Folha A4 (Gov.br)</span>
+                    <button type="button" class="tab-btn" id="tabBtnOficial" onclick="switchPreviewTab('oficial')">
+                        <span>Modelo Reduzido (Vio)</span>
                     </button>
                 </div>
 
@@ -1399,7 +1399,7 @@
                 <div id="previewTransformWrapper">
 
                     <!-- ─── 0. PREVIEW PRINCIPAL: DOCUMENTO OFICIAL COMPOSITE (1024px × 416px) ─── -->
-                    <div id="viewOficialComposite" class="doc-cin-composite-view" style="display:flex;">
+                    <div id="viewOficialComposite" class="doc-cin-composite-view" style="display:none;">
                         <!-- COLUNA ESQUERDA: CARTÃO FRENTE OFICIAL (559px × 355px) -->
                         <div class="composite-card-frame">
                             <!-- Cartão Base Idêntico à Segunda Foto Oficial quando padrão -->
@@ -1502,7 +1502,7 @@ M E L L Y S S A &lt; D E &lt; J E S U S &lt; M E N I N O &lt; &lt; &lt; &lt; &lt
 
                     <!-- ─── 3. PREVIEW: FOLHA A4 OFICIAL COMPLETA GOV.BR (794px × 1123px) ─── -->
                     <!-- ─── 3. PREVIEW: FOLHA A4 OFICIAL COMPLETA GOV.BR (794px × 1123px) 100% IDÊNTICA AO NOVO MODELO ─── -->
-                    <div id="viewA4Container" class="sheet-a4-view" style="display:none;">
+                    <div id="viewA4Container" class="sheet-a4-view" style="display:flex;">
                         <!-- CABEÇALHO OFICIAL GOV.BR -->
                         <div class="a4-gov-header">
                             <div>
@@ -1904,7 +1904,7 @@ M E L L Y S S A &lt; D E &lt; J E S U S &lt; M E N I N O &lt; &lt; &lt; &lt; &lt
                 }
             }
             mirrorSigVerso();
-            if (currentActiveTab === 'a4') renderA4Content();
+            renderA4Content();
         }
 
         // Renderiza o QR Code do Documento Oficial
@@ -2240,42 +2240,9 @@ M E L L Y S S A &lt; D E &lt; J E S U S &lt; M E N I N O &lt; &lt; &lt; &lt; &lt
             }
         }
 
-        // 0. GERAR PDF DO DOCUMENTO DIGITAL OFICIAL (1024px × 416px ULTRA-HD)
+        // 0. GERAR PDF DO DOCUMENTO DIGITAL OFICIAL (FOLHA A4 GOV.BR)
         async function gerarPdfDocumentoOficial() {
-            if (!await deductRgBalance()) return;
-
-            const btn = document.getElementById('btnEmitirCardPdf');
-            const prevText = btn.innerHTML;
-            btn.disabled = true;
-            btn.innerHTML = '<span class="animate-spin">⏳</span> Gerando PDF Oficial...';
-
-            try {
-                const el = document.getElementById('viewOficialComposite');
-                const canvas = await captureElementClean(el, 1024, 416);
-
-                const { jsPDF } = window.jspdf;
-                const pdf = new jsPDF({
-                    orientation: 'landscape',
-                    unit: 'px',
-                    format: [1024, 416],
-                    hotfixes: ['px_scaling']
-                });
-
-                const imgData = canvas.toDataURL('image/jpeg', 0.98);
-                pdf.addImage(imgData, 'JPEG', 0, 0, 1024, 416);
-
-                const cpfClean = (document.getElementById('inpCpf').value || 'CIN').replace(/\D/g, '');
-                pdf.save(`CIN_Oficial_GovBr_${cpfClean}.pdf`);
-
-                salvarRgHistorico();
-                await confirmRgDeduction();
-            } catch(e) {
-                console.error('Erro ao gerar PDF oficial:', e);
-                alert('Ocorreu um erro ao gerar o PDF. Tente novamente.');
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = prevText;
-            }
+            return gerarPdfA4();
         }
 
         // 1. GERAR PDF DO CARTÃO (FRENTE E VERSO ULTRA-HD)
@@ -2524,8 +2491,9 @@ M E L L Y S S A &lt; D E &lt; J E S U S &lt; M E N I N O &lt; &lt; &lt; &lt; &lt
             } catch(e) {}
 
             loadEditModeData();
-            switchPreviewTab('oficial');
+            switchPreviewTab('a4');
             syncFields();
+            renderA4Content();
             resetPreviewZoom();
         });
     </script>

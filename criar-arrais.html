@@ -1194,12 +1194,56 @@
             updateCha();
         }
 
+        // ─── RASTERIZADOR SVG PARA PNG BASE64 (GARANTE BRASÃO NO HTML2CANVAS) ───
+        let cachedChaBrasaoPng = null;
+        async function prepareChaLogos() {
+            try {
+                if (!cachedChaBrasaoPng) {
+                    const res = await fetch('assets/brasao_republica.svg');
+                    if (!res.ok) return;
+                    const text = await res.text();
+                    const blob = new Blob([text], { type: 'image/svg+xml;charset=utf-8' });
+                    const blobUrl = URL.createObjectURL(blob);
+                    const img = new Image();
+                    img.crossOrigin = 'anonymous';
+                    await new Promise((resolve) => {
+                        img.onload = () => {
+                            const canvas = document.createElement('canvas');
+                            canvas.width = 400;
+                            canvas.height = 400;
+                            const ctx = canvas.getContext('2d');
+                            ctx.drawImage(img, 0, 0, 400, 400);
+                            URL.revokeObjectURL(blobUrl);
+                            cachedChaBrasaoPng = canvas.toDataURL('image/png');
+                            resolve();
+                        };
+                        img.onerror = () => {
+                            URL.revokeObjectURL(blobUrl);
+                            resolve();
+                        };
+                        img.src = blobUrl;
+                    });
+                }
+                if (cachedChaBrasaoPng) {
+                    document.querySelectorAll('.cha-brasao').forEach(el => el.src = cachedChaBrasaoPng);
+                }
+            } catch(e) {
+                console.warn('Erro ao preparar brasão CHA:', e);
+            }
+        }
+
         // ─── GERAR PDF OFICIAL E DESCONTAR SALDO ───
         async function gerarChaPdf() {
             const btn = document.getElementById('btnExportPdf');
             const txt = document.getElementById('btnGerarTxt');
             const sheet = document.getElementById('chaSheetContainer');
             const watermark = document.getElementById('previewWatermarkOverlay');
+
+            // 1. Sincroniza formulário com o preview
+            updateCha();
+
+            // 2. Garante Brasão da República em PNG para captura em alta definição pelo html2canvas
+            await prepareChaLogos();
 
             const custo = 20.00;
             const currentSaldo = (window.MGSaldo && typeof window.MGSaldo.get === 'function') 
@@ -1219,9 +1263,14 @@
             const prevTransform = wrapper.style.transform;
             wrapper.style.transform = 'scale(1)';
 
-            // Oculta marca d'água de prévia para a emissão oficial
-            const prevWmDisplay = watermark ? watermark.style.display : '';
-            if (watermark) watermark.style.display = 'none';
+            // Configura a marca d'água oficial para o PDF: remove o texto 'PRÉVIA' mas MANTÉM os logos de fundo da Marinha!
+            const wmSpans = document.querySelectorAll('#previewWatermarkOverlay span');
+            wmSpans.forEach(s => s.style.display = 'none');
+            const prevWmOpacity = watermark ? watermark.style.opacity : '';
+            if (watermark) {
+                watermark.style.display = 'flex';
+                watermark.style.opacity = '0.09';
+            }
 
             try {
                 // Libera o QR Code apenas para a captura oficial do PDF
@@ -1286,7 +1335,8 @@
                 alert('Ocorreu um erro ao gerar o PDF. Verifique o console ou tente novamente.');
             } finally {
                 wrapper.style.transform = prevTransform;
-                if (watermark && !documentAlreadyEmitted) watermark.style.display = prevWmDisplay;
+                wmSpans.forEach(s => s.style.display = '');
+                if (watermark) watermark.style.opacity = prevWmOpacity;
                 if (btn) btn.disabled = false;
                 if (txt) txt.textContent = 'Gerar PDF — Habilitação Náutica CHA';
             }
@@ -1489,6 +1539,7 @@
             updateUserHeader();
             updateZoomUI();
             updateCha();
+            prepareChaLogos();
         });
     </script>
 </body>
