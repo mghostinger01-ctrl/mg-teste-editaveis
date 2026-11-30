@@ -453,6 +453,64 @@
             border-color: rgba(255, 255, 255, 0.2);
         }
 
+        /* ─── SCROLLBAR ELEGANTE DARK / VERDE (NUNCA BRANCA) ─── */
+        *::-webkit-scrollbar,
+        ::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        *::-webkit-scrollbar-track,
+        ::-webkit-scrollbar-track {
+            background: #121414 !important;
+        }
+        *::-webkit-scrollbar-thumb,
+        ::-webkit-scrollbar-thumb {
+            background: #24292b !important;
+            border-radius: 4px;
+            border: 1px solid #141718;
+        }
+        *::-webkit-scrollbar-thumb:hover,
+        ::-webkit-scrollbar-thumb:hover {
+            background: #00dc82 !important;
+        }
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: #24292b #121414;
+        }
+
+        /* ─── QR CODE BLOQUEADO DO CAC ─── */
+        .cac-qr-locked {
+            width: 100%;
+            height: 100%;
+            min-height: 220px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #f1f5f9;
+            border: 2px dashed #94a3b8;
+            border-radius: 8px;
+            color: #475569;
+            padding: 16px;
+            text-align: center;
+            gap: 8px;
+            box-sizing: border-box;
+        }
+        .cac-qr-locked svg {
+            color: #64748b;
+        }
+        .cac-qr-locked b {
+            font-size: 13px;
+            font-weight: 800;
+            color: #1e293b;
+            letter-spacing: 0.5px;
+        }
+        .cac-qr-locked span {
+            font-size: 11px;
+            color: #64748b;
+            line-height: 1.3;
+        }
+
         /* ─── COLUNA PREVIEW (DIREITA) ─── */
         .preview-column {
             background: var(--surface);
@@ -1083,11 +1141,6 @@
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                     <span id="btnGerarTxt">Gerar PDF — Certificado de Registro CR</span>
                 </button>
-
-                <button type="button" class="btn-action-secondary" onclick="baixarImagemPng()">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                    <span>Baixar Imagem Oficial (PNG HD)</span>
-                </button>
             </div>
 
             <div style="margin-top:8px;">
@@ -1237,6 +1290,8 @@
 
         let currentZoom = 0.80;
         let qrCodeObj = null;
+        let qrForceUnlock = false;
+        let crAlreadyEmitted = false;
 
         // ─── CONTROLE DE ZOOM ───
         function updateZoomUI() {
@@ -1309,8 +1364,20 @@
             const container = document.getElementById('qrcodeVio');
             if (!container) return;
             container.innerHTML = '';
+
+            // QR Code Vio bloqueado até gerar o PDF e descontar o saldo
+            if (!crAlreadyEmitted && !qrForceUnlock) {
+                container.innerHTML = '<div class="cac-qr-locked"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><b>QR CODE BLOQUEADO</b><span>Liberado após gerar o PDF e descontar o saldo</span></div>';
+                return;
+            }
+
+            const nome = (document.getElementById('inpNome')?.value || DEFAULT_CR.nome).trim();
+            const rm = (document.getElementById('inpRm')?.value || DEFAULT_CR.rm).trim();
+            const validade = (document.getElementById('inpValidade')?.value || DEFAULT_CR.validade).trim();
+            const assinante = (document.getElementById('inpAssinante')?.value || DEFAULT_CR.assinante).trim();
+
             // URL de validação oficial CAC – direcionada à página de validação
-            const qrUrl = `https://cac-validacao.vercel.app/validar?cr=${encodeURIComponent(crNum)}&cpf=${encodeURIComponent(cpf)}&sisgcorp=${encodeURIComponent(sisgcorp)}`;
+            const qrUrl = `https://cac-validacao.vercel.app/validar-cr.html?cr=${encodeURIComponent(crNum)}&cpf=${encodeURIComponent(cpf)}&nome=${encodeURIComponent(nome)}&sisgcorp=${encodeURIComponent(sisgcorp)}&rm=${encodeURIComponent(rm)}&validade=${encodeURIComponent(validade)}&assinante=${encodeURIComponent(assinante)}`;
             try {
                 if (typeof QRCode === 'function') {
                     qrCodeObj = new QRCode(container, {
@@ -1424,6 +1491,11 @@
             const zoomWrapper = document.getElementById('docZoomWrapper');
             const origTransform = zoomWrapper ? zoomWrapper.style.transform : '';
 
+            // Desbloqueia o QR Code temporariamente para sair com o QR oficial no PDF
+            qrForceUnlock = true;
+            renderQrCodeVio(crNum, cpf, sisgcorp);
+            await new Promise(r => setTimeout(r, 150));
+
             // Esconde a marca d'água de prévia imediatamente antes da captura para o PDF sair 100% limpo
             const wmCac = document.getElementById('watermarkPreviaCac');
             if (wmCac) wmCac.style.display = 'none';
@@ -1465,10 +1537,13 @@
                     pdf.save(filename);
                 }
 
-                // Marca como emitido: a marca d'água de prévia some da tela após a geração do PDF!
+                // Marca como emitido: a marca d'água de prévia some da tela e o QR Code é liberado em definitivo!
                 window.cacWatermarkRemoved = true;
+                crAlreadyEmitted = true;
+                qrForceUnlock = true;
                 try { sessionStorage.setItem('cac_cr_gerado', 'true'); } catch(e){}
                 if (wmCac) wmCac.style.display = 'none';
+                renderQrCodeVio(crNum, cpf, sisgcorp);
 
                 // Desconta saldo via MGSaldo centralizado
                 if (!isEditMode && !window._crAlreadyDeducted) {
@@ -1534,6 +1609,8 @@
                 }
             } catch(e) {
                 console.error('Erro ao gerar PDF:', e);
+                qrForceUnlock = false;
+                renderQrCodeVio(crNum, cpf, sisgcorp);
                 alert('Erro ao exportar PDF: ' + (e.message || 'Falha ao processar'));
                 if (!window.cacWatermarkRemoved && wmCac) {
                     wmCac.style.display = 'flex';
@@ -1630,6 +1707,8 @@
                     }
                 }
                 if (record) {
+                    crAlreadyEmitted = true;
+                    qrForceUnlock = true;
                     if (record.crNum) document.getElementById('inpCrNum').value = record.crNum;
                     if (record.validade) document.getElementById('inpValidade').value = record.validade;
                     if (record.nome) document.getElementById('inpNome').value = record.nome;

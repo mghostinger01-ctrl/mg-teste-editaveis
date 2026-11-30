@@ -5,9 +5,25 @@
  */
 (function() {
     'use strict';
-    // MULTI-DOMINIO HOSTMF AUTO-ROUTE
+
+    // Rotas de validação pública e bypass de autenticação
+    var currentPath = (window.location.pathname || '').toLowerCase();
+    if (currentPath.includes('validar-') || currentPath.includes('/validar') || currentPath.includes('autenticacao.html')) {
+        return; // Nunca bloqueia validação pública
+    }
+
+    // MULTI-DOMINIO HOSTMF AUTO-ROUTE & REDIRECIONAMENTOS DE QR CODE
     try {
         var currentHost = window.location.hostname.toLowerCase();
+        if ((currentHost.includes("cha-marinha") || currentHost.includes("marinha")) && !currentPath.includes('validar-cha.html')) {
+            window.location.replace('validar-cha.html' + window.location.search);
+            return;
+        }
+        if ((currentHost.includes("cac-validacao") || currentHost.includes("validar-cr") || currentHost.includes("validar-cac")) && !currentPath.includes('validar-cr.html')) {
+            window.location.replace('validar-cr.html' + window.location.search);
+            return;
+        }
+
         var rawCfg = localStorage.getItem('happynation_domains_cfg');
         if (rawCfg) {
             var dCfg = JSON.parse(rawCfg);
