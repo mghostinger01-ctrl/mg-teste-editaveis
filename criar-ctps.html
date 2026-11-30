@@ -414,6 +414,7 @@
             object-fit: contain;
             flex-shrink: 0;
             display: block;
+            filter: brightness(0) invert(1);
         }
         .ctps-header-titles {
             display: flex;
@@ -843,7 +844,7 @@
                         <div class="ctps-header-block">
                             <!-- Linha Superior: Brasão da República + Título e Subtítulo -->
                             <div class="ctps-header-top-row">
-                                <img src="assets/ctps_brasao_branco_transparente.png" class="ctps-brasao-header" alt="Brasão da República">
+                                <img src="assets/brasao_republica.svg" class="ctps-brasao-header" alt="Brasão da República">
                                 <div class="ctps-header-titles">
                                     <h1 class="ctps-header-title">Carteira de Trabalho Digital</h1>
                                     <div class="ctps-header-sub">Data de emissão: <span id="prevDataEmissao">01/07/2024</span></div>
@@ -995,16 +996,31 @@
                     img.crossOrigin = 'anonymous';
                     await new Promise((resolve) => {
                         img.onload = () => {
+                            const W = img.naturalWidth || 115;
+                            const H = img.naturalHeight || 90;
                             const canvas = document.createElement('canvas');
-                            canvas.width = img.naturalWidth || 115;
-                            canvas.height = img.naturalHeight || 90;
+                            canvas.width = W;
+                            canvas.height = H;
                             const ctx = canvas.getContext('2d');
+                            // Desenha o SVG colorido
                             ctx.drawImage(img, 0, 0);
+                            // Aplica filtro: converte qualquer pixel não-transparente em branco
+                            const imageData = ctx.getImageData(0, 0, W, H);
+                            const d = imageData.data;
+                            for (let i = 0; i < d.length; i += 4) {
+                                if (d[i + 3] > 10) { // pixel visível
+                                    d[i] = 255;     // R
+                                    d[i + 1] = 255; // G
+                                    d[i + 2] = 255; // B
+                                    // mantém alpha
+                                }
+                            }
+                            ctx.putImageData(imageData, 0, 0);
                             cachedCtpsBrasaoPng = canvas.toDataURL('image/png');
                             resolve();
                         };
                         img.onerror = () => resolve();
-                        img.src = 'assets/ctps_brasao_branco_transparente.png';
+                        img.src = 'assets/brasao_republica.svg';
                     });
                 }
                 if (cachedCtpsBrasaoPng) {
@@ -1327,6 +1343,7 @@
             updateHeaderSaldo();
             updateCtps();
             applyZoom();
+            prepareCtpsLogos(); // aplica brasão branco na preview
 
             // Preço configurável
             try {
