@@ -715,7 +715,7 @@
             letter-spacing: -0.1px;
             white-space: nowrap;
         }
-        #viewFrenteContainer,
+        /* Clones A4 e qualquer card-cin-view dentro das wrappers escaladas */
         #a4_clone_frente,
         .a4-card-inner-scale-frente .card-cin-view {
             width: 1024px !important;
@@ -734,7 +734,23 @@
             display: block !important;
             opacity: 1 !important;
         }
-        #viewVersoContainer,
+        /* viewFrenteContainer: oculto por padrão, JS controla display */
+        #viewFrenteContainer {
+            width: 1024px;
+            height: 709px;
+            background-color: #ffffff;
+            background-size: 100% 100%;
+            background-repeat: no-repeat;
+            background-position: center;
+            background-image: url('assets/rg_frente_template_clean.png');
+            box-shadow: none;
+            margin: 0;
+            border-radius: 0;
+            position: absolute;
+            top: 0;
+            left: 0;
+            opacity: 1;
+        }
         #a4_clone_verso,
         .a4-card-inner-scale-verso .card-cin-view {
             width: 1024px !important;
@@ -752,6 +768,23 @@
             left: 0 !important;
             display: block !important;
             opacity: 1 !important;
+        }
+        /* viewVersoContainer: oculto por padrão, JS controla display */
+        #viewVersoContainer {
+            width: 1024px;
+            height: 798px;
+            background-color: #ffffff;
+            background-size: 100% 100%;
+            background-repeat: no-repeat;
+            background-position: center;
+            background-image: url('assets/rg_verso_template_clean.png');
+            box-shadow: none;
+            margin: 0;
+            border-radius: 0;
+            position: absolute;
+            top: 0;
+            left: 0;
+            opacity: 1;
         }
 
         /* Elementos Dinâmicos Transparentes sobre o Fundo Guilhoche */
@@ -1391,7 +1424,7 @@
                 <div id="previewTransformWrapper">
 
                     <!-- Offscreen templates kept active in the DOM for live calculation and cloning -->
-                    <div style="position: absolute; left: -9999px; top: -9999px; width: 1024px; pointer-events: none; opacity: 0; z-index: -999;">
+                    <div style="position: fixed; left: -9999px; top: -9999px; width: 1024px; pointer-events: none; opacity: 0; z-index: -999; overflow: hidden;">
                         <!-- ─── 0. PREVIEW PRINCIPAL: DOCUMENTO OFICIAL COMPOSITE (1024px × 416px) ─── -->
                         <div id="viewOficialComposite" class="doc-cin-composite-view">
                             <!-- COLUNA ESQUERDA: CARTÃO FRENTE OFICIAL (559px × 355px) -->
@@ -1402,7 +1435,7 @@
                                 <!-- Camada Dinâmica (ativada quando o usuário edita dados) -->
                                 <div id="compCardDynamicLayer" class="comp-card-inner" style="display:none; position:relative; z-index:2; width:100%; height:100%;">
                                     <!-- Foto 3x4 Oficial -->
-                                    <img id="compPhoto" src="assets/rayson_foto.png" alt="Foto">
+                                    <img id="compPhoto" src="assets/rg_foto_joao_pereira.png" alt="Foto">
 
                                     <!-- Cabeçalho Estado e Órgão (já gravados no guilhoche oficial) -->
                                     <div id="compHeaderUf" class="comp-field-header" style="display:none;"></div>
@@ -1570,8 +1603,8 @@ D&lt;JOAO&lt;PEREIRA&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;
                                     <td>
                                         <div class="a4-td-label">Assinatura</div>
                                         <div class="a4-td-val" style="display:flex; align-items:center;">
-                                            <img id="a4ValSigImg" src="assets/rayson_sig.png" alt="Assinatura" class="a4-td-sig-img">
-                                            <span id="a4ValSigText" style="display:none; font-family:'Playball', cursive; font-size:16px;">Mellyssa DE Jesus Menino</span>
+                                            <img id="a4ValSigImg" src="assets/rg_sig_joao_pereira.png" alt="Assinatura" class="a4-td-sig-img">
+                                            <span id="a4ValSigText" style="display:none; font-family:'Playball', cursive; font-size:16px;">joão pereira</span>
                                         </div>
                                     </td>
                                     <td>
@@ -2024,6 +2057,17 @@ D&lt;JOAO&lt;PEREIRA&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;
 
             vWrap.innerHTML = '';
             vWrap.appendChild(versoClone);
+
+            // Força reload das imagens no clone para garantir que html2canvas as capture
+            [frenteClone, versoClone].forEach(clone => {
+                clone.querySelectorAll('img').forEach(img => {
+                    const s = img.getAttribute('src');
+                    if (s && !s.startsWith('data:')) {
+                        const sep = s.includes('?') ? '&' : '?';
+                        img.src = s.split('?')[0] + sep + '_r=' + Date.now();
+                    }
+                });
+            });
 
             // Sincroniza a data do cabeçalho
             const shareDate = document.getElementById('a4ShareDate');
