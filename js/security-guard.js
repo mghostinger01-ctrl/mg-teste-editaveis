@@ -800,6 +800,47 @@
         checkRemoteIpBlock();
     });
 
+    // Injeção global de scrollbar escura/verde elegante (elimina barras brancas em todo o sistema)
+    (function injectDarkScrollbar() {
+        const css = `
+            *::-webkit-scrollbar,
+            ::-webkit-scrollbar {
+                width: 7px !important;
+                height: 7px !important;
+            }
+            *::-webkit-scrollbar-track,
+            ::-webkit-scrollbar-track {
+                background: #0c0e0f !important;
+            }
+            *::-webkit-scrollbar-thumb,
+            ::-webkit-scrollbar-thumb {
+                background: #24292b !important;
+                border-radius: 4px !important;
+                border: 1px solid #141718 !important;
+            }
+            *::-webkit-scrollbar-thumb:hover,
+            ::-webkit-scrollbar-thumb:hover {
+                background: #00dc82 !important;
+            }
+            * {
+                scrollbar-width: thin !important;
+                scrollbar-color: #24292b #0c0e0f !important;
+            }
+        `;
+        function appendStyle() {
+            if (document.getElementById('mg-global-dark-scrollbar')) return;
+            const style = document.createElement('style');
+            style.id = 'mg-global-dark-scrollbar';
+            style.textContent = css;
+            (document.head || document.documentElement).appendChild(style);
+        }
+        if (document.head || document.documentElement) {
+            appendStyle();
+        } else {
+            document.addEventListener('DOMContentLoaded', appendStyle);
+        }
+    })();
+
     window.mgSecurityGuard = {
         triggerLockout: triggerSecurityLockout,
         showModal: renderLockoutModal,
