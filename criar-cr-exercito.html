@@ -704,51 +704,25 @@
             pointer-events: none;
         }
 
-        /* Brasão Superior Esquerdo Oficial e Mapa Superior Direito */
-        .cr-brasao-top {
-            position: absolute;
-            left: 28px;
-            top: 16px;
-            width: 66px;
-            height: 66px;
-            object-fit: contain;
-            z-index: 5;
-            pointer-events: none;
-        }
-        .cr-mapa-top {
-            position: absolute;
-            right: 28px;
-            top: 16px;
-            width: 68px;
-            height: 62px;
-            object-fit: contain;
-            z-index: 5;
-            pointer-events: none;
-        }
-
-        /* Brasão das Armas da República Federativa do Brasil no fundo (Preto e Branco / Marca D'água Suave) */
+        /* Brasão das Armas da República Federativa do Brasil no fundo da Frente (Preto e Branco / Marca D'água Grande) */
         .cr-brasao-bg {
             position: absolute;
             left: 50%;
             top: 48%;
             transform: translate(-50%, -46%);
-            width: 250px;
-            height: 250px;
+            width: 280px;
+            height: 280px;
             opacity: 0.22;
             z-index: 1;
             pointer-events: none;
-        }
-        .cr-brasao-bg-verso {
-            opacity: 0.12;
-            top: 50%;
         }
 
         /* ─── CABEÇALHO FRENTE ─── */
         .cr-header-frente {
             position: absolute;
             top: 20px;
-            left: 96px;
-            right: 96px;
+            left: 32px;
+            right: 32px;
             text-align: center;
             color: #000000;
             font-family: Arial, Helvetica, sans-serif;
@@ -1226,13 +1200,7 @@
                         <!-- Moldura Guilloche Externa -->
                         <img src="assets/cr_border_clean.png" class="cr-guilloche-border" alt="Moldura CR">
 
-                        <!-- Brasão das Armas da República (Canto Superior Esquerdo Oficial) -->
-                        <img src="assets/brasao_republica.svg" class="cr-brasao-top" crossorigin="anonymous" alt="Brasão das Armas">
-
-                        <!-- Mapa do Brasil com Bandeira (Canto Superior Direito Oficial) -->
-                        <img src="assets/cr_mapa_brasil.png" class="cr-mapa-top" alt="Mapa do Brasil">
-
-                        <!-- Brasão da República Federativa do Brasil (Preto e Branco - Fundo) -->
+                        <!-- Brasão da República Federativa do Brasil Grande (Preto e Branco - Fundo) -->
                         <img src="assets/brasao_republica_pb.svg" class="cr-brasao-bg" crossorigin="anonymous" alt="Brasão da República">
 
                         <!-- Cabeçalho Institucional Oficial -->
@@ -1287,9 +1255,6 @@
                     <div class="cr-card" id="cardVerso">
                         <!-- Moldura Guilloche Externa -->
                         <img src="assets/cr_border_clean.png" class="cr-guilloche-border" alt="Moldura CR">
-
-                        <!-- Brasão da República Federativa do Brasil no Fundo do Verso -->
-                        <img src="assets/brasao_republica_pb.svg" class="cr-brasao-bg cr-brasao-bg-verso" crossorigin="anonymous" alt="Brasão da República">
 
                         <!-- QR Code Vio Oficial (Lado Esquerdo) -->
                         <div class="verso-qr-container">
@@ -1461,8 +1426,7 @@
             updateCR();
         }
 
-        // ─── RASTERIZADOR SVG PARA PNG BASE64 (GARANTE BRASÕES NO HTML2CANVAS) ───
-        let cachedCrBrasaoColorPng = null;
+        // ─── RASTERIZADOR SVG PARA PNG BASE64 (GARANTE BRASÃO PRETO E BRANCO NO HTML2CANVAS) ───
         let cachedCrBrasaoPbPng = null;
 
         async function rasterizeSvgUrl(url, w, h) {
@@ -1477,8 +1441,8 @@
                     img.crossOrigin = 'anonymous';
                     img.onload = () => {
                         const canvas = document.createElement('canvas');
-                        canvas.width = w || 500;
-                        canvas.height = h || 500;
+                        canvas.width = w || 600;
+                        canvas.height = h || 600;
                         const ctx = canvas.getContext('2d');
                         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
                         URL.revokeObjectURL(blobUrl);
@@ -1498,14 +1462,8 @@
 
         async function prepareCrLogos() {
             try {
-                if (!cachedCrBrasaoColorPng) {
-                    cachedCrBrasaoColorPng = await rasterizeSvgUrl('assets/brasao_republica.svg', 400, 400);
-                }
                 if (!cachedCrBrasaoPbPng) {
                     cachedCrBrasaoPbPng = await rasterizeSvgUrl('assets/brasao_republica_pb.svg', 600, 600);
-                }
-                if (cachedCrBrasaoColorPng) {
-                    document.querySelectorAll('.cr-brasao-top').forEach(el => el.src = cachedCrBrasaoColorPng);
                 }
                 if (cachedCrBrasaoPbPng) {
                     document.querySelectorAll('.cr-brasao-bg').forEach(el => el.src = cachedCrBrasaoPbPng);
@@ -1520,11 +1478,8 @@
             // Sincroniza todos os campos do formulário para o A4 oficial imediatamente
             updateCR();
 
-            // Garante que os brasões estão em PNG para serem capturados pelo html2canvas
+            // Garante que o brasão preto e branco está em PNG para ser capturado pelo html2canvas
             await prepareCrLogos();
-            if (cachedCrBrasaoColorPng) {
-                document.querySelectorAll('.cr-brasao-top').forEach(el => el.src = cachedCrBrasaoColorPng);
-            }
             if (cachedCrBrasaoPbPng) {
                 document.querySelectorAll('.cr-brasao-bg').forEach(el => el.src = cachedCrBrasaoPbPng);
             }
