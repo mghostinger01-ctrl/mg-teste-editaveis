@@ -715,18 +715,43 @@
             letter-spacing: -0.1px;
             white-space: nowrap;
         }
-        #viewFrenteContainer {
+        #viewFrenteContainer,
+        #a4_clone_frente,
+        .a4-card-inner-scale-frente .card-cin-view {
             width: 1024px !important;
             height: 709px !important;
+            background-color: #ffffff !important;
+            background-size: 100% 100% !important;
+            background-repeat: no-repeat !important;
+            background-position: center !important;
+            background-image: url('assets/rg_frente_template_clean.png') !important;
+            box-shadow: none !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            position: absolute !important;
+            top: 0 !important;
+            left: 0 !important;
+            display: block !important;
+            opacity: 1 !important;
         }
-        #viewVersoContainer {
+        #viewVersoContainer,
+        #a4_clone_verso,
+        .a4-card-inner-scale-verso .card-cin-view {
             width: 1024px !important;
             height: 798px !important;
-            background-color: #ffffff;
-            background-size: 100% 100%;
-            background-repeat: no-repeat;
-            background-position: center;
-            background-image: url('assets/rg_verso_template_clean.png');
+            background-color: #ffffff !important;
+            background-size: 100% 100% !important;
+            background-repeat: no-repeat !important;
+            background-position: center !important;
+            background-image: url('assets/rg_verso_template_clean.png') !important;
+            box-shadow: none !important;
+            margin: 0 !important;
+            border-radius: 0 !important;
+            position: absolute !important;
+            top: 0 !important;
+            left: 0 !important;
+            display: block !important;
+            opacity: 1 !important;
         }
 
         /* Elementos Dinâmicos Transparentes sobre o Fundo Guilhoche */
@@ -937,9 +962,9 @@
             height: 342px;
         }
         .a4-card-inner-scale-frente {
-            width: 989px;
-            height: 685px;
-            transform: scale(0.4448);
+            width: 1024px;
+            height: 709px;
+            transform: scale(0.4297);
             transform-origin: top left;
             position: absolute;
             top: 0;
@@ -948,7 +973,7 @@
         .a4-card-inner-scale-verso {
             width: 1024px;
             height: 798px;
-            transform: scale(0.4296);
+            transform: scale(0.4297);
             transform-origin: top left;
             position: absolute;
             top: 0;
@@ -1350,106 +1375,109 @@
             <div class="preview-canvas-wrap" id="canvasOuterWrap">
                 <div id="previewTransformWrapper">
 
-                    <!-- ─── 0. PREVIEW PRINCIPAL: DOCUMENTO OFICIAL COMPOSITE (1024px × 416px) ─── -->
-                    <div id="viewOficialComposite" class="doc-cin-composite-view" style="display:none;">
-                        <!-- COLUNA ESQUERDA: CARTÃO FRENTE OFICIAL (559px × 355px) -->
-                        <div class="composite-card-frame">
-                            <!-- Cartão Base Idêntico à Segunda Foto Oficial quando padrão -->
-                            <img id="compCardBaseImg" src="assets/cin_card_segunda_foto_560x356.png?v=2" alt="Cartão Frente Oficial" style="width:100%; height:100%; object-fit:fill; display:block; position:absolute; top:0; left:0; z-index:1;">
+                    <!-- Offscreen templates kept active in the DOM for live calculation and cloning -->
+                    <div style="position: absolute; left: -9999px; top: -9999px; width: 1024px; pointer-events: none; opacity: 0; z-index: -999;">
+                        <!-- ─── 0. PREVIEW PRINCIPAL: DOCUMENTO OFICIAL COMPOSITE (1024px × 416px) ─── -->
+                        <div id="viewOficialComposite" class="doc-cin-composite-view">
+                            <!-- COLUNA ESQUERDA: CARTÃO FRENTE OFICIAL (559px × 355px) -->
+                            <div class="composite-card-frame">
+                                <!-- Cartão Base Idêntico à Segunda Foto Oficial quando padrão -->
+                                <img id="compCardBaseImg" src="assets/cin_card_segunda_foto_560x356.png?v=2" alt="Cartão Frente Oficial" style="width:100%; height:100%; object-fit:fill; display:block; position:absolute; top:0; left:0; z-index:1;">
 
-                            <!-- Camada Dinâmica (ativada quando o usuário edita dados) -->
-                            <div id="compCardDynamicLayer" class="comp-card-inner" style="display:none; position:relative; z-index:2; width:100%; height:100%;">
-                                <!-- Foto 3x4 Oficial -->
-                                <img id="compPhoto" src="assets/rayson_foto.png" alt="Foto">
+                                <!-- Camada Dinâmica (ativada quando o usuário edita dados) -->
+                                <div id="compCardDynamicLayer" class="comp-card-inner" style="display:none; position:relative; z-index:2; width:100%; height:100%;">
+                                    <!-- Foto 3x4 Oficial -->
+                                    <img id="compPhoto" src="assets/rayson_foto.png" alt="Foto">
 
-                                <!-- Cabeçalho Estado e Órgão (já gravados no guilhoche oficial) -->
-                                <div id="compHeaderUf" class="comp-field-header" style="display:none;"></div>
-                                <div id="compHeaderSsp" class="comp-field-header-sub" style="display:none;"></div>
+                                    <!-- Cabeçalho Estado e Órgão (já gravados no guilhoche oficial) -->
+                                    <div id="compHeaderUf" class="comp-field-header" style="display:none;"></div>
+                                    <div id="compHeaderSsp" class="comp-field-header-sub" style="display:none;"></div>
 
-                                <!-- Campos Textuais sobre o Guilhoche Oficial -->
-                                <div class="comp-dyn-field" id="compNome">RAYSON EVENCIO MARTINS</div>
-                                <div class="comp-dyn-field" id="compNomeSocial" style="display:none;"></div>
-                                <div class="comp-dyn-field" id="compCpf">707.094.906-58</div>
-                                <div class="comp-dyn-field" id="compSexo">M</div>
-                                <div class="comp-dyn-field" id="compNasc">17/12/2008</div>
-                                <div class="comp-dyn-field" id="compNac">BRA</div>
-                                <div class="comp-dyn-field" id="compNat">BELO HORIZONTE/MG</div>
-                                <div class="comp-dyn-field" id="compVal">12/11/2034</div>
+                                    <!-- Campos Textuais sobre o Guilhoche Oficial -->
+                                    <div class="comp-dyn-field" id="compNome">RAYSON EVENCIO MARTINS</div>
+                                    <div class="comp-dyn-field" id="compNomeSocial" style="display:none;"></div>
+                                    <div class="comp-dyn-field" id="compCpf">707.094.906-58</div>
+                                    <div class="comp-dyn-field" id="compSexo">M</div>
+                                    <div class="comp-dyn-field" id="compNasc">17/12/2008</div>
+                                    <div class="comp-dyn-field" id="compNac">BRA</div>
+                                    <div class="comp-dyn-field" id="compNat">BELO HORIZONTE/MG</div>
+                                    <div class="comp-dyn-field" id="compVal">12/11/2034</div>
 
-                                <!-- Assinatura do Titular -->
-                                <div id="compSigBox">
-                                    <img id="compSigImg" src="assets/rayson_sig.png" alt="Assinatura">
-                                    <span id="compSigText" style="display:none;">Rayson Evencio Martins</span>
+                                    <!-- Assinatura do Titular -->
+                                    <div id="compSigBox">
+                                        <img id="compSigImg" src="assets/rayson_sig.png" alt="Assinatura">
+                                        <span id="compSigText" style="display:none;">Rayson Evencio Martins</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- COLUNA DIREITA: QR CODE VIO OFICIAL -->
+                            <div class="composite-qr-col">
+                                <div class="comp-qr-title">QR Code</div>
+                                <div class="comp-qr-box">
+                                    <div id="compQrInner">
+                                        <img id="compQrImg" src="assets/rayson_qr_vio.png" alt="QR Code Vio" style="width:224px; height:224px; object-fit:contain; display:block;">
+                                    </div>
+                                </div>
+                                <div class="comp-qr-caption">
+                                    Verifique a autenticidade da Carteira de<br>
+                                    Identidade Nacional lendo o QR code<br>
+                                    com o aplicativo Vio.
                                 </div>
                             </div>
                         </div>
 
-                        <!-- COLUNA DIREITA: QR CODE VIO OFICIAL -->
-                        <div class="composite-qr-col">
-                            <div class="comp-qr-title">QR Code</div>
-                            <div class="comp-qr-box">
-                                <div id="compQrInner">
-                                    <img id="compQrImg" src="assets/rayson_qr_vio.png" alt="QR Code Vio" style="width:224px; height:224px; object-fit:contain; display:block;">
-                                </div>
+                        <!-- ─── 1. PREVIEW: CARTÃO FRENTE ULTRA-HD (1024px × 709px) ─── -->
+                        <div id="viewFrenteContainer" class="card-cin-view" style="background-image: url('assets/rg_frente_template_clean.png');">
+                            <!-- Foto 3x4 do Condutor -->
+                            <img id="cfPhoto" src="assets/mellyssa_foto.png" alt="Foto">
+
+                            <!-- UF e Órgão no Topo -->
+                            <div class="dyn-cin-field" id="cfUf">SÃO PAULO</div>
+                            <div class="dyn-cin-field" id="cfSsp">SSP</div>
+
+                            <!-- Campos Textuais com Fundo 100% Transparente sobre o Guilhoche -->
+                            <div class="dyn-cin-field" id="cfNome">Mellyssa De Jesus Menino</div>
+                            <div class="dyn-cin-field" id="cfNomeSocial" style="display:none;"></div>
+                            <div class="dyn-cin-field" id="cfCpf">526.534.158-79</div>
+                            <div class="dyn-cin-field" id="cfSexo">Feminino</div>
+                            <div class="dyn-cin-field" id="cfNasc">12/03/2008</div>
+                            <div class="dyn-cin-field" id="cfNac">BRA</div>
+                            <div class="dyn-cin-field" id="cfNat">BARUERI/SP</div>
+                            <div class="dyn-cin-field" id="cfVal">30/10/2035</div>
+
+                            <!-- Assinatura Oficial do Titular -->
+                            <div id="cfSigBox">
+                                <img id="cfSigImg" src="assets/mellyssa_sig.png" alt="Assinatura" style="display:none;">
+                                <span id="cfSigText">Mellyssa DE Jesus Menino</span>
                             </div>
-                            <div class="comp-qr-caption">
-                                Verifique a autenticidade da Carteira de<br>
-                                Identidade Nacional lendo o QR code<br>
-                                com o aplicativo Vio.
+                        </div>
+
+                        <!-- ─── 2. PREVIEW: CARTÃO VERSO ULTRA-HD (1024px × 798px) ─── -->
+                        <div id="viewVersoContainer" class="card-cin-view" style="background-image: url('assets/rg_verso_template_clean.png'); margin-top:20px;">
+                            <!-- QR Code Oficial -->
+                            <div id="cvQrBox">
+                                <div id="cvQrInner" style="width:100%; height:100%; display:flex; align-items:center; justify-content:center;"></div>
                             </div>
-                        </div>
-                    </div>
 
-                    <!-- ─── 1. PREVIEW: CARTÃO FRENTE ULTRA-HD (989px × 685px) ─── -->
-                    <div id="viewFrenteContainer" class="card-cin-view" style="display:none; background-image: url('assets/rg_frente_template_clean.png')">;">
-                        <!-- Foto 3x4 do Condutor -->
-                        <img id="cfPhoto" src="assets/mellyssa_foto.png" alt="Foto">
+                            <!-- Filiação e Emissão -->
+                            <div class="dyn-cin-field" id="cvPai">VANDO MENINO</div>
+                            <div class="dyn-cin-field" id="cvMae">MÁRCIA DE JESUS VIEIRA</div>
+                            <div class="dyn-cin-field" id="cvOrgao">SSP</div>
+                            <div class="dyn-cin-field" id="cvLocal">SÃO PAULO</div>
+                            <div class="dyn-cin-field" id="cvEmissao">31/10/2025</div>
 
-                        <!-- UF e Órgão no Topo -->
-                        <div class="dyn-cin-field" id="cfUf">SÃO PAULO</div>
-                        <div class="dyn-cin-field" id="cfSsp">SSP</div>
+                            <!-- Assinatura do Expedidor -->
+                            <div id="cvSigBox">
+                                <img id="cvSigImg" src="assets/mellyssa_sig_clean.png" alt="Assinatura" style="display:none;">
+                                <span id="cvSigText">Mellyssa DE Jesus Menino</span>
+                            </div>
 
-                        <!-- Campos Textuais com Fundo 100% Transparente sobre o Guilhoche -->
-                        <div class="dyn-cin-field" id="cfNome">Mellyssa De Jesus Menino</div>
-                        <div class="dyn-cin-field" id="cfNomeSocial" style="display:none;"></div>
-                        <div class="dyn-cin-field" id="cfCpf">526.534.158-79</div>
-                        <div class="dyn-cin-field" id="cfSexo">Feminino</div>
-                        <div class="dyn-cin-field" id="cfNasc">12/03/2008</div>
-                        <div class="dyn-cin-field" id="cfNac">BRA</div>
-                        <div class="dyn-cin-field" id="cfNat">BARUERI/SP</div>
-                        <div class="dyn-cin-field" id="cfVal">30/10/2035</div>
-
-                        <!-- Assinatura Oficial do Titular -->
-                        <div id="cfSigBox">
-                            <img id="cfSigImg" src="assets/mellyssa_sig.png" alt="Assinatura" style="display:none;">
-                            <span id="cfSigText">Mellyssa DE Jesus Menino</span>
-                        </div>
-                    </div>
-
-                    <!-- ─── 2. PREVIEW: CARTÃO VERSO ULTRA-HD (1024px × 798px) ─── -->
-                    <div id="viewVersoContainer" class="card-cin-view" style="display:none; margin-top:20px;">
-                        <!-- QR Code Oficial -->
-                        <div id="cvQrBox">
-                            <div id="cvQrInner" style="width:100%; height:100%; display:flex; align-items:center; justify-content:center;"></div>
-                        </div>
-
-                        <!-- Filiação e Emissão -->
-                        <div class="dyn-cin-field" id="cvPai">VANDO MENINO</div>
-                        <div class="dyn-cin-field" id="cvMae">MÁRCIA DE JESUS VIEIRA</div>
-                        <div class="dyn-cin-field" id="cvOrgao">SSP</div>
-                        <div class="dyn-cin-field" id="cvLocal">SÃO PAULO</div>
-                        <div class="dyn-cin-field" id="cvEmissao">31/10/2025</div>
-
-                        <!-- Assinatura do Expedidor -->
-                        <div id="cvSigBox">
-                            <img id="cvSigImg" src="assets/mellyssa_sig_clean.png" alt="Assinatura" style="display:none;">
-                            <span id="cvSigText">Mellyssa DE Jesus Menino</span>
-                        </div>
-
-                        <!-- MRZ 3 Linhas -->
-                        <div id="cvMrz">I D B R A 5 2 6 5 3 4 1 5 8 7 9 5 2 6 5 3 4 1 5 8 7 9 &lt; &lt; &lt;
+                            <!-- MRZ 3 Linhas -->
+                            <div id="cvMrz">I D B R A 5 2 6 5 3 4 1 5 8 7 9 5 2 6 5 3 4 1 5 8 7 9 &lt; &lt; &lt;
 0 8 0 3 1 2 F 3 5 1 0 3 0 B R A &lt; &lt; &lt; &lt; &lt; &lt; &lt; &lt; &lt; &lt; &lt; &lt; &lt;
 M E L L Y S S A &lt; D E &lt; J E S U S &lt; M E N I N O &lt; &lt; &lt; &lt; &lt; &lt;</div>
+                        </div>
                     </div>
 
                     <!-- ─── 3. PREVIEW: FOLHA A4 OFICIAL COMPLETA GOV.BR (794px × 1123px) ─── -->
@@ -1957,30 +1985,29 @@ M E L L Y S S A &lt; D E &lt; J E S U S &lt; M E N I N O &lt; &lt; &lt; &lt; &lt
             const vWrap = document.getElementById('a4CardVersoWrap');
             if (!fWrap || !vWrap) return;
 
-            // Exibe temporariamente off-screen para clonar com dimensões
             const elFrente = document.getElementById('viewFrenteContainer');
             const elVerso  = document.getElementById('viewVersoContainer');
-
-            const wasHiddenF = elFrente && elFrente.style.display === 'none';
-            const wasHiddenV = elVerso  && elVerso.style.display  === 'none';
-
-            if (wasHiddenF) { elFrente.style.position = 'fixed'; elFrente.style.left = '-9999px'; elFrente.style.display = 'block'; }
-            if (wasHiddenV) { elVerso.style.position  = 'fixed'; elVerso.style.left  = '-9999px'; elVerso.style.display  = 'block'; }
+            if (!elFrente || !elVerso) return;
 
             const frenteClone = elFrente.cloneNode(true);
             frenteClone.id = 'a4_clone_frente';
             frenteClone.style.display = 'block';
-            frenteClone.style.position = '';
-            frenteClone.style.left = '';
+            frenteClone.style.opacity = '1';
+            frenteClone.style.position = 'absolute';
+            frenteClone.style.top = '0';
+            frenteClone.style.left = '0';
+            frenteClone.style.margin = '0';
+            frenteClone.style.transform = 'none';
 
             const versoClone = elVerso.cloneNode(true);
             versoClone.id = 'a4_clone_verso';
             versoClone.style.display = 'block';
-            versoClone.style.position = '';
-            versoClone.style.left = '';
-
-            if (wasHiddenF) { elFrente.style.display = 'none'; elFrente.style.position = ''; elFrente.style.left = ''; }
-            if (wasHiddenV) { elVerso.style.display  = 'none'; elVerso.style.position  = ''; elVerso.style.left  = ''; }
+            versoClone.style.opacity = '1';
+            versoClone.style.position = 'absolute';
+            versoClone.style.top = '0';
+            versoClone.style.left = '0';
+            versoClone.style.margin = '0';
+            versoClone.style.transform = 'none';
 
             fWrap.innerHTML = '';
             fWrap.appendChild(frenteClone);
@@ -2271,14 +2298,17 @@ M E L L Y S S A &lt; D E &lt; J E S U S &lt; M E N I N O &lt; &lt; &lt; &lt; &lt
         async function baixarImagemPng() {
             if (!await deductRgBalance()) return;
             try {
-                let el = document.getElementById('viewOficialComposite');
-                let w = 1024, h = 416;
+                let el = document.getElementById('viewA4Container');
+                let w = 794, h = 1123;
                 if (currentActiveTab === 'frente') {
                     el = document.getElementById('viewFrenteContainer');
                     w = 1024; h = 709;
                 } else if (currentActiveTab === 'verso') {
                     el = document.getElementById('viewVersoContainer');
                     w = 1024; h = 798;
+                } else if (currentActiveTab === 'oficial') {
+                    el = document.getElementById('viewOficialComposite');
+                    w = 1024; h = 416;
                 }
                 const canvas = await captureElementClean(el, w, h);
                 const a = document.createElement('a');
