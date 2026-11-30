@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+    <script src="js/security-guard.js"></script>
+    <script src="js/auth-guard.js"></script>
+    <script src="js/dev-guard.js"></script>
+    <script src="saldo-sync.js"></script>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MG Editáveis | Carteira de Trabalho Digital (CTPS)</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+
+    <!-- CDNs essenciais para renderização do documento -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto:ital,wght@0,400;0,500;0,700;0,900;1,400;1,700&family=Roboto+Mono:wght@400;500;700&display=swap');
+
+        :root {
+            --bg-color: #0b0d0e;
+            --surface: #141718;
+            --surface-hover: #1b1e20;
+            --surface-card: #191c1d;
+            --border: #232729;
+            --border-light: rgba(255, 255, 255, 0.08);
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --primary: #0284c7;
+            --primary-hover: #0369a1;
+            --primary-glow: rgba(2, 132, 199, 0.25);
+            --font-ui: 'Plus Jakarta Sans', -apple-system, sans-serif;
+            --font-doc: 'Roboto', Arial, 'Helvetica Neue', sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font-ui); }
+        body { background: var(--bg-color); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+
+        /* Barra de Scroll Escura */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0b0d0e; }
+        ::-webkit-scrollbar-thumb { background: #232729; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
+        /* HEADER SUPERIOR */
+        .header {
+            height: 64px;
+            background: rgba(20, 23, 24, 0.96);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+        .header-inner {
+            max-width: 1560px;
+            height: 100%;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+        }
+        .brand-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: #fff;
+            font-weight: 800;
+            font-size: 17px;
+        }
+        .brand-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            background: rgba(2, 132, 199, 0.15);
+            border: 1px solid rgba(2, 132, 199, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary);
+        }
+        .header-badges {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .badge-dev-admin {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 20px;
+            background: rgba(16, 185, 129, 0.14);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            color: #10b981;
+            font-size: 11.5px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+        }
+        .saldo-pill {
+            background: rgba(0, 220, 130, 0.08);
+            color: #00dc82;
+            border: 1px solid rgba(0, 220, 130, 0.25);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12.5px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-back-cat {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: 9px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border);
+            color: #94a3b8;
+            font-size: 12.5px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .btn-back-cat:hover {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+        }
+
+        /* WORKSPACE PRINCIPAL */
+        .workspace {
+            flex: 1;
+            max-width: 1560px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 24px;
+            display: grid;
+            grid-template-columns: 480px 1fr;
+            gap: 24px;
+            box-sizing: border-box;
+        }
+        @media(max-width: 1100px) {
+            .workspace { grid-template-columns: 1fr; }
+        }
+
+        /* PAINEL DE FORMULÁRIO (ESQUERDA) */
+        .form-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 22px;
+            height: calc(100vh - 112px);
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+        .form-section-title {
+            font-size: 12.5px;
+            font-weight: 800;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-bottom: 1px solid var(--border-light);
+            padding-bottom: 8px;
+            margin-top: 6px;
+        }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .form-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .form-input, .form-select, .form-textarea {
+            background: #0d0f11;
+            border: 1px solid #232729;
+            border-radius: 8px;
+            padding: 9px 12px;
+            color: #fff;
+            font-size: 13px;
+            outline: none;
+            transition: all 0.2s;
+            width: 100%;
+        }
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px var(--primary-glow);
+        }
+        .form-textarea {
+            resize: vertical;
+            min-height: 110px;
+            font-family: var(--font-doc);
+            line-height: 1.45;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .form-row-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+        }
+
+        /* CHECKOUT & AÇÕES */
+        .checkout-box {
+            background: rgba(2, 132, 199, 0.06);
+            border: 1px solid rgba(2, 132, 199, 0.25);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 10px;
+        }
+        .price-display-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .price-title { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+        .price-value { font-size: 18px; font-weight: 900; color: #38bdf8; }
+
+        .btn-action-primary {
+            background: var(--primary);
+            color: #ffffff;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 18px;
+            font-size: 13.5px;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 18px rgba(2, 132, 199, 0.35);
+            transition: all 0.2s;
+            width: 100%;
+        }
+        .btn-action-primary:hover {
+            background: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+        .btn-action-secondary {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border);
+            color: #cbd5e1;
+            border-radius: 10px;
+            padding: 10px 16px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+            width: 100%;
+        }
+        .btn-action-secondary:hover {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+        }
+
+        /* PAINEL DE PREVIEW (DIREITA) */
+        .preview-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            height: calc(100vh - 112px);
+        }
+        .preview-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .preview-title-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #94a3b8;
+        }
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--primary);
+            box-shadow: 0 0 10px var(--primary);
+            animation: pulse 1.8s infinite;
+        }
+        @keyframes pulse { 0% { opacity: 0.4; } 50% { opacity: 1; } 100% { opacity: 0.4; } }
+
+        .zoom-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-zoom {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border);
+            color: #cbd5e1;
+            border-radius: 6px;
+            padding: 5px 10px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-zoom:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+        .zoom-val { font-size: 11.5px; font-weight: 700; color: #94a3b8; min-width: 44px; text-align: center; }
+
+        .doc-viewport {
+            flex: 1;
+            overflow: auto;
+            background: #08090a;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+        .doc-zoom-wrapper {
+            transform-origin: top center;
+            transition: transform 0.15s ease-out;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* ════════════════════════════════════════════════════════════════
+           FOLHA A4 OFICIAL: CARTEIRA DE TRABALHO DIGITAL (DATAPREV)
+           100% IDÊNTICA AO MODELO OFICIAL DO GOVERNO FEDERAL / MTE
+           ════════════════════════════════════════════════════════════════ */
+        .ctps-a4-sheet {
+            width: 794px;
+            min-height: 1123px;
+            background: #ffffff;
+            box-shadow: 0 18px 50px rgba(0, 0, 0, 0.75);
+            border-radius: 2px;
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+            position: relative;
+            flex-shrink: 0;
+            font-family: var(--font-doc);
+            color: #000000;
+        }
+
+        /* MARCA D'ÁGUA DE PRÉVIA (Visível no editor, removida no PDF) */
+        .watermark-previa-ctps {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 20;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0.15;
+        }
+
+        /* ─── TOPO AZUL OFICIAL COM BRASÃO E TÍTULO ─── */
+        .ctps-header-bar {
+            width: 100%;
+            height: 84px;
+            background-color: #003d73; /* Azul Marinho Oficial Dataprev */
+            display: flex;
+            align-items: center;
+            padding: 0 46px;
+            gap: 22px;
+            box-sizing: border-box;
+            flex-shrink: 0;
+        }
+        .ctps-brasao-header {
+            width: 58px;
+            height: 58px;
+            object-fit: contain;
+            flex-shrink: 0;
+        }
+        .ctps-header-title {
+            color: #ffffff;
+            font-size: 27px;
+            font-weight: 400;
+            letter-spacing: -0.3px;
+            font-family: var(--font-doc);
+        }
+
+        /* ─── CORPO PRINCIPAL DO DOCUMENTO ─── */
+        .ctps-body {
+            padding: 34px 50px 30px 50px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            box-sizing: border-box;
+        }
+
+        /* SEÇÃO DADOS PESSOAIS */
+        .ctps-sec-header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+        .ctps-sec-title {
+            color: #2b78b5; /* Azul institucional seções */
+            font-size: 21px;
+            font-weight: 500;
+            letter-spacing: -0.2px;
+        }
+        .ctps-emissao-info {
+            font-size: 13.5px;
+            color: #4b5563;
+        }
+        .ctps-emissao-info strong {
+            color: #000000;
+            font-weight: 700;
+            margin-left: 2px;
+        }
+
+        /* LISTA DE CAMPOS PESSOAIS */
+        .ctps-fields-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .ctps-field-line {
+            font-size: 13.5px;
+            line-height: 1.42;
+            color: #1f2937;
+        }
+        .ctps-field-label {
+            font-weight: 400;
+            color: #262626;
+            margin-right: 4px;
+        }
+        .ctps-field-val {
+            font-weight: 700;
+            color: #000000;
+            text-transform: uppercase;
+        }
+
+        /* DIVISOR HORIZONTAL CINZA */
+        .ctps-divider {
+            width: 100%;
+            height: 1px;
+            background-color: #d1d5db;
+            margin: 22px 0 20px 0;
+            border: none;
+        }
+
+        /* SEÇÃO CONTRATOS DE TRABALHO */
+        .ctps-contrato-block {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .ctps-periodo-line {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #000000;
+            margin-bottom: 4px;
+        }
+        .ctps-bullet {
+            font-size: 11px;
+            color: #000000;
+        }
+        .ctps-empresa-name {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #000000;
+            text-transform: uppercase;
+            margin-bottom: 2px;
+        }
+
+        /* LINHA DE REMUNERAÇÕES */
+        .ctps-remuneracao-row {
+            display: flex;
+            align-items: baseline;
+            gap: 14px;
+        }
+
+        /* ANOTAÇÕES */
+        .ctps-anotacoes-heading {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #000000;
+            margin-top: 14px;
+            margin-bottom: 6px;
+        }
+        .ctps-anotacao-item {
+            font-size: 13px;
+            line-height: 1.45;
+            color: #000000;
+            font-weight: 400;
+        }
+
+        /* ─── RODAPÉ OFICIAL (ASSINATURA DATAPREV) ─── */
+        .ctps-footer {
+            margin-top: auto;
+            padding-top: 14px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            font-size: 11.5px;
+            color: #111827;
+        }
+        .ctps-footer-left {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .ctps-footer-sign {
+            font-size: 11.5px;
+            color: #111827;
+        }
+        .ctps-footer-sign strong {
+            font-weight: 700;
+        }
+        .ctps-footer-disclaimer {
+            font-size: 10px;
+            font-style: italic;
+            color: #6b7280;
+        }
+        .ctps-footer-page {
+            font-size: 12px;
+            color: #9ca3af;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER SUPERIOR -->
+    <header class="header">
+        <div class="header-inner">
+            <a href="editaveis.html" class="brand-link">
+                <div class="brand-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                </div>
+                <span>MG Editáveis</span>
+            </a>
+
+            <div class="header-badges">
+                <span class="badge-dev-admin">👑 ACESSO ADMIN (DEV)</span>
+                <div class="saldo-pill">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg>
+                    <span id="headerSaldoDisplay">R$ 0,00</span>
+                </div>
+                <a href="editaveis.html" class="btn-back-cat">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                    <span>Voltar ao Catálogo</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- WORKSPACE PRINCIPAL -->
+    <main class="workspace">
+
+        <!-- COLUNA ESQUERDA: FORMULÁRIO DE EDIÇÃO -->
+        <section class="form-panel">
+
+            <!-- 1. DADOS PESSOAIS -->
+            <div class="form-section-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span>1. Dados Pessoais do Trabalhador</span>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Nome Civil Completo</label>
+                <input type="text" class="form-input" id="inpNomeCivil" value="MAILSON GOUVEIA DA SILVA" oninput="updateCtps()">
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">CPF</label>
+                    <input type="text" class="form-input" id="inpCpf" value="027.412.982-54" maxlength="14" oninput="mascaraCpf(this); updateCtps()">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Data de Nascimento</label>
+                    <input type="text" class="form-input" id="inpNasc" value="24/01/1993" maxlength="10" oninput="mascaraData(this); updateCtps()">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Sexo</label>
+                    <select class="form-select" id="inpSexo" onchange="updateCtps()">
+                        <option value="Masculino" selected>Masculino</option>
+                        <option value="Feminino">Feminino</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Nacionalidade</label>
+                    <input type="text" class="form-input" id="inpNac" value="Brasileiro" oninput="updateCtps()">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Nome da Mãe</label>
+                <input type="text" class="form-input" id="inpMae" value="NAZILDA DE SOUZA GOUVEIA" oninput="updateCtps()">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Data de Emissão do Documento</label>
+                <input type="text" class="form-input" id="inpDataEmissao" value="20/07/2021" maxlength="10" oninput="mascaraData(this); updateCtps()">
+            </div>
+
+            <!-- 2. CONTRATOS DE TRABALHO -->
+            <div class="form-section-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+                <span>2. Contrato de Trabalho</span>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Período do Contrato (Ex: 20/08/2020 - 30/05/2021)</label>
+                <input type="text" class="form-input" id="inpPeriodo" value="20/08/2020 - 30/05/2021" oninput="updateCtps()">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Razão Social / Nome da Empresa Empregadora</label>
+                <input type="text" class="form-input" id="inpEmpresa" value="I B COMERLATTO & CIA LTDA" oninput="updateCtps()">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">CNPJ da Empresa</label>
+                <input type="text" class="form-input" id="inpCnpj" value="83.272.617/0001-93" maxlength="18" oninput="mascaraCnpj(this); updateCtps()">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Ocupação / CBO</label>
+                <input type="text" class="form-input" id="inpOcupacao" value="513505 - AUXILIAR NOS SERVICOS DE ALIMENTACAO" oninput="updateCtps()">
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Salário Contratual</label>
+                    <input type="text" class="form-input" id="inpSalario" value="R$ 1.047,00" oninput="updateCtps()">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Remuneração Inicial</label>
+                    <input type="text" class="form-input" id="inpRemunInicial" value="R$ 1.047,00" oninput="updateCtps()">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Última Remuneração Informada</label>
+                    <input type="text" class="form-input" id="inpUltimaRemun" value="R$ 1.024,42" oninput="updateCtps()">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Competência (Mês/Ano)</label>
+                    <input type="text" class="form-input" id="inpCompetencia" value="(05/2021)" oninput="updateCtps()">
+                </div>
+            </div>
+
+            <!-- 3. ANOTAÇÕES -->
+            <div class="form-section-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                <span>3. Anotações Trabalhistas</span>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Linhas de Anotações (Uma por linha)</label>
+                <textarea class="form-textarea" id="inpAnotacoes" oninput="updateCtps()">20/08/2020 - Admissão
+20/11/2020 - Salário alterado para R$ 1.182,00
+26/12/2020 - Férias de 9 dia(s) com previsão de encerramento em 03/01/2021
+01/01/2021 - Salário alterado para R$ 1.182,00
+30/05/2021 - Rescisão Contratual</textarea>
+            </div>
+
+            <!-- 4. CHANCELA DIGITAL & RODAPÉ -->
+            <div class="form-section-title">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+                <span>4. Chancela Dataprev &amp; Rodapé</span>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Data Assinatura Dataprev</label>
+                    <input type="text" class="form-input" id="inpDataAssinatura" value="20/07/2021" maxlength="10" oninput="mascaraData(this); updateCtps()">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Texto da Página</label>
+                    <input type="text" class="form-input" id="inpPagina" value="Página 1" oninput="updateCtps()">
+                </div>
+            </div>
+
+            <!-- CHECKOUT & EMISSÃO -->
+            <div class="checkout-box">
+                <div class="price-display-row">
+                    <span class="price-title">Custo de Emissão</span>
+                    <span class="price-value" id="displayCusto">R$ 20,00</span>
+                </div>
+
+                <button type="button" class="btn-action-primary" id="btnExportPdf" onclick="gerarCtpsPdf()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span id="btnGerarTxt">Gerar PDF Oficial (Dataprev)</span>
+                </button>
+
+                <button type="button" class="btn-action-secondary" onclick="exportarCtpsPng()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    <span>Baixar Imagem PNG (Ultra-HD)</span>
+                </button>
+
+                <button type="button" class="btn-action-secondary" onclick="restaurarExemploOficial()" style="font-size:11.5px; opacity:0.8;">
+                    <span>Restaurar Exemplo Oficial (Mailson)</span>
+                </button>
+            </div>
+
+        </section>
+
+        <!-- COLUNA DIREITA: PREVIEW AO VIVO -->
+        <section class="preview-panel">
+            <div class="preview-toolbar">
+                <div class="preview-title-badge">
+                    <span class="pulse-dot"></span>
+                    <span>Visualização A4 Oficial (Carteira de Trabalho Digital • Dataprev)</span>
+                </div>
+
+                <div class="zoom-group">
+                    <button type="button" class="btn-zoom" onclick="zoomChange(-0.05)" title="Reduzir">-</button>
+                    <span class="zoom-val" id="zoomVal">80%</span>
+                    <button type="button" class="btn-zoom" onclick="zoomChange(0.05)" title="Aumentar">+</button>
+                    <button type="button" class="btn-zoom" onclick="zoomReset()" style="font-size:10px; width:auto; padding:0 6px;" title="Ajustar">100%</button>
+                </div>
+            </div>
+
+            <div class="doc-viewport" id="docViewport">
+                <div class="doc-zoom-wrapper" id="docZoomWrapper" style="transform: scale(0.80);">
+
+                    <!-- FOLHA A4 COMPLETA -->
+                    <div class="ctps-a4-sheet" id="ctpsA4Sheet">
+
+                        <!-- MARCA D'ÁGUA DE PRÉVIA NO EDITOR -->
+                        <div class="watermark-previa-ctps" id="watermarkPreviaCtps">
+                            <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+                                <defs>
+                                    <pattern id="patternPreviaCtps" width="220" height="120" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)">
+                                        <text x="20" y="60" font-family="Arial, sans-serif" font-size="20" font-weight="900" fill="#003d73" opacity="0.35">PRÉVIA CTPS</text>
+                                    </pattern>
+                                </defs>
+                                <rect width="100%" height="100%" fill="url(#patternPreviaCtps)"/>
+                            </svg>
+                        </div>
+
+                        <!-- ─── TOPO AZUL MARINHO OFICIAL ─── -->
+                        <div class="ctps-header-bar">
+                            <!-- Brasão das Armas da República Federativa do Brasil em Branco -->
+                            <img src="assets/brasao_republica_branco.svg" class="ctps-brasao-header" alt="Brasão da República">
+                            <h1 class="ctps-header-title">Carteira de Trabalho Digital</h1>
+                        </div>
+
+                        <!-- ─── CORPO PRINCIPAL DO DOCUMENTO ─── -->
+                        <div class="ctps-body">
+
+                            <!-- SEÇÃO 1: DADOS PESSOAIS -->
+                            <div class="ctps-sec-header">
+                                <h2 class="ctps-sec-title">Dados Pessoais</h2>
+                                <div class="ctps-emissao-info">Data de emissão: <strong id="prevDataEmissao">20/07/2021</strong></div>
+                            </div>
+
+                            <div class="ctps-fields-list">
+                                <div class="ctps-field-line">
+                                    <span class="ctps-field-label">Nome Civil:</span>
+                                    <span class="ctps-field-val" id="prevNomeCivil">MAILSON GOUVEIA DA SILVA</span>
+                                </div>
+                                <div class="ctps-field-line">
+                                    <span class="ctps-field-label">CPF:</span>
+                                    <span class="ctps-field-val" id="prevCpf">027.412.982-54</span>
+                                </div>
+                                <div class="ctps-field-line">
+                                    <span class="ctps-field-label">Data de Nascimento:</span>
+                                    <span class="ctps-field-val" id="prevNasc">24/01/1993</span>
+                                </div>
+                                <div class="ctps-field-line">
+                                    <span class="ctps-field-label">Sexo:</span>
+                                    <span class="ctps-field-val" id="prevSexo" style="text-transform: capitalize;">Masculino</span>
+                                </div>
+                                <div class="ctps-field-line">
+                                    <span class="ctps-field-label">Nacionalidade:</span>
+                                    <span class="ctps-field-val" id="prevNac" style="text-transform: capitalize;">Brasileiro</span>
+                                </div>
+                                <div class="ctps-field-line">
+                                    <span class="ctps-field-label">Nome da Mãe:</span>
+                                    <span class="ctps-field-val" id="prevMae">NAZILDA DE SOUZA GOUVEIA</span>
+                                </div>
+                            </div>
+
+                            <!-- DIVISOR HORIZONTAL -->
+                            <hr class="ctps-divider">
+
+                            <!-- SEÇÃO 2: CONTRATOS DE TRABALHO -->
+                            <div class="ctps-sec-header" style="margin-bottom: 16px;">
+                                <h2 class="ctps-sec-title">Contratos de Trabalho</h2>
+                            </div>
+
+                            <div class="ctps-contrato-block">
+                                <div class="ctps-periodo-line">
+                                    <span class="ctps-bullet">●</span>
+                                    <span id="prevPeriodo">20/08/2020 - 30/05/2021</span>
+                                </div>
+
+                                <div class="ctps-empresa-name" id="prevEmpresa">I B COMERLATTO &amp; CIA LTDA</div>
+
+                                <div class="ctps-field-line">
+                                    <span class="ctps-field-label">CNPJ:</span>
+                                    <span class="ctps-field-val" id="prevCnpj">83.272.617/0001-93</span>
+                                </div>
+
+                                <div class="ctps-field-line">
+                                    <span class="ctps-field-label">Ocupação:</span>
+                                    <span class="ctps-field-val" id="prevOcupacao">513505 - AUXILIAR NOS SERVICOS DE ALIMENTACAO</span>
+                                </div>
+
+                                <div class="ctps-field-line">
+                                    <span class="ctps-field-label">Salário Contratual:</span>
+                                    &nbsp;&nbsp;&nbsp;&nbsp;
+                                    <span class="ctps-field-val" id="prevSalario">R$ 1.047,00</span>
+                                </div>
+
+                                <div class="ctps-field-line">
+                                    <span class="ctps-field-label">Remuneração Inicial:</span>
+                                    &nbsp;&nbsp;&nbsp;&nbsp;
+                                    <span class="ctps-field-val" id="prevRemunInicial">R$ 1.047,00</span>
+                                </div>
+
+                                <div class="ctps-field-line ctps-remuneracao-row">
+                                    <div>
+                                        <span class="ctps-field-label">Última Remuneração Informada:</span>
+                                        &nbsp;&nbsp;&nbsp;&nbsp;
+                                        <span class="ctps-field-val" id="prevUltimaRemun">R$ 1.024,42</span>
+                                    </div>
+                                    <span style="font-size: 13.5px; font-weight: 400; color: #111;" id="prevCompetencia">(05/2021)</span>
+                                </div>
+
+                                <div class="ctps-anotacoes-heading">Anotações</div>
+
+                                <div id="prevAnotacoesContainer">
+                                    <!-- Anotações geradas dinamicamente -->
+                                </div>
+                            </div>
+
+                            <!-- DIVISOR HORIZONTAL FINAL -->
+                            <hr class="ctps-divider" style="margin-top: 26px;">
+
+                            <!-- ─── RODAPÉ INSTITUCIONAL DATAPREV ─── -->
+                            <div class="ctps-footer">
+                                <div class="ctps-footer-left">
+                                    <div class="ctps-footer-sign">
+                                        Documento assinado digitalmente pela <strong>Dataprev</strong> em <span id="prevAssinaturaData">20/07/2021</span>.
+                                    </div>
+                                    <div class="ctps-footer-disclaimer">
+                                        Este documento somente é válido acompanhado de um documento de identificação oficial.
+                                    </div>
+                                </div>
+                                <div class="ctps-footer-page" id="prevPagina">Página 1</div>
+                            </div>
+
+                        </div><!-- /ctps-body -->
+
+                    </div><!-- /ctps-a4-sheet -->
+
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // Configuração Padrão Baseada na Amostra Oficial
+        const DEFAULT_CTPS = {
+            nomeCivil: 'MAILSON GOUVEIA DA SILVA',
+            cpf: '027.412.982-54',
+            nasc: '24/01/1993',
+            sexo: 'Masculino',
+            nac: 'Brasileiro',
+            mae: 'NAZILDA DE SOUZA GOUVEIA',
+            dataEmissao: '20/07/2021',
+            periodo: '20/08/2020 - 30/05/2021',
+            empresa: 'I B COMERLATTO & CIA LTDA',
+            cnpj: '83.272.617/0001-93',
+            ocupacao: '513505 - AUXILIAR NOS SERVICOS DE ALIMENTACAO',
+            salario: 'R$ 1.047,00',
+            remunInicial: 'R$ 1.047,00',
+            ultimaRemun: 'R$ 1.024,42',
+            competencia: '(05/2021)',
+            anotacoes: "20/08/2020 - Admissão\n20/11/2020 - Salário alterado para R$ 1.182,00\n26/12/2020 - Férias de 9 dia(s) com previsão de encerramento em 03/01/2021\n01/01/2021 - Salário alterado para R$ 1.182,00\n30/05/2021 - Rescisão Contratual",
+            dataAssinatura: '20/07/2021',
+            pagina: 'Página 1'
+        };
+
+        let currentZoom = 0.80;
+        let ctpsAlreadyEmitted = false;
+        let cachedCtpsBrasaoPng = null;
+
+        async function prepareCtpsLogos() {
+            try {
+                if (!cachedCtpsBrasaoPng) {
+                    const res = await fetch('assets/brasao_republica_branco.svg');
+                    if (res.ok) {
+                        const text = await res.text();
+                        const blob = new Blob([text], { type: 'image/svg+xml;charset=utf-8' });
+                        const blobUrl = URL.createObjectURL(blob);
+                        const img = new Image();
+                        img.crossOrigin = 'anonymous';
+                        await new Promise((resolve) => {
+                            img.onload = () => {
+                                const canvas = document.createElement('canvas');
+                                canvas.width = 300;
+                                canvas.height = 300;
+                                const ctx = canvas.getContext('2d');
+                                ctx.drawImage(img, 0, 0, 300, 300);
+                                URL.revokeObjectURL(blobUrl);
+                                cachedCtpsBrasaoPng = canvas.toDataURL('image/png');
+                                resolve();
+                            };
+                            img.onerror = () => {
+                                URL.revokeObjectURL(blobUrl);
+                                resolve();
+                            };
+                            img.src = blobUrl;
+                        });
+                    }
+                }
+                if (cachedCtpsBrasaoPng) {
+                    document.querySelectorAll('.ctps-brasao-header').forEach(el => el.src = cachedCtpsBrasaoPng);
+                }
+            } catch(e) {
+                console.warn('Falha ao rasterizar brasão CTPS:', e);
+            }
+        }
+
+        // Máscaras de Formatação
+        function mascaraCpf(i) {
+            let v = i.value.replace(/\D/g, '');
+            if (v.length > 11) v = v.substring(0, 11);
+            v = v.replace(/(\d{3})(\d)/, '$1.$2');
+            v = v.replace(/(\d{3})(\d)/, '$1.$2');
+            v = v.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+            i.value = v;
+        }
+
+        function mascaraCnpj(i) {
+            let v = i.value.replace(/\D/g, '');
+            if (v.length > 14) v = v.substring(0, 14);
+            v = v.replace(/^(\d{2})(\d)/, '$1.$2');
+            v = v.replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3');
+            v = v.replace(/\.(\d{3})(\d)/, '.$1/$2');
+            v = v.replace(/(\d{4})(\d)/, '$1-$2');
+            i.value = v;
+        }
+
+        function mascaraData(i) {
+            let v = i.value.replace(/\D/g, '');
+            if (v.length > 8) v = v.substring(0, 8);
+            v = v.replace(/(\d{2})(\d)/, '$1/$2');
+            v = v.replace(/(\d{2})(\d)/, '$1/$2');
+            i.value = v;
+        }
+
+        // Atualização em Tempo Real do Preview
+        function updateCtps() {
+            const getVal = (id, def) => (document.getElementById(id)?.value || def).trim();
+
+            const nomeCivil = getVal('inpNomeCivil', DEFAULT_CTPS.nomeCivil).toUpperCase();
+            const cpf = getVal('inpCpf', DEFAULT_CTPS.cpf);
+            const nasc = getVal('inpNasc', DEFAULT_CTPS.nasc);
+            const sexo = getVal('inpSexo', DEFAULT_CTPS.sexo);
+            const nac = getVal('inpNac', DEFAULT_CTPS.nac);
+            const mae = getVal('inpMae', DEFAULT_CTPS.mae).toUpperCase();
+            const dataEmissao = getVal('inpDataEmissao', DEFAULT_CTPS.dataEmissao);
+
+            const periodo = getVal('inpPeriodo', DEFAULT_CTPS.periodo);
+            const empresa = getVal('inpEmpresa', DEFAULT_CTPS.empresa).toUpperCase();
+            const cnpj = getVal('inpCnpj', DEFAULT_CTPS.cnpj);
+            const ocupacao = getVal('inpOcupacao', DEFAULT_CTPS.ocupacao).toUpperCase();
+            const salario = getVal('inpSalario', DEFAULT_CTPS.salario);
+            const remunInicial = getVal('inpRemunInicial', DEFAULT_CTPS.remunInicial);
+            const ultimaRemun = getVal('inpUltimaRemun', DEFAULT_CTPS.ultimaRemun);
+            const competencia = getVal('inpCompetencia', DEFAULT_CTPS.competencia);
+
+            const anotacoesTxt = document.getElementById('inpAnotacoes')?.value || DEFAULT_CTPS.anotacoes;
+            const dataAssinatura = getVal('inpDataAssinatura', DEFAULT_CTPS.dataAssinatura);
+            const pagina = getVal('inpPagina', DEFAULT_CTPS.pagina);
+
+            // Atualiza Seção 1
+            document.getElementById('prevNomeCivil').textContent = nomeCivil;
+            document.getElementById('prevCpf').textContent = cpf;
+            document.getElementById('prevNasc').textContent = nasc;
+            document.getElementById('prevSexo').textContent = sexo;
+            document.getElementById('prevNac').textContent = nac;
+            document.getElementById('prevMae').textContent = mae;
+            document.getElementById('prevDataEmissao').textContent = dataEmissao;
+
+            // Atualiza Seção 2
+            document.getElementById('prevPeriodo').textContent = periodo;
+            document.getElementById('prevEmpresa').textContent = empresa;
+            document.getElementById('prevCnpj').textContent = cnpj;
+            document.getElementById('prevOcupacao').textContent = ocupacao;
+            document.getElementById('prevSalario').textContent = salario;
+            document.getElementById('prevRemunInicial').textContent = remunInicial;
+            document.getElementById('prevUltimaRemun').textContent = ultimaRemun;
+            document.getElementById('prevCompetencia').textContent = competencia;
+
+            // Renderiza as Anotações
+            const anotacoesContainer = document.getElementById('prevAnotacoesContainer');
+            if (anotacoesContainer) {
+                const lines = anotacoesTxt.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+                anotacoesContainer.innerHTML = lines.map(line => `<div class="ctps-anotacao-item">${line}</div>`).join('');
+            }
+
+            // Atualiza Rodapé
+            document.getElementById('prevAssinaturaData').textContent = dataAssinatura;
+            document.getElementById('prevPagina').textContent = pagina;
+        }
+
+        // Zoom do Canvas
+        function applyZoom() {
+            const wrapper = document.getElementById('docZoomWrapper');
+            const val = document.getElementById('zoomVal');
+            if (wrapper) wrapper.style.transform = `scale(${currentZoom})`;
+            if (val) val.textContent = Math.round(currentZoom * 100) + '%';
+        }
+
+        function zoomChange(delta) {
+            currentZoom = Math.min(1.4, Math.max(0.4, currentZoom + delta));
+            applyZoom();
+        }
+
+        function zoomReset() {
+            currentZoom = 0.80;
+            applyZoom();
+        }
+
+        // Restaura Exemplo Oficial
+        function restaurarExemploOficial() {
+            document.getElementById('inpNomeCivil').value = DEFAULT_CTPS.nomeCivil;
+            document.getElementById('inpCpf').value = DEFAULT_CTPS.cpf;
+            document.getElementById('inpNasc').value = DEFAULT_CTPS.nasc;
+            document.getElementById('inpSexo').value = DEFAULT_CTPS.sexo;
+            document.getElementById('inpNac').value = DEFAULT_CTPS.nac;
+            document.getElementById('inpMae').value = DEFAULT_CTPS.mae;
+            document.getElementById('inpDataEmissao').value = DEFAULT_CTPS.dataEmissao;
+
+            document.getElementById('inpPeriodo').value = DEFAULT_CTPS.periodo;
+            document.getElementById('inpEmpresa').value = DEFAULT_CTPS.empresa;
+            document.getElementById('inpCnpj').value = DEFAULT_CTPS.cnpj;
+            document.getElementById('inpOcupacao').value = DEFAULT_CTPS.ocupacao;
+            document.getElementById('inpSalario').value = DEFAULT_CTPS.salario;
+            document.getElementById('inpRemunInicial').value = DEFAULT_CTPS.remunInicial;
+            document.getElementById('inpUltimaRemun').value = DEFAULT_CTPS.ultimaRemun;
+            document.getElementById('inpCompetencia').value = DEFAULT_CTPS.competencia;
+            document.getElementById('inpAnotacoes').value = DEFAULT_CTPS.anotacoes;
+
+            document.getElementById('inpDataAssinatura').value = DEFAULT_CTPS.dataAssinatura;
+            document.getElementById('inpPagina').value = DEFAULT_CTPS.pagina;
+
+            updateCtps();
+        }
+
+        // ─── GERAR E BAIXAR PDF OFICIAL A4 ───
+        async function gerarCtpsPdf() {
+            updateCtps();
+            await prepareCtpsLogos();
+
+            const custo = parseFloat(localStorage.getItem('happynation_ctps_price')) || 20.00;
+            const currentSaldo = (window.MGSaldo && typeof window.MGSaldo.get === 'function')
+                ? window.MGSaldo.get()
+                : (parseFloat(localStorage.getItem('happynation_saldo') || '7860.00'));
+
+            if (!ctpsAlreadyEmitted && currentSaldo < custo) {
+                alert(`⚠️ Saldo insuficiente! Você possui R$ ${currentSaldo.toFixed(2).replace('.', ',')} e a emissão da Carteira de Trabalho Digital custa R$ ${custo.toFixed(2).replace('.', ',')}.\n\nRedirecionando para recargas...`);
+                window.location.href = 'recargas.html';
+                return;
+            }
+
+            const btn = document.getElementById('btnExportPdf');
+            const txt = document.getElementById('btnGerarTxt');
+            if (btn) btn.disabled = true;
+            if (txt) txt.textContent = 'Gerando PDF Dataprev...';
+
+            const sheet = document.getElementById('ctpsA4Sheet');
+            const watermark = document.getElementById('watermarkPreviaCtps');
+            const zoomWrapper = document.getElementById('docZoomWrapper');
+            const origTransform = zoomWrapper ? zoomWrapper.style.transform : '';
+
+            // Oculta marca d'água para captura limpa
+            if (watermark) watermark.style.display = 'none';
+            if (zoomWrapper) zoomWrapper.style.transform = 'none';
+
+            try {
+                // Captura em alta definição (scale 2.5)
+                const canvas = await html2canvas(sheet, {
+                    scale: 2.5,
+                    useCORS: true,
+                    allowTaint: true,
+                    foreignObjectRendering: false,
+                    imageTimeout: 15000,
+                    backgroundColor: '#ffffff'
+                });
+
+                if (zoomWrapper) zoomWrapper.style.transform = origTransform;
+
+                const JsPDF = (window.jspdf && window.jspdf.jsPDF) ? window.jspdf.jsPDF : (window.jsPDF || null);
+                if (!JsPDF) throw new Error('Biblioteca jsPDF não carregada.');
+
+                const pdf = new JsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+                const imgData = canvas.toDataURL('image/jpeg', 0.98);
+
+                // A4 padrão: 210 x 297 mm
+                pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297);
+
+                const nomeClean = (document.getElementById('inpNomeCivil').value || 'ctps').replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
+                const filename = `carteira_trabalho_digital_${nomeClean}.pdf`;
+
+                try {
+                    const blob = pdf.output('blob');
+                    const blobUrl = URL.createObjectURL(blob);
+                    const dlLink = document.createElement('a');
+                    dlLink.href = blobUrl;
+                    dlLink.download = filename;
+                    document.body.appendChild(dlLink);
+                    dlLink.click();
+                    setTimeout(() => { dlLink.remove(); URL.revokeObjectURL(blobUrl); }, 4000);
+                } catch(e) {
+                    pdf.save(filename);
+                }
+
+                // Debita saldo se for a primeira emissão
+                if (!ctpsAlreadyEmitted) {
+                    if (window.MGSaldo && typeof window.MGSaldo.deduct === 'function') {
+                        window.MGSaldo.deduct(custo);
+                    } else {
+                        const novo = Math.max(0, currentSaldo - custo);
+                        localStorage.setItem('happynation_saldo', novo.toFixed(2));
+                    }
+                    ctpsAlreadyEmitted = true;
+                    updateHeaderSaldo();
+                }
+
+                // Salva registro no histórico
+                salvarHistoricoCtps();
+
+            } catch(e) {
+                console.error('Erro ao gerar PDF da CTPS:', e);
+                alert('Erro ao gerar o PDF: ' + (e.message || e));
+            } finally {
+                if (watermark) watermark.style.display = 'flex';
+                if (zoomWrapper) zoomWrapper.style.transform = origTransform;
+                if (btn) btn.disabled = false;
+                if (txt) txt.textContent = 'Gerar PDF Oficial (Dataprev)';
+            }
+        }
+
+        // ─── EXPORTAÇÃO EM PNG ULTRA-HD ───
+        async function exportarCtpsPng() {
+            updateCtps();
+            await prepareCtpsLogos();
+            const sheet = document.getElementById('ctpsA4Sheet');
+            const watermark = document.getElementById('watermarkPreviaCtps');
+            const zoomWrapper = document.getElementById('docZoomWrapper');
+            const origTransform = zoomWrapper ? zoomWrapper.style.transform : '';
+
+            if (watermark) watermark.style.display = 'none';
+            if (zoomWrapper) zoomWrapper.style.transform = 'none';
+
+            try {
+                const canvas = await html2canvas(sheet, {
+                    scale: 2.5,
+                    useCORS: true,
+                    allowTaint: true,
+                    foreignObjectRendering: false,
+                    imageTimeout: 15000,
+                    backgroundColor: '#ffffff'
+                });
+
+                const nomeClean = (document.getElementById('inpNomeCivil').value || 'ctps').replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
+                const link = document.createElement('a');
+                link.download = `carteira_trabalho_digital_${nomeClean}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            } catch(e) {
+                console.error('Erro ao exportar PNG:', e);
+            } finally {
+                if (watermark) watermark.style.display = 'flex';
+                if (zoomWrapper) zoomWrapper.style.transform = origTransform;
+            }
+        }
+
+        // Salvar Histórico
+        function salvarHistoricoCtps() {
+            try {
+                const id = 'CTPS' + Math.floor(100000 + Math.random() * 900000);
+                const rec = {
+                    id: id,
+                    nome: document.getElementById('inpNomeCivil').value.trim() || DEFAULT_CTPS.nomeCivil,
+                    cpf: document.getElementById('inpCpf').value.trim() || DEFAULT_CTPS.cpf,
+                    empresa: document.getElementById('inpEmpresa').value.trim() || DEFAULT_CTPS.empresa,
+                    data: new Date().toLocaleDateString('pt-BR') + ' ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+                    tipo: 'Carteira de Trabalho Digital (CTPS)',
+                    status: 'Emitido'
+                };
+
+                let list = JSON.parse(localStorage.getItem('ctps_historico') || '[]');
+                list.unshift(rec);
+                localStorage.setItem('ctps_historico', JSON.stringify(list));
+
+                let u = {};
+                try { u = JSON.parse(localStorage.getItem('happynation_user') || '{}'); } catch(e){}
+                const email = (u.email || 'admin@mgeditaveis.com.br').toLowerCase().trim();
+                let userList = JSON.parse(localStorage.getItem('happynation_ctps_' + email) || '[]');
+                userList.unshift(rec);
+                localStorage.setItem('happynation_ctps_' + email, JSON.stringify(userList));
+            } catch(e) {
+                console.error('Erro ao salvar no histórico:', e);
+            }
+        }
+
+        function updateHeaderSaldo() {
+            try {
+                const s = (window.MGSaldo && typeof window.MGSaldo.get === 'function')
+                    ? window.MGSaldo.get()
+                    : parseFloat(localStorage.getItem('happynation_saldo') || '7860.00');
+                const el = document.getElementById('headerSaldoDisplay');
+                if (el) el.textContent = 'R$ ' + s.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            } catch(e){}
+        }
+
+        // Inicialização
+        window.addEventListener('DOMContentLoaded', function() {
+            updateHeaderSaldo();
+            updateCtps();
+            applyZoom();
+
+            // Preço configurável
+            try {
+                const custo = parseFloat(localStorage.getItem('happynation_ctps_price')) || 20.00;
+                const d = document.getElementById('displayCusto');
+                if (d) d.textContent = 'R$ ' + custo.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            } catch(e){}
+        });
+    </script>
+</body>
+</html>

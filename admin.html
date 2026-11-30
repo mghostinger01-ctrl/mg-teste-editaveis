@@ -3248,6 +3248,18 @@
 
                     <div class="cfg-card">
                         <div class="cfg-label">
+                            <span>Valor por Carteira de Trabalho Digital (CTPS)</span>
+                            <span style="font-size:11px; color:#34d399; font-weight:700;">Desconto Automático</span>
+                        </div>
+                        <div class="cfg-subtext">Valor debitado do saldo do cliente cada vez que uma nova Carteira de Trabalho Digital for gerada.</div>
+                        <div class="cfg-input-row">
+                            <input type="text" class="cfg-input" id="cfgCtpsPriceInp" value="20.00">
+                            <button class="btn-save-cfg" onclick="saveCtpsPrice()">Salvar Preço</button>
+                        </div>
+                    </div>
+
+                    <div class="cfg-card">
+                        <div class="cfg-label">
                             <span>Valor por CRLV Digital (Veículo)</span>
                             <span style="font-size:11px; color:#34d399; font-weight:700;">Desconto Automático</span>
                         </div>
@@ -10246,6 +10258,20 @@
             showToast(`✅ Preço do Prontuário salvo (R$ ${strVal.replace('.', ',')})! Atualizado para todos os clientes.`);
         }
 
+        
+        function saveCtpsPrice() {
+            const inp = document.getElementById('cfgCtpsPriceInp');
+            const val = parseFloat(inp ? inp.value.replace(',', '.') : 20.00);
+            if (isNaN(val) || val < 0) {
+                showToast('❌ Valor inválido', 'error');
+                return;
+            }
+            const strVal = val.toFixed(2);
+            localStorage.setItem('happynation_ctps_price', strVal);
+            syncPriceToServer('ctps_price', strVal);
+            showToast(`✅ Preço da Carteira de Trabalho Digital salvo (R$ ${strVal.replace('.', ',')})`);
+        }
+
         function saveCrlvPrice() {
             const inp = document.getElementById('cfgCrlvPriceInp');
             const val = (inp ? inp.value : '25.00').trim().replace(',', '.');
@@ -10420,6 +10446,9 @@
             if (rgInp) rgInp.value = rgPrice;
 
             const crlvPrice = localStorage.getItem('happynation_crlv_price') || '25.00';
+            const ctpsPrice = localStorage.getItem('happynation_ctps_price') || '20.00';
+            const ctpsInp = document.getElementById('cfgCtpsPriceInp');
+            if (ctpsInp) ctpsInp.value = ctpsPrice;
             const crlvInp = document.getElementById('cfgCrlvPriceInp');
             if (crlvInp) crlvInp.value = crlvPrice;
 
