@@ -1309,11 +1309,12 @@
             const container = document.getElementById('qrcodeVio');
             if (!container) return;
             container.innerHTML = '';
-            const payload = `CR:${crNum}|CPF:${cpf}|SISGCORP:${sisgcorp}|VIO:EB_CAC_AUTENTICADO`;
+            // URL de validação oficial CAC – direcionada à página de validação
+            const qrUrl = `https://cac-validacao.vercel.app/validar?cr=${encodeURIComponent(crNum)}&cpf=${encodeURIComponent(cpf)}&sisgcorp=${encodeURIComponent(sisgcorp)}`;
             try {
                 if (typeof QRCode === 'function') {
                     qrCodeObj = new QRCode(container, {
-                        text: payload,
+                        text: qrUrl,
                         width: 220,
                         height: 220,
                         colorDark: '#000000',

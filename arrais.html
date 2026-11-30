@@ -34,7 +34,7 @@
             --bg-input: #141617;
             --border-color: #242829;
             --border-subtle: #1e2223;
-            
+
             --primary: #00dc82;
             --primary-hover: #00c975;
             --primary-light: rgba(0, 220, 130, 0.12);
@@ -42,19 +42,17 @@
 
             --accent: #059669;
             --accent-hover: #047857;
-            --accent-light: rgba(5, 150, 105, 0.15);
-            --accent-border: rgba(5, 150, 105, 0.35);
 
             --text-primary: #ffffff;
             --text-secondary: #94a3b8;
             --text-muted: #64748b;
-            
+
             --font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
             --font-mono: 'JetBrains Mono', monospace;
 
             --radius-sm: 8px;
             --radius-md: 12px;
-            --radius-lg: 16px;
+            --radius-lg: 14px;
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -64,28 +62,29 @@
             color: var(--text-primary);
             font-family: var(--font);
             min-height: 100vh;
-            display: flex;
-            flex-direction: column;
             overflow-x: hidden;
             -webkit-font-smoothing: antialiased;
         }
 
-        /* ─── HEADER OFICIAL (62px) ─── */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-page); }
+        ::-webkit-scrollbar-thumb { background: #282c2d; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #353b3c; }
+
+        /* ─── HEADER ─── */
         .header {
             height: 62px;
             background: var(--bg-header);
             border-bottom: 1px solid var(--border-color);
-            position: sticky;
-            top: 0;
+            position: fixed;
+            top: 0; left: 0; right: 0;
             z-index: 1000;
-            display: flex;
-            align-items: center;
         }
         .header-inner {
-            max-width: 1400px;
-            width: 100%;
+            max-width: 1260px;
             margin: 0 auto;
-            padding: 0 24px;
+            height: 100%;
+            padding: 0 20px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -95,6 +94,7 @@
             align-items: center;
             gap: 10px;
             text-decoration: none;
+            flex-shrink: 0;
         }
         .brand-logo {
             width: 32px;
@@ -104,31 +104,20 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            color: #062517;
-            box-shadow: 0 2px 10px rgba(0, 220, 130, 0.3);
+            overflow: hidden;
+            flex-shrink: 0;
+            box-shadow: 0 0 14px rgba(0, 220, 130, 0.4);
         }
-        .brand-icon-img { width: 22px; height: 22px; object-fit: contain; }
-        .brand-text { font-weight: 800; font-size: 18px; color: #fff; letter-spacing: -0.4px; }
+        .brand-icon-img { width: 100%; height: 100%; object-fit: cover; border-radius: 9px; }
+        .brand-text { font-weight: 800; font-size: 18px; color: #fff; letter-spacing: -0.3px; white-space: nowrap; }
 
-        .header-right { display: flex; align-items: center; gap: 14px; }
-        .badge-dev-admin {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 4px 10px;
-            border-radius: 20px;
-            background: rgba(245, 158, 11, 0.15);
-            border: 1px solid rgba(245, 158, 11, 0.35);
-            color: #f59e0b;
-            font-size: 11.5px;
-            font-weight: 800;
-        }
+        .header-right { display: flex; align-items: center; gap: 14px; position: relative; }
         .saldo-pill {
             display: inline-flex;
             align-items: center;
-            gap: 8px;
-            background: rgba(0, 220, 130, 0.1);
-            border: 1px solid rgba(0, 220, 130, 0.25);
+            gap: 7px;
+            background: rgba(0, 220, 130, 0.08);
+            border: 1px solid #00dc82;
             padding: 6px 14px;
             border-radius: 20px;
             font-size: 12.5px;
@@ -136,214 +125,296 @@
             color: var(--primary);
             text-decoration: none;
             transition: all 0.2s;
+            box-shadow: 0 0 10px rgba(0, 220, 130, 0.15);
         }
-        .saldo-pill:hover { background: rgba(0, 220, 130, 0.18); transform: translateY(-1px); }
+        .saldo-pill:hover { background: rgba(0, 220, 130, 0.16); box-shadow: 0 0 16px rgba(0, 220, 130, 0.35); transform: translateY(-1px); }
         .btn-voltar {
             display: inline-flex;
             align-items: center;
             gap: 6px;
             color: #cbd5e1;
-            background: #1b1e1f;
-            border: 1px solid #282d2c;
-            padding: 6px 14px;
-            border-radius: 8px;
-            font-size: 12.5px;
-            font-weight: 700;
+            font-size: 13px;
+            font-weight: 600;
             text-decoration: none;
-            transition: all 0.2s;
+            transition: color 0.2s;
         }
-        .btn-voltar:hover { background: #232729; color: #fff; }
+        .btn-voltar:hover { color: #fff; }
+        .avatar-circle {
+            width: 32px; height: 32px;
+            border-radius: 50%;
+            background: #00dc82;
+            color: #062517;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 13px; font-weight: 800;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .avatar-dropdown {
+            position: absolute;
+            top: calc(100% + 10px);
+            right: 0;
+            background: #191c1d;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            box-shadow: 0 10px 25px -5px rgba(0,0,0,0.5);
+            width: 220px;
+            display: none;
+            flex-direction: column;
+            z-index: 1000;
+            overflow: hidden;
+        }
+        .avatar-dropdown.show { display: flex; }
+        .dropdown-header { padding: 14px 16px; border-bottom: 1px solid var(--border-color); }
+        .dropdown-name { font-size: 13.5px; font-weight: 700; color: var(--text-primary); }
+        .dropdown-email { font-size: 11.5px; color: var(--text-secondary); margin-top: 2px; word-break: break-all; }
+        .dropdown-menu { display: flex; flex-direction: column; padding: 6px; }
+        .dropdown-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 9px 12px; border-radius: 6px;
+            color: var(--text-primary); font-size: 12.5px; font-weight: 500;
+            text-decoration: none; cursor: pointer; transition: background 0.15s;
+        }
+        .dropdown-item svg { width: 15px; height: 15px; color: var(--text-secondary); }
+        .dropdown-item:hover { background: rgba(255,255,255,0.05); }
+        .dropdown-item.danger { color: #ef4444; }
+        .dropdown-item.danger svg { color: #ef4444; }
+        .dropdown-divider { height: 1px; background: var(--border-color); margin: 4px 6px; }
 
-        /* ─── CONTAINER PRINCIPAL ─── */
-        .container {
-            max-width: 1400px;
+        /* ─── PAGE CONTAINER ─── */
+        .page-container {
+            margin-top: 62px;
+            max-width: 1100px;
             width: 100%;
-            margin: 0 auto;
-            padding: 32px 24px;
-            flex: 1;
-        }
-
-        .page-header {
-            margin-bottom: 28px;
-        }
-        .page-title-row {
+            margin-left: auto;
+            margin-right: auto;
+            padding: 28px 20px 80px 20px;
             display: flex;
-            align-items: center;
-            gap: 12px;
-            margin-bottom: 6px;
-        }
-        .page-title {
-            font-size: 24px;
-            font-weight: 800;
-            letter-spacing: -0.5px;
-            color: #fff;
-        }
-        .page-subtitle {
-            color: var(--text-secondary);
-            font-size: 13.5px;
+            flex-direction: column;
+            gap: 16px;
         }
 
-        /* ─── CARDS DE ESTATÍSTICAS ─── */
+        /* ─── CARDS KPI ─── */
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
             gap: 16px;
-            margin-bottom: 28px;
         }
         .stat-card {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
-            border-radius: var(--radius-md);
-            padding: 20px;
+            border-radius: var(--radius-lg);
+            padding: 18px 20px;
             display: flex;
-            align-items: center;
-            gap: 16px;
-        }
-        .stat-icon {
-            width: 48px;
-            height: 48px;
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-        .stat-value {
-            font-size: 22px;
-            font-weight: 800;
-            color: #fff;
-            line-height: 1.2;
+            flex-direction: column;
+            gap: 6px;
         }
         .stat-label {
-            font-size: 12.5px;
-            color: var(--text-secondary);
-            font-weight: 500;
+            font-size: 11px; font-weight: 700; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 0.5px;
         }
-        .btn-novo-doc {
+        .stat-value { font-size: 28px; font-weight: 900; color: #fff; line-height: 1.1; }
+        .stat-sub { font-size: 11.5px; color: var(--text-muted); font-weight: 500; }
+
+        /* Card de ação (Novo) */
+        .action-card {
+            background: linear-gradient(135deg, rgba(5,150,105,0.15) 0%, rgba(5,150,105,0.05) 100%);
+            border: 1px solid rgba(5,150,105,0.35);
+        }
+        .btn-green-action {
+            display: inline-flex; align-items: center; gap: 8px;
             background: var(--accent);
-            color: #ffffff;
-            border: none;
-            border-radius: 10px;
-            padding: 12px 20px;
-            font-size: 13.5px;
-            font-weight: 800;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
+            color: #fff;
+            padding: 11px 18px; border-radius: 10px;
+            font-size: 13.5px; font-weight: 700;
+            text-decoration: none; border: none; cursor: pointer;
+            margin-top: 6px;
+            box-shadow: 0 4px 14px rgba(5,150,105,0.35);
             transition: all 0.2s;
-            box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35);
-            margin-left: auto;
         }
-        .btn-novo-doc:hover {
+        .btn-green-action:hover {
             background: var(--accent-hover);
             transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(5,150,105,0.45);
         }
 
-        /* ─── TABELA DE HISTÓRICO ─── */
-        .table-card {
+        /* ─── SECTION TITLE ─── */
+        .sec-title {
+            font-size: 15px; font-weight: 700; color: #fff;
+            margin-top: 4px; margin-bottom: 2px;
+        }
+
+        /* ─── FILTERS BAR ─── */
+        .filters-bar {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 14px 18px;
+            display: flex;
+            align-items: flex-end;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+        .filter-group { display: flex; flex-direction: column; gap: 5px; }
+        .filter-label { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+        .filter-input {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 8px 12px;
+            color: #fff;
+            font-family: var(--font);
+            font-size: 12.5px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .filter-input:focus { border-color: var(--primary); }
+        .filter-input::placeholder { color: #55585a; }
+        .btn-clear-filters {
+            background: none; border: none; color: var(--text-secondary);
+            font-size: 12px; font-weight: 500; cursor: pointer;
+            padding: 8px 6px; margin-left: auto; transition: color 0.2s;
+            font-family: var(--font);
+        }
+        .btn-clear-filters:hover { color: #fff; }
+
+        /* ─── TABLE ─── */
+        .table-wrap {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
             border-radius: var(--radius-md);
             overflow: hidden;
         }
-        .table-toolbar {
-            padding: 16px 20px;
-            border-bottom: 1px solid var(--border-color);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 14px;
-            flex-wrap: wrap;
-        }
-        .search-box {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            background: var(--bg-input);
-            border: 1px solid var(--border-color);
-            border-radius: 8px;
-            padding: 8px 14px;
-            flex: 1;
-            max-width: 380px;
-        }
-        .search-box input {
-            background: transparent;
-            border: none;
-            outline: none;
-            color: #fff;
-            font-size: 13px;
-            width: 100%;
-        }
-        .table-responsive {
-            width: 100%;
-            overflow-x: auto;
-        }
+        .table-responsive { width: 100%; overflow-x: auto; }
         table {
             width: 100%;
             border-collapse: collapse;
+            font-size: 12.5px;
             text-align: left;
-            font-size: 13px;
         }
-        th {
-            background: rgba(255, 255, 255, 0.02);
+        thead th {
+            padding: 12px 14px;
+            font-size: 11px;
             color: var(--text-muted);
-            font-weight: 700;
-            font-size: 11.5px;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
-            padding: 12px 18px;
-            border-bottom: 1px solid var(--border-color);
-        }
-        td {
-            padding: 14px 18px;
-            border-bottom: 1px solid var(--border-color);
-            color: var(--text-secondary);
-        }
-        tr:hover td {
-            background: var(--bg-card-hover);
-            color: #fff;
-        }
-        .badge-status {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 3px 10px;
-            border-radius: 20px;
-            font-size: 11.5px;
             font-weight: 700;
-            background: rgba(0, 220, 130, 0.1);
-            color: #00dc82;
-            border: 1px solid rgba(0, 220, 130, 0.25);
+            border-bottom: 1px solid var(--border-color);
+            background: #161819;
+            white-space: nowrap;
         }
-        .btn-table-action {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid var(--border-color);
+        tbody td {
+            padding: 13px 14px;
+            border-bottom: 1px solid var(--border-subtle);
+            vertical-align: middle;
             color: #cbd5e1;
-            padding: 6px 12px;
-            border-radius: 7px;
-            font-size: 12px;
-            font-weight: 600;
-            text-decoration: none;
-            transition: all 0.15s;
         }
-        .btn-table-action:hover {
-            background: rgba(255, 255, 255, 0.15);
-            color: #fff;
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover td { background: rgba(255,255,255,0.02); }
+        .id-cell { font-family: var(--font-mono); color: var(--text-muted); font-size: 12px; }
+        .name-cell { font-weight: 700; color: #fff; }
+        .cpf-cell { font-family: var(--font-mono); font-size: 12px; white-space: nowrap; }
+        .status-cell { color: var(--primary); font-weight: 700; font-size: 12px; }
+        .date-cell { font-size: 12px; color: #94a3b8; white-space: nowrap; }
+        .actions-cell { display: flex; align-items: center; gap: 8px; position: relative; }
+
+        .btn-edit-cnh {
+            background: #1e2224; border: 1px solid #2a3032;
+            color: #fff; padding: 5px 10px; border-radius: 6px;
+            font-size: 11.5px; font-weight: 600; cursor: pointer;
+            transition: all 0.2s; display: inline-flex; align-items: center; gap: 5px;
+            font-family: var(--font); text-decoration: none;
         }
-        .empty-state {
-            padding: 48px 20px;
+        .btn-edit-cnh:hover { border-color: #3a4042; background: #252b2d; }
+        .btn-edit-cnh svg { width: 12px; height: 12px; color: #9ca3af; }
+        .btn-dots {
+            background: #1e2224; border: 1px solid #2a3032;
+            color: var(--text-secondary); padding: 5px 8px; border-radius: 6px;
+            cursor: pointer; font-size: 12px; transition: all 0.2s;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .btn-dots:hover { border-color: #3a4042; color: #fff; }
+
+        /* Dropdown Ações */
+        .action-dropdown {
+            position: absolute; right: 0; top: 34px;
+            width: 190px;
+            background: #181b1c; border: 1px solid #2a3032;
+            border-radius: 8px; padding: 5px;
+            z-index: 500;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+            display: none; flex-direction: column; gap: 2px;
+        }
+        .action-dropdown.show { display: flex; }
+        .action-dropdown .dropdown-item {
+            font-size: 12px; font-weight: 600;
+            color: #cbd5e1; padding: 8px 10px; border-radius: 6px;
+        }
+        .action-dropdown .dropdown-item:hover { background: rgba(255,255,255,0.05); color: #fff; }
+        .action-dropdown .dropdown-item.danger { color: #f87171; }
+        .action-dropdown .dropdown-item.danger:hover { background: rgba(239,68,68,0.12); }
+
+        /* ─── TABLE FOOTER ─── */
+        .table-footer {
+            padding: 14px 18px;
+            border-top: 1px solid var(--border-color);
+            display: flex; align-items: center; justify-content: space-between;
+            font-size: 12px; color: var(--text-muted);
+            background: var(--bg-card);
+        }
+        .pagination-controls { display: flex; align-items: center; gap: 12px; }
+        .btn-page {
+            background: #232728; border: 1px solid #2d3334;
+            color: #cbd5e1; padding: 5px 12px; border-radius: 6px;
+            font-size: 11.5px; font-weight: 600; cursor: pointer;
+            transition: all 0.15s; font-family: var(--font);
+        }
+        .btn-page:hover { background: #2b3032; color: #fff; }
+
+        /* ─── EMPTY STATE ─── */
+        .empty-state-wrap {
+            padding: 48px 24px;
             text-align: center;
-            color: var(--text-muted);
+            display: flex; flex-direction: column; align-items: center; gap: 12px;
+        }
+        .empty-icon {
+            width: 64px; height: 64px; border-radius: 50%;
+            background: rgba(5,150,105,0.1);
+            border: 1px solid rgba(5,150,105,0.25);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .empty-title { font-size: 15px; font-weight: 700; color: #fff; }
+        .empty-sub { font-size: 13px; color: var(--text-muted); max-width: 380px; line-height: 1.6; }
+
+        /* ─── TOAST ─── */
+        #toast-container {
+            position: fixed; bottom: 24px; right: 24px;
+            z-index: 9999; display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+        }
+
+        /* ─── FAB ─── */
+        .fab-chat {
+            position: fixed; bottom: 24px; right: 24px;
+            width: 48px; height: 48px;
+            background: var(--primary); border-radius: 50%;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 4px 18px rgba(0,220,130,0.4);
+            z-index: 99; color: #062517; transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .fab-chat:hover { transform: scale(1.06); box-shadow: 0 6px 24px rgba(0,220,130,0.6); }
+        .fab-chat svg { width: 22px; height: 22px; fill: #062517; }
+
+        @media (max-width: 860px) {
+            .stats-grid { grid-template-columns: 1fr; }
+            .filters-bar { flex-direction: column; align-items: stretch; }
+            .filter-input { width: 100% !important; }
+        }
+        @media (max-width: 640px) {
+            .page-container { padding: 12px 10px 40px 10px; }
+            .header-right .btn-voltar span { display: none; }
         }
     </style>
 </head>
 <body>
 
-    <!-- HEADER OFICIAL -->
+    <!-- HEADER -->
     <header class="header">
         <div class="header-inner">
             <a href="editaveis.html" class="header-brand">
@@ -363,64 +434,103 @@
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
                     <span>Voltar</span>
                 </a>
+
+                <div class="avatar-circle" id="userHeaderAvatar" onclick="toggleAvatarDropdown(event)" title="Meu Perfil">M</div>
+
+                <div class="avatar-dropdown" id="avatarDropdown">
+                    <div class="dropdown-header">
+                        <div class="dropdown-name" id="dropUserName">MG Editáveis</div>
+                        <div class="dropdown-email" id="dropUserEmail">usuario@mgeditaveis.com.br</div>
+                    </div>
+                    <div class="dropdown-menu">
+                        <a href="perfil.html" class="dropdown-item">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            <span>Perfil</span>
+                        </a>
+                        <a href="suporte.html" class="dropdown-item">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                            <span>Suporte</span>
+                        </a>
+                        <div class="dropdown-divider"></div>
+                        <a href="login.html" class="dropdown-item danger" onclick="handleLogout(event)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                            <span>Sair</span>
+                        </a>
+                    </div>
+                </div>
             </div>
         </div>
     </header>
 
-    <main class="container">
-        <div class="page-header">
-            <div class="page-title-row">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polygon points="12 8 8 12 12 16 16 12 12 8"/></svg>
-                <h1 class="page-title">Habilitações Náuticas CHA Emitidas</h1>
-            </div>
-            <p class="page-subtitle">Histórico e gerenciamento de Carteiras de Habilitação de Amador (Marinha do Brasil) geradas com validação oficial.</p>
+    <!-- PAGE CONTAINER -->
+    <div class="page-container">
+
+        <!-- PAGE HEADER -->
+        <div>
+            <h1 style="font-size: 22px; font-weight: 900; color: #fff; display: flex; align-items: center; gap: 10px;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.3">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+                <span>Habilitações Náuticas CHA Emitidas</span>
+            </h1>
+            <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">
+                Histórico completo de Carteiras de Habilitação de Amador (Marinha do Brasil) geradas com validação oficial.
+            </p>
         </div>
 
-        <!-- STATS -->
+        <!-- CARDS KPI -->
         <div class="stats-grid">
             <div class="stat-card">
-                <div class="stat-icon" style="background:rgba(5,150,105,0.12); color:#059669;">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                </div>
-                <div>
-                    <div class="stat-value" id="statTotalEmitidos">0</div>
-                    <div class="stat-label">Habilitações Emitidas</div>
-                </div>
+                <span class="stat-label">Total Emitidas</span>
+                <span class="stat-value" id="statTotalEmitidos">0</span>
+                <span class="stat-sub">Habilitações CHA geradas</span>
             </div>
-
             <div class="stat-card">
-                <div class="stat-icon" style="background:rgba(0,220,130,0.12); color:#00dc82;">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
-                </div>
-                <div>
-                    <div class="stat-value" id="statSaldoDisponivel">R$ 0,00</div>
-                    <div class="stat-label">Saldo Disponível</div>
-                </div>
+                <span class="stat-label">Saldo Disponível</span>
+                <span class="stat-value" id="statSaldoDisponivel" style="color: var(--primary);">R$ 0,00</span>
+                <span class="stat-sub">Para novas emissões</span>
             </div>
-
-            <div class="stat-card" style="background:none; border:none; padding:0; display:flex; align-items:center;">
-                <a href="criar-arrais.html" class="btn-novo-doc" style="width:100%; justify-content:center; padding:18px;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                    <span>Emitir Nova Habilitação CHA</span>
+            <div class="stat-card action-card">
+                <span class="stat-label" style="color: #34d399;">Nova Emissão</span>
+                <a href="criar-arrais.html" class="btn-green-action">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    Emitir Nova Habilitação CHA
                 </a>
             </div>
         </div>
 
-        <!-- TABELA -->
-        <div class="table-card">
-            <div class="table-toolbar">
-                <div class="search-box">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    <input type="text" id="inpBusca" placeholder="Buscar por Nome, CPF ou Inscrição..." oninput="filtrarTabela()">
-                </div>
-            </div>
+        <!-- SECTION TITLE -->
+        <div class="sec-title">Habilitações CHA Geradas</div>
 
+        <!-- FILTERS BAR -->
+        <div class="filters-bar">
+            <div class="filter-group">
+                <label class="filter-label">Nome</label>
+                <input type="text" class="filter-input" id="filterNome" placeholder="Buscar por nome" oninput="applyFilters()" style="width: 185px;">
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">CPF</label>
+                <input type="text" class="filter-input" id="filterCpf" placeholder="000.000.000-00" oninput="applyFilters()" style="width: 155px;">
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Categoria</label>
+                <input type="text" class="filter-input" id="filterCategoria" placeholder="Ex: Arrais-Amador" oninput="applyFilters()" style="width: 165px;">
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Data</label>
+                <input type="date" class="filter-input" id="filterData" onchange="applyFilters()" style="width: 145px; color-scheme:dark;">
+            </div>
+            <button class="btn-clear-filters" onclick="clearFilters()">Limpar Filtros</button>
+        </div>
+
+        <!-- TABLE WRAP -->
+        <div class="table-wrap">
             <div class="table-responsive">
                 <table>
                     <thead>
                         <tr>
                             <th>ID / Código</th>
-                            <th>Condutor / Amador</th>
+                            <th>Nome do Titular</th>
                             <th>CPF</th>
                             <th>Categoria</th>
                             <th>Nº Inscrição</th>
@@ -429,102 +539,301 @@
                             <th>Ações</th>
                         </tr>
                     </thead>
-                    <tbody id="tabelaBody">
+                    <tbody id="tblBody">
                         <!-- Preenchido via JavaScript -->
                     </tbody>
                 </table>
             </div>
+
+            <!-- TABLE FOOTER -->
+            <div class="table-footer">
+                <div id="paginationInfo">Mostrando 0 de 0 habilitações</div>
+                <div class="pagination-controls">
+                    <span id="pageCurrentInfo">Página 0 de 0</span>
+                    <button class="btn-page" onclick="prevPage()">Anterior</button>
+                    <button class="btn-page" onclick="nextPage()">Próxima</button>
+                </div>
+            </div>
         </div>
-    </main>
+
+    </div>
+
+    <!-- FAB SUPORTE -->
+    <a href="suporte.html" class="fab-chat" title="Suporte">
+        <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    </a>
+
+    <!-- TOAST CONTAINER -->
+    <div id="toast-container"></div>
 
     <script>
-        function loadHistorico() {
+        // ─── AVATAR DROPDOWN ───
+        function toggleAvatarDropdown(e) {
+            if (e) e.stopPropagation();
+            const drop = document.getElementById('avatarDropdown');
+            if (drop) drop.classList.toggle('show');
+        }
+        document.addEventListener('click', (e) => {
+            const drop = document.getElementById('avatarDropdown');
+            if (drop && drop.classList.contains('show') && !e.target.closest('#avatarDropdown') && !e.target.closest('#userHeaderAvatar')) {
+                drop.classList.remove('show');
+            }
+            document.querySelectorAll('.action-dropdown.show').forEach(d => {
+                if (!e.target.closest('.actions-cell')) d.classList.remove('show');
+            });
+        });
+
+        function handleLogout(e) {
+            e.preventDefault();
+            try { localStorage.removeItem('happynation_user'); sessionStorage.removeItem('happynation_user'); } catch(err) {}
+            window.location.href = 'login.html';
+        }
+
+        // ─── TOAST ───
+        function showToast(msg, type = 'success') {
+            let container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const color = type === 'error' ? '#ef4444' : '#00dc82';
+            const title = type === 'error' ? 'Erro' : 'Sucesso';
+            toast.style.cssText = `background:#1a1d1e; border:1px solid #282c2d; border-radius:8px; padding:12px 16px; color:#fff; font-family:var(--font); box-shadow:0 6px 20px rgba(0,0,0,0.6); opacity:0; transform:translateY(10px); transition:all 0.3s; min-width:230px; pointer-events:auto;`;
+            toast.innerHTML = `<div style="font-size:12px; font-weight:700; color:${color}; margin-bottom:2px;">${title}</div><div style="font-size:11.5px; color:#aaa;">${msg}</div>`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '1'; toast.style.transform = 'translateY(0)'; }, 10);
+            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 3500);
+        }
+
+        // ─── ESTADO ───
+        let allCHAs = [];
+        let currentPage = 1;
+        const ITEMS_PER_PAGE = 20;
+
+        // ─── CARREGAR DADOS ───
+        function loadPage() {
             try {
-                const clientCtx = window.DocIsolationGuard ? window.DocIsolationGuard.getClientContext() : {
-                    email: '',
-                    id: '',
-                    isAdmin: false
-                };
+                const clientCtx = window.DocIsolationGuard
+                    ? window.DocIsolationGuard.getClientContext()
+                    : (() => {
+                        const u = JSON.parse(localStorage.getItem('happynation_user') || 'null');
+                        return { email: (u && u.email) ? u.email.toLowerCase().trim() : '', id: u ? String(u.id || '') : '', isAdmin: Boolean(u && u.role === 'admin') };
+                    })();
+
                 const email = clientCtx.email;
                 const isAdmin = clientCtx.isAdmin;
-                const userKey = email ? ('happynation_arrais_history_' + email) : '';
 
+                // Saldo
+                const saldo = (window.MGSaldo && typeof window.MGSaldo.get === 'function')
+                    ? window.MGSaldo.get()
+                    : parseFloat(localStorage.getItem('happynation_saldo') || '0');
+                const fmtSaldo = 'R$ ' + saldo.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                const elSaldo = document.getElementById('statSaldoDisponivel');
+                if (elSaldo) elSaldo.textContent = fmtSaldo;
+                const elHeaderSaldo = document.getElementById('userHeaderSaldo');
+                if (elHeaderSaldo) elHeaderSaldo.textContent = 'Saldo ' + fmtSaldo;
+
+                // Usuário
+                const user = JSON.parse(localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user') || 'null');
+                if (user) {
+                    const avatarEl = document.getElementById('userHeaderAvatar');
+                    if (avatarEl) avatarEl.textContent = (user.nome || 'U').charAt(0).toUpperCase();
+                    const dropNome = document.getElementById('dropUserName');
+                    if (dropNome) dropNome.textContent = user.nome || 'MG Editáveis';
+                    const dropEmail = document.getElementById('dropUserEmail');
+                    if (dropEmail) dropEmail.textContent = user.email || '';
+                }
+
+                // Histórico
                 let hist = [];
+                const userKey = email ? ('happynation_arrais_history_' + email) : '';
+                const globalKey = 'happynation_arrais_history';
+
                 if (userKey) {
+                    try { hist = JSON.parse(localStorage.getItem(userKey) || '[]'); } catch(e) {}
+                }
+                if (isAdmin && hist.length === 0) {
                     try {
-                        hist = JSON.parse(localStorage.getItem(userKey) || '[]');
+                        const g = JSON.parse(localStorage.getItem(globalKey) || '[]');
+                        if (Array.isArray(g) && g.length > 0) hist = g;
                     } catch(e) {}
                 }
-
-                if (isAdmin) {
-                    try {
-                        const globalHist = JSON.parse(localStorage.getItem('happynation_arrais_history') || '[]');
-                        if (Array.isArray(globalHist) && globalHist.length > 0 && hist.length === 0) {
-                            hist = globalHist;
-                        }
-                    } catch(e) {}
-                }
-
                 if (!isAdmin && window.DocIsolationGuard) {
                     hist = hist.filter(item => window.DocIsolationGuard.isRecordOwnedByClient(item, clientCtx));
                 }
 
-                document.getElementById('statTotalEmitidos').textContent = hist.length;
+                allCHAs = hist.map(item => ({
+                    id: item.id || item.codigo || ('CHA-' + Math.floor(10000 + Math.random() * 90000)),
+                    nome: (item.nome || item.nomeTitular || 'TITULAR').toUpperCase(),
+                    cpf: item.cpf || '',
+                    categoria: item.categoria || 'Arrais-Amador',
+                    inscricao: item.inscricao || item.nInscricao || '',
+                    status: item.status || 'Regular (Oficial)',
+                    dataEmissao: item.dataEmissao || item.created_at || '',
+                    rawData: item
+                }));
 
-                const saldo = (window.MGSaldo && typeof window.MGSaldo.get === 'function') 
-                    ? window.MGSaldo.get() 
-                    : (parseFloat(localStorage.getItem('happynation_saldo') || '7860.00'));
-                
-                document.getElementById('statSaldoDisponivel').textContent = `R$ ${saldo.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-                document.getElementById('userHeaderSaldo').textContent = `Saldo R$ ${saldo.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                const elTotal = document.getElementById('statTotalEmitidos');
+                if (elTotal) elTotal.textContent = allCHAs.length;
 
-                renderTabela(hist);
+                renderTable();
+
             } catch(e) {
-                console.error('Erro ao carregar histórico:', e);
+                console.error('Erro ao carregar histórico CHA:', e);
+                showToast('Erro ao carregar histórico. Tente novamente.', 'error');
             }
         }
 
-        function renderTabela(lista) {
-            const tbody = document.getElementById('tabelaBody');
-            if (!tbody) return;
-            tbody.innerHTML = '';
+        // ─── FILTROS ───
+        function applyFilters() {
+            currentPage = 1;
+            renderTable();
+        }
 
-            if (lista.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="empty-state">Nenhum registro encontrado.</td></tr>`;
-                return;
-            }
+        function clearFilters() {
+            const f = ['filterNome','filterCpf','filterCategoria','filterData'];
+            f.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+            applyFilters();
+        }
 
-            lista.forEach(item => {
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td style="font-family:var(--font-mono); font-weight:700; color:#cbd5e1;">${item.id}</td>
-                    <td style="font-weight:700; color:#fff;">${item.nome}</td>
-                    <td style="font-family:var(--font-mono);">${item.cpf}</td>
-                    <td><span style="font-weight:600; color:#34d399;">${item.categoria}</span></td>
-                    <td style="font-family:var(--font-mono); color:#94a3b8;">${item.inscricao}</td>
-                    <td><span class="badge-status">● ${item.status || 'Regular (Oficial)'}</span></td>
-                    <td style="font-size:12px; color:#94a3b8;">${item.dataEmissao}</td>
-                    <td>
-                        <button class="btn-table-action" onclick="editarArrais('${item.id}')" title="Abrir no editor" style="background:transparent; border:none; cursor:pointer;">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
-                            <span>Editar</span>
-                        </button>
-                    </td>
-                `;
-                tbody.appendChild(tr);
+        function getFiltered() {
+            const qNome = (document.getElementById('filterNome')?.value || '').toLowerCase().trim();
+            const qCpf = (document.getElementById('filterCpf')?.value || '').toLowerCase().trim();
+            const qCat = (document.getElementById('filterCategoria')?.value || '').toLowerCase().trim();
+            const qData = (document.getElementById('filterData')?.value || '').trim();
+
+            return allCHAs.filter(item => {
+                if (qNome && !item.nome.toLowerCase().includes(qNome)) return false;
+                if (qCpf && !item.cpf.toLowerCase().includes(qCpf)) return false;
+                if (qCat && !item.categoria.toLowerCase().includes(qCat)) return false;
+                if (qData && item.dataEmissao && !item.dataEmissao.includes(qData.split('-').reverse().join('/'))) {
+                    // Try ISO format too
+                    const rawDate = item.dataEmissao || '';
+                    if (!rawDate.startsWith(qData)) return false;
+                }
+                return true;
             });
         }
 
-        function editarArrais(id) {
+        // ─── RENDERIZAÇÃO DA TABELA ───
+        function renderTable() {
+            const tbody = document.getElementById('tblBody');
+            if (!tbody) return;
+
+            const filtered = getFiltered();
+            const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE) || 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
+            const endIdx = startIdx + ITEMS_PER_PAGE;
+            const pageItems = filtered.slice(startIdx, endIdx);
+
+            const pagInfo = document.getElementById('paginationInfo');
+            if (pagInfo) {
+                pagInfo.textContent = filtered.length === 0
+                    ? 'Nenhuma habilitação encontrada'
+                    : `Mostrando ${startIdx + 1}–${Math.min(endIdx, filtered.length)} de ${filtered.length} habilitação(ões)`;
+            }
+            const pageCur = document.getElementById('pageCurrentInfo');
+            if (pageCur) {
+                pageCur.textContent = filtered.length === 0 ? 'Página 0 de 0' : `Página ${currentPage} de ${totalPages}`;
+            }
+
+            if (pageItems.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8">
+                            <div class="empty-state-wrap">
+                                <div class="empty-icon">
+                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2">
+                                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                                    </svg>
+                                </div>
+                                <div class="empty-title">Nenhuma habilitação encontrada</div>
+                                <div class="empty-sub">
+                                    ${allCHAs.length === 0
+                                        ? 'Você ainda não emitiu nenhuma Carteira de Habilitação de Amador (CHA). Clique em <strong style="color:#34d399;">Emitir Nova Habilitação CHA</strong> para começar.'
+                                        : 'Nenhum registro corresponde aos filtros aplicados. Tente ajustar os critérios de busca.'}
+                                </div>
+                                ${allCHAs.length === 0 ? `<a href="criar-arrais.html" style="display:inline-flex; align-items:center; gap:7px; background:var(--accent); color:#fff; padding:10px 18px; border-radius:9px; font-size:13px; font-weight:700; text-decoration:none; margin-top:4px; box-shadow:0 4px 14px rgba(5,150,105,0.35);">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                                    Emitir Minha Primeira CHA
+                                </a>` : ''}
+                            </div>
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            let html = '';
+            pageItems.forEach(item => {
+                // Formatar data
+                let dateStr = item.dataEmissao;
+                if (dateStr && dateStr.includes('T')) {
+                    try {
+                        const d = new Date(dateStr);
+                        dateStr = `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+                    } catch(e) {}
+                }
+
+                html += `
+                    <tr>
+                        <td class="id-cell">${item.id}</td>
+                        <td class="name-cell">${item.nome}</td>
+                        <td class="cpf-cell">${item.cpf}</td>
+                        <td><span style="font-weight:700; color:#34d399;">${item.categoria}</span></td>
+                        <td class="cpf-cell">${item.inscricao || '—'}</td>
+                        <td class="status-cell">● ${item.status}</td>
+                        <td class="date-cell">${dateStr || '—'}</td>
+                        <td>
+                            <div class="actions-cell">
+                                <button class="btn-edit-cnh" onclick="editarCHA('${item.id}')">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                    Editar / Baixar
+                                </button>
+                                <button class="btn-dots" onclick="toggleDropdown(event, this)">•••</button>
+                                <div class="action-dropdown">
+                                    <div class="dropdown-item" onclick="editarCHA('${item.id}')">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                                        Abrir no Editor
+                                    </div>
+                                    <div class="dropdown-item danger" onclick="excluirCHA('${item.id}')">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                                        Excluir Registro
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>`;
+            });
+            tbody.innerHTML = html;
+        }
+
+        // ─── DROPDOWN AÇÕES ───
+        function toggleDropdown(e, btn) {
+            e.stopPropagation();
+            const drop = btn.nextElementSibling;
+            const isOpen = drop.classList.contains('show');
+            document.querySelectorAll('.action-dropdown.show').forEach(d => d.classList.remove('show'));
+            if (!isOpen) drop.classList.add('show');
+        }
+
+        // ─── PAGINAÇÃO ───
+        function prevPage() { if (currentPage > 1) { currentPage--; renderTable(); } }
+        function nextPage() {
+            const filtered = getFiltered();
+            const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE) || 1;
+            if (currentPage < totalPages) { currentPage++; renderTable(); }
+        }
+
+        // ─── EDITAR CHA ───
+        function editarCHA(id) {
             let hist = [];
             try {
-                let uEmail = '';
-                try { uEmail = (JSON.parse(localStorage.getItem('happynation_user')||'{}').email||'').toLowerCase().trim(); } catch(e){}
-                if (uEmail) hist = JSON.parse(localStorage.getItem('happynation_arrais_history_' + uEmail) || '[]');
+                const u = JSON.parse(localStorage.getItem('happynation_user') || '{}');
+                const email = (u.email || '').toLowerCase().trim();
+                if (email) hist = JSON.parse(localStorage.getItem('happynation_arrais_history_' + email) || '[]');
                 if (!hist.length) hist = JSON.parse(localStorage.getItem('happynation_arrais_history') || '[]');
             } catch(e) {}
 
-            const item = hist.find(x => String(x.id) === String(id));
+            const item = hist.find(x => String(x.id) === String(id)) || allCHAs.find(x => String(x.id) === String(id))?.rawData;
             if (item) {
                 try {
                     localStorage.setItem('happynation_edit_arrais', JSON.stringify(item));
@@ -534,23 +843,37 @@
             window.location.href = 'criar-arrais.html?id=' + encodeURIComponent(id) + '&edit=true';
         }
 
-        function filtrarTabela() {
-            const termo = (document.getElementById('inpBusca').value || '').toLowerCase().trim();
-            const hist = JSON.parse(localStorage.getItem('happynation_arrais_history') || '[]');
-            if (!termo) {
-                renderTabela(hist);
-                return;
-            }
-            const filtrados = hist.filter(i => 
-                (i.nome && i.nome.toLowerCase().includes(termo)) ||
-                (i.cpf && i.cpf.includes(termo)) ||
-                (i.inscricao && i.inscricao.toLowerCase().includes(termo)) ||
-                (i.id && i.id.toLowerCase().includes(termo))
-            );
-            renderTabela(filtrados);
+        // ─── EXCLUIR CHA ───
+        function excluirCHA(id) {
+            if (!confirm('Deseja realmente excluir este registro de Habilitação CHA?')) return;
+            allCHAs = allCHAs.filter(c => String(c.id) !== String(id));
+
+            // Remove do localStorage
+            try {
+                const u = JSON.parse(localStorage.getItem('happynation_user') || '{}');
+                const email = (u.email || '').toLowerCase().trim();
+                const keys = email
+                    ? ['happynation_arrais_history_' + email, 'happynation_arrais_history']
+                    : ['happynation_arrais_history'];
+                keys.forEach(key => {
+                    try {
+                        let list = JSON.parse(localStorage.getItem(key) || '[]');
+                        list = list.filter(x => String(x.id) !== String(id));
+                        localStorage.setItem(key, JSON.stringify(list));
+                    } catch(e) {}
+                });
+            } catch(e) {}
+
+            const elTotal = document.getElementById('statTotalEmitidos');
+            if (elTotal) elTotal.textContent = allCHAs.length;
+
+            showToast('Habilitação excluída com sucesso.');
+            renderTable();
         }
 
-        document.addEventListener('DOMContentLoaded', loadHistorico);
+        // ─── INIT ───
+        document.addEventListener('DOMContentLoaded', loadPage);
+        window.addEventListener('storage', loadPage);
     </script>
 </body>
 </html>
