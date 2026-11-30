@@ -646,6 +646,9 @@
             align-items: center;
             justify-content: center;
         }
+        .cha-qr-locked { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:8px; width:240px; height:240px; background:#f1f5f9; border:2px dashed #94a3b8; box-sizing:border-box; padding:16px; font-family:Arial,sans-serif; color:#475569; }
+        .cha-qr-locked b { font-size:15px; letter-spacing:1px; }
+        .cha-qr-locked span { font-size:11.5px; line-height:14px; }
         .cha-qr-render-area img, .cha-qr-render-area canvas {
             width: 240px !important;
             height: 240px !important;
@@ -1182,12 +1185,18 @@
 
         // ─── RENDERIZAR QR CODE ───
         let lastQrUrl = '';
+        let qrForceUnlock = false;
         function renderQrCode(url) {
             if (url) lastQrUrl = url;
             const container = document.getElementById('qrcodeArea');
             if (!container) return;
             container.innerHTML = '';
 
+            // QR Code bloqueado até gerar o PDF e descontar o saldo
+            if (!documentAlreadyEmitted && !qrForceUnlock) {
+                container.innerHTML = '<div class="cha-qr-locked"><svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><b>QR CODE BLOQUEADO</b><span>Liberado após gerar o PDF e descontar o saldo</span></div>';
+                return;
+            }
             const targetUrl = lastQrUrl || DEFAULT_CHA.qrUrl;
             try {
                 qrCodeObj = new QRCode(container, {
@@ -1276,6 +1285,11 @@
             if (watermark) watermark.style.display = 'none';
 
             try {
+                // Libera o QR Code apenas para a captura oficial do PDF
+                qrForceUnlock = true;
+                renderQrCode();
+                await new Promise(r => setTimeout(r, 250));
+
                 // Captura em altíssima definição (scale 2.5)
                 const canvas = await html2canvas(sheet, {
                     scale: 2.5,
@@ -1328,6 +1342,8 @@
                 openModalSucesso();
             } catch(e) {
                 console.error('Erro ao gerar PDF:', e);
+                qrForceUnlock = false;
+                renderQrCode();
                 alert('Ocorreu um erro ao gerar o PDF. Verifique o console ou tente novamente.');
             } finally {
                 wrapper.style.transform = prevTransform;
