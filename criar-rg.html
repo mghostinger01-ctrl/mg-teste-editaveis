@@ -415,38 +415,7 @@
             gap: 10px;
         }
 
-        /* TABS DE VISUALIZAÇÃO */
-        .tabs-group {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            background: #0d0f10;
-            padding: 4px;
-            border-radius: 10px;
-            border: 1px solid var(--border);
-        }
-        .tab-btn {
-            background: transparent;
-            border: none;
-            color: var(--text-muted);
-            font-size: 12px;
-            font-weight: 700;
-            padding: 7px 14px;
-            border-radius: 7px;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            transition: all 0.2s;
-        }
-        .tab-btn:hover {
-            color: #fff;
-        }
-        .tab-btn.active {
-            background: #00dc82;
-            color: #062517;
-            box-shadow: 0 2px 10px rgba(0, 220, 130, 0.3);
-        }
+        /* Tabs removidas — apenas A4 Gov.br disponível */
 
         .zoom-group {
             display: flex;
@@ -1370,24 +1339,7 @@
         <!-- COLUNA DIREITA: PREVIEW AO VIVO -->
         <section class="preview-column">
             <div class="preview-toolbar">
-                <div class="tabs-group">
-                    <button type="button" class="tab-btn active" id="tabBtnA4" onclick="switchPreviewTab('a4')">
-                        <span>Folha A4 Oficial (Gov.br)</span>
-                    </button>
-                    <button type="button" class="tab-btn" id="tabBtnFolha" onclick="switchPreviewTab('folha')">
-                        <span>Cartão Físico Frente + Verso</span>
-                    </button>
-                    <button type="button" class="tab-btn" id="tabBtnFrente" onclick="switchPreviewTab('frente')">
-                        <span>Cartão Frente</span>
-                    </button>
-                    <button type="button" class="tab-btn" id="tabBtnVerso" onclick="switchPreviewTab('verso')">
-                        <span>Cartão Verso</span>
-                    </button>
-                    <button type="button" class="tab-btn" id="tabBtnOficial" onclick="switchPreviewTab('oficial')">
-                        <span>Modelo Reduzido (Vio)</span>
-                    </button>
-                </div>
-
+                <!-- Apenas zoom controls — única view é a Folha A4 Gov.br -->
                 <div class="zoom-group">
                     <button type="button" class="btn-action-secondary" style="padding:6px 12px; font-size:12px;" onclick="zoomPreview(-0.1)">-</button>
                     <button type="button" class="btn-action-secondary" style="padding:6px 12px; font-size:12px;" onclick="zoomPreview(0.1)">+</button>
@@ -1449,7 +1401,7 @@
                     </div>
 
                     <!-- ─── 1. PREVIEW: CARTÃO FRENTE ULTRA-HD (989px × 685px) ─── -->
-                    <div id="viewFrenteContainer" class="card-cin-view" style="background-image: url('assets/rg_frente_template_clean.png');">
+                    <div id="viewFrenteContainer" class="card-cin-view" style="display:none; background-image: url('assets/rg_frente_template_clean.png')">;">
                         <!-- Foto 3x4 do Condutor -->
                         <img id="cfPhoto" src="assets/mellyssa_foto.png" alt="Foto">
 
@@ -1475,7 +1427,7 @@
                     </div>
 
                     <!-- ─── 2. PREVIEW: CARTÃO VERSO ULTRA-HD (1024px × 798px) ─── -->
-                    <div id="viewVersoContainer" class="card-cin-view" style="display:block; margin-top:20px;">
+                    <div id="viewVersoContainer" class="card-cin-view" style="display:none; margin-top:20px;">
                         <!-- QR Code Oficial -->
                         <div id="cvQrBox">
                             <div id="cvQrInner" style="width:100%; height:100%; display:flex; align-items:center; justify-content:center;"></div>
@@ -1688,33 +1640,15 @@ M E L L Y S S A &lt; D E &lt; J E S U S &lt; M E N I N O &lt; &lt; &lt; &lt; &lt
             i.value = v;
         }
 
-        // Alternar Abas da Prévia
+        // Preview fixo em A4 — tab única
         function switchPreviewTab(tab) {
-            currentActiveTab = tab;
-            const bOf = document.getElementById('tabBtnOficial'); if (bOf) bOf.classList.toggle('active', tab === 'oficial');
-            const bFo = document.getElementById('tabBtnFolha'); if (bFo) bFo.classList.toggle('active', tab === 'folha');
-            const bFr = document.getElementById('tabBtnFrente'); if (bFr) bFr.classList.toggle('active', tab === 'frente');
-            const bVe = document.getElementById('tabBtnVerso'); if (bVe) bVe.classList.toggle('active', tab === 'verso');
-            const bA4 = document.getElementById('tabBtnA4'); if (bA4) bA4.classList.toggle('active', tab === 'a4');
-
-            const elOf = document.getElementById('viewOficialComposite'); if (elOf) elOf.style.display = (tab === 'oficial') ? 'flex' : 'none';
-            const elFr = document.getElementById('viewFrenteContainer'); if (elFr) elFr.style.display = (tab === 'frente' || tab === 'folha') ? 'block' : 'none';
-            const elVe = document.getElementById('viewVersoContainer'); if (elVe) {
-                elVe.style.display = (tab === 'verso' || tab === 'folha') ? 'block' : 'none';
-                elVe.style.marginTop = (tab === 'folha') ? '20px' : '0';
-            }
-            const elA4 = document.getElementById('viewA4Container'); if (elA4) elA4.style.display = (tab === 'a4') ? 'flex' : 'none';
-
-            if (tab === 'oficial') {
-                setFitZoom(0.72);
-            } else if (tab === 'a4') {
-                renderA4Content();
-                setFitZoom(0.65);
-            } else if (tab === 'folha') {
-                setFitZoom(0.46);
-            } else {
-                setFitZoom(0.72);
-            }
+            currentActiveTab = 'a4';
+            const elOf = document.getElementById('viewOficialComposite'); if (elOf) elOf.style.display = 'none';
+            const elFr = document.getElementById('viewFrenteContainer'); if (elFr) elFr.style.display = 'none';
+            const elVe = document.getElementById('viewVersoContainer'); if (elVe) elVe.style.display = 'none';
+            const elA4 = document.getElementById('viewA4Container'); if (elA4) elA4.style.display = 'flex';
+            renderA4Content();
+            setFitZoom(0.65);
         }
 
         // Zoom Controls
@@ -1731,7 +1665,7 @@ M E L L Y S S A &lt; D E &lt; J E S U S &lt; M E N I N O &lt; &lt; &lt; &lt; &lt
             applyZoom();
         }
         function resetPreviewZoom() {
-            setFitZoom(currentActiveTab === 'a4' ? 0.65 : (currentActiveTab === 'folha' ? 0.5 : 0.72));
+            setFitZoom(0.65);
         }
 
         // Sincronização em Tempo Real de Todos os Campos
@@ -2023,13 +1957,30 @@ M E L L Y S S A &lt; D E &lt; J E S U S &lt; M E N I N O &lt; &lt; &lt; &lt; &lt
             const vWrap = document.getElementById('a4CardVersoWrap');
             if (!fWrap || !vWrap) return;
 
-            const frenteClone = document.getElementById('viewFrenteContainer').cloneNode(true);
+            // Exibe temporariamente off-screen para clonar com dimensões
+            const elFrente = document.getElementById('viewFrenteContainer');
+            const elVerso  = document.getElementById('viewVersoContainer');
+
+            const wasHiddenF = elFrente && elFrente.style.display === 'none';
+            const wasHiddenV = elVerso  && elVerso.style.display  === 'none';
+
+            if (wasHiddenF) { elFrente.style.position = 'fixed'; elFrente.style.left = '-9999px'; elFrente.style.display = 'block'; }
+            if (wasHiddenV) { elVerso.style.position  = 'fixed'; elVerso.style.left  = '-9999px'; elVerso.style.display  = 'block'; }
+
+            const frenteClone = elFrente.cloneNode(true);
             frenteClone.id = 'a4_clone_frente';
             frenteClone.style.display = 'block';
+            frenteClone.style.position = '';
+            frenteClone.style.left = '';
 
-            const versoClone = document.getElementById('viewVersoContainer').cloneNode(true);
+            const versoClone = elVerso.cloneNode(true);
             versoClone.id = 'a4_clone_verso';
             versoClone.style.display = 'block';
+            versoClone.style.position = '';
+            versoClone.style.left = '';
+
+            if (wasHiddenF) { elFrente.style.display = 'none'; elFrente.style.position = ''; elFrente.style.left = ''; }
+            if (wasHiddenV) { elVerso.style.display  = 'none'; elVerso.style.position  = ''; elVerso.style.left  = ''; }
 
             fWrap.innerHTML = '';
             fWrap.appendChild(frenteClone);
