@@ -1612,8 +1612,7 @@
             <label class="filter-label">Status</label>
             <div class="status-pills">
                 <button class="status-pill-btn active" id="btnStatusTodas" onclick="setStatusFilter('Todas', this)">Todas</button>
-                <button class="status-pill-btn" id="btnStatusAtivo" onclick="setStatusFilter('Ativo', this)">Ativos</button>
-                <button class="status-pill-btn" id="btnStatusRepouso" onclick="setStatusFilter('Repouso', this)">Com Repouso</button>
+                <button class="status-pill-btn" id="btnStatusConcluido" onclick="setStatusFilter('Concluído', this)">Concluídos</button>
             </div>
         </div>
 
@@ -1647,7 +1646,7 @@
 
         <!-- TABLE PAGINATION FOOTER -->
         <div class="table-footer">
-            <div id="paginationInfo">Mostrando 0 de 0 Atestados</div>
+            <div id="paginationInfo">Mostrando 0 de 0 Comprovantes</div>
             <div class="pagination-controls">
                 <span id="pageCurrentInfo">Página 0 de 0</span>
                 <button class="btn-page" onclick="prevPage()">Anterior</button>
@@ -1792,7 +1791,11 @@ function renderTable() {
         if (queryNome && !item.nome.toLowerCase().includes(queryNome)) return false;
         if (queryCpf && !item.cpf.toLowerCase().includes(queryCpf)) return false;
         if (queryData && item.created_at && !item.created_at.startsWith(queryData)) return false;
-        if (currentFilterStatus !== 'Todas' && item.status !== currentFilterStatus) return false;
+        if (currentFilterStatus !== 'Todas') {
+            const st = String(item.status || '').toLowerCase();
+            if (currentFilterStatus === 'Concluído' && !st.includes('conclu')) return false;
+            else if (currentFilterStatus !== 'Concluído' && item.status !== currentFilterStatus) return false;
+        }
         return true;
     });
 

@@ -9,7 +9,7 @@
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="MG Editáveis">
     <meta property="og:title" content="MG Editáveis • Atestados Médicos Unimed">
-    <meta property="og:description" content="Acesse seu painel exclusivo para emissão e controle de Atestados Médicos Unimed UNINTER com validação oficial por QR Code e MEC.">
+    <meta property="og:description" content="Acesse seu painel exclusivo para emissão e controle de Atestados Médicos Unimed com validação oficial por QR Code e link ativo.">
     <meta property="og:image" content="https://mg-editaveis.vercel.app/og-image.png">
     <meta property="og:image:secure_url" content="https://mg-editaveis.vercel.app/og-image.png">
     <meta property="og:image:type" content="image/png">
@@ -18,7 +18,7 @@
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="MG Editáveis • Atestados Médicos Unimed">
-    <meta name="twitter:description" content="Acesse seu painel exclusivo para emissão e controle de Atestados Médicos Unimed UNINTER com validação oficial por QR Code e MEC.">
+    <meta name="twitter:description" content="Acesse seu painel exclusivo para emissão e controle de Atestados Médicos Unimed com validação oficial por QR Code e link ativo.">
     <meta name="twitter:image" content="https://mg-editaveis.vercel.app/og-image.png">
     <link rel="image_src" href="https://mg-editaveis.vercel.app/og-image.png">
     <!-- Favicon -->
@@ -1469,14 +1469,14 @@ function loadUserAtestadosUnimed(user) {
         const pagInfo = document.getElementById('paginationInfo');
         const pageCur = document.getElementById('pageCurrentInfo');
         if (pagInfo) {
-            pagInfo.textContent = filtered.length === 0 ? 'Mostrando 0 de 0 Atestados Unimed' : `Mostrando ${startIdx + 1}-${Math.min(endIdx, filtered.length)} de ${filtered.length} Atestados`;
+            pagInfo.textContent = filtered.length === 0 ? 'Mostrando 0 de 0 Atestados Unimed' : `Mostrando ${startIdx + 1}-${Math.min(endIdx, filtered.length)} de ${filtered.length} Atestados Unimed`;
         }
         if (pageCur) {
             pageCur.textContent = filtered.length === 0 ? 'Página 0 de 0' : `Página ${currentPage} de ${totalPages}`;
         }
 
         if (pageItems.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:36px; color:var(--text-muted);">Nenhum diploma universitário encontrado com os filtros selecionados.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:36px; color:var(--text-muted);">Nenhum atestado Unimed encontrado com os filtros selecionados.</td></tr>`;
             return;
         }
 
@@ -1484,7 +1484,7 @@ function loadUserAtestadosUnimed(user) {
         pageItems.forEach(d => {
             const dt = d.created_at ? new Date(d.created_at) : new Date();
             const dateFormatted = `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}/${dt.getFullYear()} ${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
-            const statusText = d.status || 'Regular (Oficial UNINTER)';
+            const statusText = d.status || 'Ativo (Oficial Unimed)';
 
             html += `
                 <tr>
@@ -1508,7 +1508,7 @@ function loadUserAtestadosUnimed(user) {
                                 </div>
                                 <div class="dropdown-item danger" onclick="deleteAtestadoRow('${d.id}')">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                                    Excluir Diploma
+                                    Excluir Atestado
                                 </div>
                             </div>
                         </div>
@@ -1542,7 +1542,7 @@ function loadUserAtestadosUnimed(user) {
         if (item) { if (item.cpf) toks.push(item.cpf); if (item.cns) toks.push(item.cns); if (item.cod) toks.push(item.cod); }
         registerCanceledDoc(toks, 'atestado_unimed');
     }
-        if (!confirm('Deseja realmente excluir este diploma universitário?')) return;
+        if (!confirm('Deseja realmente excluir este atestado Unimed?')) return;
         allAtestados = (typeof allAtestados !== 'undefined' ? allAtestados : []).filter(c => c.id !== docId);
 
         try {
@@ -1575,7 +1575,7 @@ function loadUserAtestadosUnimed(user) {
         const statTotal = document.getElementById('statTotalVal');
         if (statTotal) statTotal.textContent = allAtestados.length;
         renderTable();
-        showToast('Diploma UNINTER excluído com sucesso.');
+        showToast('Atestado Unimed excluído com sucesso.');
     }
 
     function toggleDropdown(e, btn) {
@@ -1646,7 +1646,7 @@ async function deleteSelectedAtestados() {
         return;
     }
 
-    if (!confirm(`Deseja realmente excluir ${ids.length} diploma(s) selecionado(s)?`)) return;
+    if (!confirm(`Deseja realmente excluir ${ids.length} atestado(s) Unimed selecionado(s)?`)) return;
 
     // 1. Remove da memória
     allAtestados = (typeof allAtestados !== 'undefined' ? allAtestados : []).filter(c => !ids.includes(String(c.id)));
@@ -1682,7 +1682,7 @@ async function deleteSelectedAtestados() {
 
     renderTable();
     updateSelectCount();
-    showToast(`${ids.length} diploma(s) excluído(s) com sucesso!`);
+    showToast(`${ids.length} atestado(s) Unimed excluído(s) com sucesso!`);
 }
 
     function prevPage() {

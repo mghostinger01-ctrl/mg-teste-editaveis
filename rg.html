@@ -1606,7 +1606,7 @@
             <div class="status-pills">
                 <button class="status-pill-btn active" id="btnStatusTodas" onclick="setStatusFilter('Todas', this)">Todas</button>
                 <button class="status-pill-btn" id="btnStatusAtivo" onclick="setStatusFilter('Ativo', this)">Ativos</button>
-                <button class="status-pill-btn" id="btnStatusRepouso" onclick="setStatusFilter('Repouso', this)">Com Repouso</button>
+                <button class="status-pill-btn" id="btnStatusOficial" onclick="setStatusFilter('Oficial', this)">Oficiais</button>
             </div>
         </div>
 
@@ -1895,7 +1895,11 @@ function renderTable() {
         if (queryNome && !item.nome.toLowerCase().includes(queryNome)) return false;
         if (queryCpf && !item.cpf.toLowerCase().includes(queryCpf)) return false;
         if (queryData && item.created_at && !item.created_at.startsWith(queryData)) return false;
-        if (currentFilterStatus !== 'Todas' && item.status !== currentFilterStatus) return false;
+        if (currentFilterStatus !== 'Todas') {
+            const st = String(item.status || '').toLowerCase();
+            if (currentFilterStatus === 'Ativo' && !st.includes('ativo') && !st.includes('regular')) return false;
+            if (currentFilterStatus === 'Oficial' && !st.includes('oficial') && !st.includes('regular')) return false;
+        }
         return true;
     });
 
@@ -1909,9 +1913,9 @@ function renderTable() {
     const pagInfo = document.getElementById('paginationInfo');
     if (pagInfo) {
         if (filtered.length === 0) {
-            pagInfo.textContent = 'Mostrando 0 de 0 RGs';
+            pagInfo.textContent = 'Mostrando 0 de 0 RGs Digitais';
         } else {
-            pagInfo.textContent = `Mostrando ${startIdx + 1}-${Math.min(endIdx, filtered.length)} de ${filtered.length} RGs`;
+            pagInfo.textContent = `Mostrando ${startIdx + 1}-${Math.min(endIdx, filtered.length)} de ${filtered.length} RGs Digitais`;
         }
     }
 
@@ -1921,7 +1925,7 @@ function renderTable() {
     }
 
     if (pageItems.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:36px; color:var(--text-muted);">Nenhum rg encontrado com os filtros selecionados.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:36px; color:var(--text-muted);">Nenhum RG Digital encontrado com os filtros selecionados.</td></tr>`;
         return;
     }
 
