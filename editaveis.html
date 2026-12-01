@@ -1059,7 +1059,7 @@
             </div>
 
             <div class="filter-chips">
-                <button type="button" class="filter-btn active" onclick="setFilter('todos', this)">Todos (<span id="countTotal">10</span>)</button>
+                <button type="button" class="filter-btn active" onclick="setFilter('todos', this)">Todos (<span id="countTotal">14</span>)</button>
                 <button type="button" class="filter-btn" onclick="setFilter('transito', this)">Trânsito &amp; Veículos</button>
                 <button type="button" class="filter-btn" onclick="setFilter('identidade', this)">Identidade &amp; RG</button>
                 <button type="button" class="filter-btn" onclick="setFilter('saude', this)">Saúde &amp; Médicos</button>
@@ -2484,12 +2484,14 @@
             const cards = Array.from(document.querySelectorAll('.doc-card'));
             const isDefaultView = (currentCategoryFilter === 'todos' && !q);
 
+            let totalAvailable = 0;
             let eligibleCount = 0;
             cards.forEach(c => {
                 if (!admin && c.classList.contains('card-crlv-em-desenvolvimento')) {
                     c.style.display = 'none';
                     return;
                 }
+                totalAvailable++;
 
                 const cCats = c.getAttribute('data-category') || '';
                 const matchesCat = (currentCategoryFilter === 'todos' || cCats.includes(currentCategoryFilter));
@@ -2511,6 +2513,9 @@
                     c.style.display = 'flex';
                 }
             });
+
+            const countTotalEl = document.getElementById('countTotal');
+            if (countTotalEl) countTotalEl.textContent = totalAvailable;
 
             const verMaisWrap = document.getElementById('verMaisWrap');
             const btn = document.getElementById('btnVerMaisModulos');
