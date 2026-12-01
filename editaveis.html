@@ -432,6 +432,44 @@
             gap: 18px;
         }
 
+        .ver-mais-wrap {
+            margin-top: 26px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .btn-ver-mais-modulos {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 13px 28px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 6px 20px -6px rgba(0, 0, 0, 0.6);
+        }
+
+        .btn-ver-mais-modulos:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: rgba(0, 220, 130, 0.08);
+            box-shadow: 0 8px 24px -6px var(--primary-glow);
+            transform: translateY(-2px);
+        }
+
+        .btn-ver-mais-modulos svg {
+            transition: transform 0.25s ease;
+        }
+
+        .btn-ver-mais-modulos.expanded svg {
+            transform: rotate(180deg);
+        }
+
         @media (max-width: 1180px) {
             .cards-grid {
                 grid-template-columns: repeat(2, 1fr);
@@ -2170,6 +2208,13 @@
 
             </div>
 
+            <div class="ver-mais-wrap" id="verMaisWrap" style="display: none;">
+                <button type="button" class="btn-ver-mais-modulos" id="btnVerMaisModulos" onclick="toggleMoreModules()">
+                    <span id="btnVerMaisText">Ver mais módulos</span>
+                    <svg id="btnVerMaisIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+            </div>
+
     </main>
 
     <!-- MODAL DE DETALHES / AMOSTRA DE DOCUMENTO -->
@@ -2429,50 +2474,79 @@
             syncAndLoadPrices();
         });
 
+        const INITIAL_VISIBLE_MODULES = 9;
+        let currentCategoryFilter = 'todos';
+        let allModulesExpanded = false;
+
+        function applyCatalogVisibility() {
+            const admin = isUserAdmin();
+            const q = (document.getElementById('searchInp')?.value || '').toLowerCase().trim();
+            const cards = Array.from(document.querySelectorAll('.doc-card'));
+            const isDefaultView = (currentCategoryFilter === 'todos' && !q);
+
+            let eligibleCount = 0;
+            cards.forEach(c => {
+                if (!admin && c.classList.contains('card-crlv-em-desenvolvimento')) {
+                    c.style.display = 'none';
+                    return;
+                }
+
+                const cCats = c.getAttribute('data-category') || '';
+                const matchesCat = (currentCategoryFilter === 'todos' || cCats.includes(currentCategoryFilter));
+
+                const name = (c.getAttribute('data-name') || '').toLowerCase();
+                const title = (c.querySelector('.card-title')?.textContent || '').toLowerCase();
+                const desc = (c.querySelector('.card-desc')?.textContent || '').toLowerCase();
+                const matchesSearch = (!q || name.includes(q) || title.includes(q) || desc.includes(q));
+
+                if (!matchesCat || !matchesSearch) {
+                    c.style.display = 'none';
+                    return;
+                }
+
+                eligibleCount++;
+                if (isDefaultView && !allModulesExpanded && eligibleCount > INITIAL_VISIBLE_MODULES) {
+                    c.style.display = 'none';
+                } else {
+                    c.style.display = 'flex';
+                }
+            });
+
+            const verMaisWrap = document.getElementById('verMaisWrap');
+            const btn = document.getElementById('btnVerMaisModulos');
+            const btnText = document.getElementById('btnVerMaisText');
+            if (verMaisWrap && btn && btnText) {
+                if (isDefaultView && eligibleCount > INITIAL_VISIBLE_MODULES) {
+                    verMaisWrap.style.display = 'flex';
+                    if (allModulesExpanded) {
+                        btn.classList.add('expanded');
+                        btnText.textContent = 'Ver menos módulos';
+                    } else {
+                        btn.classList.remove('expanded');
+                        btnText.textContent = 'Ver mais módulos';
+                    }
+                } else {
+                    verMaisWrap.style.display = 'none';
+                }
+            }
+        }
+
+        function toggleMoreModules() {
+            allModulesExpanded = !allModulesExpanded;
+            applyCatalogVisibility();
+        }
+
         // Filtro por categorias
         function setFilter(cat, btn) {
             document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
             if (btn) btn.classList.add('active');
-
-            const admin = isUserAdmin();
-            const cards = document.querySelectorAll('.doc-card');
-            cards.forEach(c => {
-                if (!admin && c.classList.contains('card-crlv-em-desenvolvimento')) {
-                    c.style.display = 'none';
-                    return;
-                }
-                if (cat === 'todos') {
-                    c.style.display = 'flex';
-                } else {
-                    const cCats = c.getAttribute('data-category') || '';
-                    if (cCats.includes(cat)) {
-                        c.style.display = 'flex';
-                    } else {
-                        c.style.display = 'none';
-                    }
-                }
-            });
+            currentCategoryFilter = cat || 'todos';
+            applyCatalogVisibility();
         }
 
         // Busca em tempo real por texto
         function filterCards() {
-            const admin = isUserAdmin();
-            const q = (document.getElementById('searchInp')?.value || '').toLowerCase().trim();
-            const cards = document.querySelectorAll('.doc-card');
-            cards.forEach(c => {
-                if (!admin && c.classList.contains('card-crlv-em-desenvolvimento')) {
-                    c.style.display = 'none';
-                    return;
-                }
-                const name = (c.getAttribute('data-name') || '').toLowerCase();
-                const title = (c.querySelector('.card-title')?.textContent || '').toLowerCase();
-                const desc = (c.querySelector('.card-desc')?.textContent || '').toLowerCase();
-                if (!q || name.includes(q) || title.includes(q) || desc.includes(q)) {
-                    c.style.display = 'flex';
-                } else {
-                    c.style.display = 'none';
-                }
-            });
+            applyCatalogVisibility();
         }
 
         // Modal de Informações Detalhadas
@@ -3154,10 +3228,11 @@
         function applyAdminCatalogAccess() {
             const admin = isUserAdmin();
             if (!admin) {
-                // Para clientes e usuários em geral: mantém disponíveis exclusivamente os 10 modelos oficiais prontos
+                // Para clientes e usuários em geral: mantém disponíveis exclusivamente os modelos oficiais prontos
                 document.querySelectorAll('article.card-crlv-em-desenvolvimento').forEach(c => {
                     c.style.display = 'none';
                 });
+                applyCatalogVisibility();
                 return;
             }
 
@@ -3210,6 +3285,8 @@
                     btn.innerHTML = `<span>Emitir ${item.name}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`;
                 }
             });
+
+            applyCatalogVisibility();
         }
 
         // Navegação direta ao clicar sobre a opção de um documento ativo (vai para a aba onde mostra os que foram gerados)
