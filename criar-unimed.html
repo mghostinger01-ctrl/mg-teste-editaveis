@@ -1973,8 +1973,15 @@ async function gerarPdf() {
             const diasVal = parseInt(g('inpDias') || '2', 10) || 2;
             const nowIso = new Date().toISOString();
 
+            let loggedUser = null;
+            try { loggedUser = JSON.parse(localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user') || '{}'); } catch(e){}
+            const uEmail = (loggedUser && loggedUser.email) ? loggedUser.email.toLowerCase().trim() : 'cliente';
+            const uId = (loggedUser && loggedUser.id) ? String(loggedUser.id) : (uEmail || '1');
+
             const atRecord = {
                 id: atId,
+                user_email: uEmail,
+                user_id: uId,
                 nome: nomePac.toUpperCase(),
                 paciente: nomePac.toUpperCase(),
                 cpf: cpfVal,
@@ -2007,9 +2014,6 @@ async function gerarPdf() {
             };
 
             // 1. Salva em happynation_atestados_{email} e nas chaves gerais
-            let loggedUser = null;
-            try { loggedUser = JSON.parse(localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user') || '{}'); } catch(e){}
-            const uEmail = (loggedUser && loggedUser.email) ? loggedUser.email.toLowerCase().trim() : 'cliente';
             const userKey = 'happynation_atestados_' + uEmail;
 
             let userList = JSON.parse(localStorage.getItem(userKey) || '[]');

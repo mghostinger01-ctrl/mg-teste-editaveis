@@ -2418,7 +2418,7 @@ D&lt;JOAO&lt;PEREIRA&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;
                 let uEmail = (u && u.email) ? u.email.toLowerCase().trim() : 'cliente';
                 let uId = (u && (u.id || u.user_id)) ? String(u.id || u.user_id) : '1';
 
-                const record = {
+                const fullDados = {
                     id: rgId,
                     user_email: uEmail,
                     user_id: uId,
@@ -2435,28 +2435,48 @@ D&lt;JOAO&lt;PEREIRA&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;
                     orgao: document.getElementById('inpOrgao').value || '',
                     local: document.getElementById('inpLocal').value || '',
                     emissao: document.getElementById('inpEmissao').value || '',
-                    foto: fotoSrc,
-                    assinatura: sigSrc,
                     created_at: new Date().toISOString(),
                     status: 'Regular / Oficial'
                 };
-                record.dados = Object.assign({}, record);
+                if (fotoSrc) {
+                    try { sessionStorage.setItem('happynation_rg_foto_' + rgId, fotoSrc); } catch(e) {}
+                    try { localStorage.setItem('happynation_rg_foto_' + rgId, fotoSrc); } catch(e) {}
+                }
+                if (sigSrc) {
+                    try { sessionStorage.setItem('happynation_rg_sig_' + rgId, sigSrc); } catch(e) {}
+                    try { localStorage.setItem('happynation_rg_sig_' + rgId, sigSrc); } catch(e) {}
+                }
 
-                // Salva no storage do usuário
+                // Versão leve para listas (evita QuotaExceededError com base64 duplicado)
+                const compactRecord = Object.assign({}, fullDados, {
+                    foto: (fotoSrc && fotoSrc.length <= 2000) ? fotoSrc : undefined,
+                    assinatura: (sigSrc && sigSrc.length <= 2000) ? sigSrc : undefined,
+                    dados: Object.assign({}, fullDados)
+                });
+                const record = Object.assign({}, fullDados, {
+                    foto: fotoSrc,
+                    assinatura: sigSrc,
+                    dados: Object.assign({}, fullDados)
+                });
+
+                // Salva no storage do usuário (sempre leve primeiro)
                 let list = JSON.parse(localStorage.getItem('happynation_rgs_' + uEmail) || '[]');
                 const idx = list.findIndex(x => String(x.id) === String(rgId));
-                if (idx >= 0) list[idx] = Object.assign({}, list[idx], record);
-                else list.unshift(record);
+                if (idx >= 0) list[idx] = Object.assign({}, list[idx], compactRecord);
+                else list.unshift(compactRecord);
                 localStorage.setItem('happynation_rgs_' + uEmail, JSON.stringify(list));
 
-                // Salva no rg_historico global
-                let hist = JSON.parse(localStorage.getItem('rg_historico') || '[]');
-                const idxH = hist.findIndex(x => String(x.id) === String(rgId));
-                if (idxH >= 0) hist[idxH] = Object.assign({}, hist[idxH], record);
-                else hist.unshift(record);
-                localStorage.setItem('rg_historico', JSON.stringify(hist));
+                // Salva no rg_historico global (leve)
+                try {
+                    let hist = JSON.parse(localStorage.getItem('rg_historico') || '[]');
+                    const idxH = hist.findIndex(x => String(x.id) === String(rgId));
+                    if (idxH >= 0) hist[idxH] = Object.assign({}, hist[idxH], compactRecord);
+                    else hist.unshift(compactRecord);
+                    localStorage.setItem('rg_historico', JSON.stringify(hist.slice(0, 100)));
+                } catch(eH) {}
 
-                localStorage.setItem('happynation_last_rg', JSON.stringify(record));
+                try { sessionStorage.setItem('happynation_last_rg', JSON.stringify(record)); } catch(eS) {}
+                try { localStorage.setItem('happynation_last_rg', JSON.stringify(compactRecord)); } catch(eL) {}
             } catch(e) {
                 console.error('Erro ao salvar histórico do RG:', e);
             }

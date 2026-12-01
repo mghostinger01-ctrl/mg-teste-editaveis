@@ -1525,10 +1525,12 @@ function atualizarPreview() {
         function salvarRegistroReceita() {
             try {
                 let userEmail = 'default';
+                let userId = '1';
                 const uStr = localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user');
                 if (uStr) {
                     const u = JSON.parse(uStr);
-                    if (u && u.email) userEmail = u.email;
+                    if (u && u.email) userEmail = u.email.toLowerCase().trim();
+                    if (u && u.id) userId = String(u.id);
                 }
 
                 const key = `happynation_receitas_${userEmail}`;
@@ -1538,6 +1540,8 @@ function atualizarPreview() {
 
                 const item = {
                     id: (window.__editReceitaId || ('rec_' + Date.now())),
+                    user_email: userEmail,
+                    user_id: userId,
                     cidade: (document.getElementById('inpCidade') ? document.getElementById('inpCidade').value.trim() : ''),
                     paciente: document.getElementById('inpPaciente').value.trim() || 'Renato Silva',
                     cpf: document.getElementById('inpCPF').value.trim(),

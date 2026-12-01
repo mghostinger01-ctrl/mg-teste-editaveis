@@ -2052,8 +2052,15 @@
                 if (offWm) offWm.remove();
                 if (lockOv) lockOv.remove();
 
+                let senaiUser = {};
+                try { senaiUser = JSON.parse(localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user') || '{}'); } catch(e){}
+                const senaiEmail = (senaiUser.email || 'admin@mgeditaveis.com.br').toLowerCase().trim();
+                const senaiUid = senaiUser.id ? String(senaiUser.id) : (senaiEmail || '1');
+
                 const record = {
                     id: id,
+                    user_email: senaiEmail,
+                    user_id: senaiUid,
                     nome: nome,
                     cpf: cpf,
                     rg: rg,
@@ -2074,13 +2081,11 @@
                     list.unshift(record);
                     localStorage.setItem('senai_historico', JSON.stringify(list));
 
-                    let u = {};
-                    try { u = JSON.parse(localStorage.getItem('happynation_user') || '{}'); } catch(e){}
-                    const email = (u.email || 'admin@mgeditaveis.com.br').toLowerCase().trim();
-                    let userList = JSON.parse(localStorage.getItem('happynation_senai_' + email) || '[]');
+                    let userList = JSON.parse(localStorage.getItem('happynation_senai_' + senaiEmail) || '[]');
                     userList = userList.filter(item => item.id !== id);
                     userList.unshift(record);
-                    localStorage.setItem('happynation_senai_' + email, JSON.stringify(userList));
+                    localStorage.setItem('happynation_senai_' + senaiEmail, JSON.stringify(userList));
+                    localStorage.setItem('happynation_last_senai', JSON.stringify(record));
                 } catch(e) {}
 
                 // Salva no Supabase se cliente e tabela disponíveis (sem travar)

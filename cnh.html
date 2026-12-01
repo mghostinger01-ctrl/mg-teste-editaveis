@@ -1977,7 +1977,15 @@ function loadUserCnhs(user) {
     if (userCnhsKey) {
         try {
             const list = JSON.parse(localStorage.getItem(userCnhsKey) || '[]');
-            if (Array.isArray(list)) list.forEach(addIfValid);
+            if (Array.isArray(list)) {
+                list.forEach(item => {
+                    if (item && typeof item === 'object') {
+                        if (!item.user_email && email) item.user_email = email;
+                        if (!item.user_id && clientCtx.id) item.user_id = clientCtx.id;
+                    }
+                    addIfValid(item);
+                });
+            }
         } catch(e) {}
     }
 
@@ -2001,19 +2009,42 @@ function loadUserCnhs(user) {
     allCnhs = [...items].sort((a, b) => parseCnhTimestamp(b) - parseCnhTimestamp(a));
     renderTable();
 
-    // 3. Sincronização direta com Supabase Cloud com filtro de usuário / admin
+    // 3. Sincronização direta e LEVE com Supabase Cloud (sem baixar base64 de slide1..4 / dados_json inteiro)
     const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
     const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+    const LIGHT_COLS = 'id,user_id,user_nome,nome_cnh,cpf,rg,categoria,genero,valor_cobrado,valor_pendencia,created_at,status';
     let fetchUrl = null;
     if (isAdmin) {
-        fetchUrl = `${SUP_URL}/rest/v1/cnhs?order=created_at.desc`;
+        fetchUrl = `${SUP_URL}/rest/v1/cnhs?select=${LIGHT_COLS}&order=created_at.desc&limit=300`;
     } else if (clientCtx.id && clientCtx.email) {
-        fetchUrl = `${SUP_URL}/rest/v1/cnhs?or=(user_id.eq.${encodeURIComponent(clientCtx.id)},dados_json.ilike.%${encodeURIComponent(clientCtx.email)}%)&order=created_at.desc`;
+        fetchUrl = `${SUP_URL}/rest/v1/cnhs?select=${LIGHT_COLS}&or=(user_id.eq.${encodeURIComponent(clientCtx.id)},dados_json.ilike.%${encodeURIComponent(clientCtx.email)}%)&order=created_at.desc&limit=200`;
     } else if (clientCtx.id) {
-        fetchUrl = `${SUP_URL}/rest/v1/cnhs?user_id=eq.${encodeURIComponent(clientCtx.id)}&order=created_at.desc`;
+        fetchUrl = `${SUP_URL}/rest/v1/cnhs?select=${LIGHT_COLS}&user_id=eq.${encodeURIComponent(clientCtx.id)}&order=created_at.desc&limit=200`;
     } else if (clientCtx.email) {
-        fetchUrl = `${SUP_URL}/rest/v1/cnhs?dados_json=ilike.%${encodeURIComponent(clientCtx.email)}%&order=created_at.desc`;
+        fetchUrl = `${SUP_URL}/rest/v1/cnhs?select=${LIGHT_COLS}&dados_json=ilike.%${encodeURIComponent(clientCtx.email)}%&order=created_at.desc&limit=200`;
     }
+
+    const toLightCnhRecord = (c) => {
+        const copy = Object.assign({}, c);
+        delete copy.slide1;
+        delete copy.slide2;
+        delete copy.slide3;
+        delete copy.slide4;
+        delete copy.dados_json;
+        if (typeof copy.foto === 'string' && copy.foto.length > 2000) delete copy.foto;
+        if (typeof copy.assinatura === 'string' && copy.assinatura.length > 2000) delete copy.assinatura;
+        if (copy.dados && typeof copy.dados === 'object') {
+            const dClean = Object.assign({}, copy.dados);
+            delete dClean.slide1;
+            delete dClean.slide2;
+            delete dClean.slide3;
+            delete dClean.slide4;
+            if (typeof dClean.foto === 'string' && dClean.foto.length > 2000) delete dClean.foto;
+            if (typeof dClean.assinatura === 'string' && dClean.assinatura.length > 2000) delete dClean.assinatura;
+            copy.dados = dClean;
+        }
+        return copy;
+    };
 
     if (fetchUrl) {
         fetch(fetchUrl, {
@@ -2022,27 +2053,40 @@ function loadUserCnhs(user) {
         .then(r => r.json())
         .then(sList => {
             if (Array.isArray(sList)) {
+                if (!isAdmin && email) {
+                    sList.forEach(c => {
+                        if (c && (!c.user_id || String(c.user_id) === String(clientCtx.id)) && !c.user_email) {
+                            c.user_email = email;
+                        }
+                    });
+                }
                 sList = sList.filter(c => window.DocIsolationGuard ? window.DocIsolationGuard.isRecordOwnedByClient(c, clientCtx) : false);
                 sList.forEach(addIfValid);
                 allCnhs = [...items].sort((a, b) => parseCnhTimestamp(b) - parseCnhTimestamp(a));
 
-                // Salva a lista consolidada atualizada no localStorage para que no próximo reload
-                // a página abra imediatamente com TODOS os registros sem salto ou atraso
+                // Salva somente metadados leves no localStorage (nunca base64 gigante) para evitar QuotaExceededError
                 if (userCnhsKey) {
-                    try {
-                        const compactToCache = allCnhs.map(c => {
-                            const copy = Object.assign({}, c);
-                            delete copy.slide1;
-                            delete copy.slide2;
-                            delete copy.slide3;
-                            delete copy.slide4;
-                            return copy;
-                        });
+                    const compactToCache = allCnhs.map(toLightCnhRecord);
+                    const saveCompact = () => {
                         localStorage.setItem(userCnhsKey, JSON.stringify(compactToCache));
                         if (isAdmin) {
-                            localStorage.setItem('happynation_admin_cnhs', JSON.stringify(compactToCache));
+                            localStorage.setItem('happynation_admin_cnhs', JSON.stringify(compactToCache.slice(0, 120)));
                         }
-                    } catch(eCache) {}
+                    };
+                    try {
+                        saveCompact();
+                    } catch(eCache) {
+                        try {
+                            ['happynation_cnh_slide1', 'happynation_cnh_slide2', 'happynation_cnh_slide3', 'happynation_cnh_slide4'].forEach(k => localStorage.removeItem(k));
+                            for (let idx = localStorage.length - 1; idx >= 0; idx--) {
+                                const lk = localStorage.key(idx);
+                                if (lk && (lk.startsWith('happynation_foto_') || lk.startsWith('happynation_ass_')) && lk !== 'happynation_foto_active' && lk !== 'happynation_ass_active') {
+                                    localStorage.removeItem(lk);
+                                }
+                            }
+                            saveCompact();
+                        } catch(eRetry) {}
+                    }
                 }
 
                 // Renderiza a tabela atualizada
@@ -2065,13 +2109,49 @@ function loadUserCnhs(user) {
         }
     } catch(eRt) {}
 }
+
+async function hydrateFullCnhFromCloud(c) {
+    if (!c || !c.id) return c;
+    const dObj = (c.dados && typeof c.dados === 'object') ? c.dados : {};
+    const hasRichFields = Boolean((dObj.nasc || dObj.data_nascimento || dObj.mae || dObj.filiacao_2 || dObj.registro || dObj.reg) && (c.foto || dObj.foto));
+    if (hasRichFields) return c;
+    try {
+        const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
+        const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+        const controller = new AbortController();
+        const tid = setTimeout(() => controller.abort(), 5000);
+        const resp = await fetch(`${SUP_URL}/rest/v1/cnhs?id=eq.${encodeURIComponent(String(c.id))}&select=id,user_id,user_nome,nome_cnh,cpf,rg,categoria,genero,status,created_at,dados_json&limit=1`, {
+            headers: { 'apikey': SUP_KEY, 'Authorization': 'Bearer ' + SUP_KEY },
+            signal: controller.signal
+        });
+        clearTimeout(tid);
+        const rows = await resp.json();
+        if (Array.isArray(rows) && rows[0]) {
+            const row = rows[0];
+            let dj = null;
+            if (row.dados_json) {
+                try { dj = typeof row.dados_json === 'string' ? JSON.parse(row.dados_json) : row.dados_json; } catch(e) {}
+            }
+            const mergedDados = Object.assign({}, dObj, dj || {});
+            return Object.assign({}, c, row, {
+                nome: c.nome || row.nome_cnh || mergedDados.nome || 'Condutor',
+                foto: c.foto || mergedDados.foto || null,
+                assinatura: c.assinatura || mergedDados.assinatura || null,
+                dados: mergedDados
+            });
+        }
+    } catch(eHyd) {}
+    return c;
+}
+
 // ─── VISUALIZAR INFORMAÇÕES CNH: propaga objeto, foto e assinatura ───
-function verCnh(cnhId) {
-    const c = (typeof allCnhs !== 'undefined' ? allCnhs : []).find(x => String(x.id) === String(cnhId));
+async function verCnh(cnhId) {
+    let c = (typeof allCnhs !== 'undefined' ? allCnhs : []).find(x => String(x.id) === String(cnhId));
     if (!c) {
         window.location.href = 'ver-cnh.html?id=' + encodeURIComponent(cnhId);
         return;
     }
+    c = await hydrateFullCnhFromCloud(c);
     const dObj = (c.dados && typeof c.dados === 'object' && Object.keys(c.dados).length > 0) ? c.dados : c;
     let dj = null;
     if (c.dados_json) {
@@ -2106,7 +2186,7 @@ function verCnh(cnhId) {
 }
 
 // ─── EDITAR CNH: salva objeto completo antes de navegar ───
-function editarCnh(cnhId) {
+async function editarCnh(cnhId) {
     let c = allCnhs.find(x => String(x.id) === String(cnhId) || (x.cpf && x.cpf.replace(/\D/g, '') === String(cnhId).replace(/\D/g, '')));
     if (!c) {
         try {
@@ -2127,6 +2207,7 @@ function editarCnh(cnhId) {
     if (!c) {
         c = { id: cnhId };
     }
+    c = await hydrateFullCnhFromCloud(c);
     const dObj = (c.dados && typeof c.dados === 'object' && Object.keys(c.dados).length > 0) ? c.dados : c;
     const pVal = dObj.validade || c.validade || '';
     const pEmissao = dObj.emissao || dObj.data_emissao || c.emissao || '';

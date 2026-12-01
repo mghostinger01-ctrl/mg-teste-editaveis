@@ -4033,6 +4033,10 @@ function initParamsSync() {
                     aa.innerHTML = '<div id="assinatura-placeholder"><svg width="10" height="10" viewBox="0 0 20 20" fill="none"><path d="M3 15 Q8 5 13 12 Q16 17 19 8" stroke="#ccc" stroke-width="1.5" fill="none" stroke-linecap="round" /></svg><p>Importar assinatura</p></div>';
                 }
             } catch(e) {}
+            if (!window._cnhInitialNumsRandomized && typeof randomizeCnhNumbers === 'function') {
+                randomizeCnhNumbers(doc, { force: true });
+                window._cnhInitialNumsRandomized = true;
+            }
             if (iframe.contentWindow && typeof iframe.contentWindow.sincronizarTabelaCategorias === 'function') {
                 iframe.contentWindow.sincronizarTabelaCategorias(true);
             }
@@ -4598,6 +4602,163 @@ function toggleModel(m) {
     updateFieldProgress();
 }
 
+const CNH_USED_NUMS_KEY = 'happynation_used_cnh_nums';
+const CNH_STATIC_DEFAULTS = {
+    registro: '06824915037',
+    vert: '4182437854',
+    cod1: '79126474533',
+    cod2Suffix: '437862259'
+};
+
+function _getUsedCnhNums() {
+    try {
+        const raw = JSON.parse(localStorage.getItem(CNH_USED_NUMS_KEY) || '{}');
+        return {
+            reg: Array.isArray(raw.reg) ? raw.reg : [],
+            vert: Array.isArray(raw.vert) ? raw.vert : [],
+            cod1: Array.isArray(raw.cod1) ? raw.cod1 : [],
+            cod2: Array.isArray(raw.cod2) ? raw.cod2 : []
+        };
+    } catch(e) {
+        return { reg: [], vert: [], cod1: [], cod2: [] };
+    }
+}
+
+function _isUsedOrDefaultCnhNum(kind, val) {
+    const clean = String(val || '').trim();
+    if (!clean) return true;
+    const used = _getUsedCnhNums();
+    if (kind === 'reg') return clean === CNH_STATIC_DEFAULTS.registro || used.reg.includes(clean);
+    if (kind === 'vert') return clean === CNH_STATIC_DEFAULTS.vert || used.vert.includes(clean);
+    if (kind === 'cod1') return clean === CNH_STATIC_DEFAULTS.cod1 || used.cod1.includes(clean);
+    if (kind === 'cod2') {
+        const digits = clean.replace(/\D/g, '');
+        return !digits || digits === CNH_STATIC_DEFAULTS.cod2Suffix || used.cod2.includes(clean) || used.cod2.includes(digits);
+    }
+    return false;
+}
+
+function _markCnhNumsAsUsed(reg, vert, cod1, cod2) {
+    try {
+        const used = _getUsedCnhNums();
+        const pushCap = (arr, v) => {
+            if (!v) return;
+            const s = String(v).trim();
+            if (s && !arr.includes(s)) arr.push(s);
+            if (arr.length > 400) arr.splice(0, arr.length - 400);
+        };
+        pushCap(used.reg, reg);
+        pushCap(used.vert, vert);
+        pushCap(used.cod1, cod1);
+        if (cod2) {
+            pushCap(used.cod2, cod2);
+            pushCap(used.cod2, String(cod2).replace(/\D/g, ''));
+        }
+        localStorage.setItem(CNH_USED_NUMS_KEY, JSON.stringify(used));
+    } catch(e) {}
+}
+
+function _randomDigitsString(len, firstMin, firstMax) {
+    let digits = '';
+    const arr = new Uint32Array(len);
+    if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+        window.crypto.getRandomValues(arr);
+    } else {
+        for (let i = 0; i < len; i++) arr[i] = Math.floor(Math.random() * 1000000);
+    }
+    const span = (firstMax - firstMin) + 1;
+    digits += String(firstMin + (arr[0] % span));
+    for (let i = 1; i < len; i++) {
+        digits += String(arr[i] % 10);
+    }
+    return digits;
+}
+
+function _genUniqueCnhNum(kind) {
+    for (let attempt = 0; attempt < 40; attempt++) {
+        let candidate = '';
+        if (kind === 'reg') candidate = _randomDigitsString(11, 0, 8);
+        else if (kind === 'vert') candidate = _randomDigitsString(10, 1, 9);
+        else if (kind === 'cod1') candidate = _randomDigitsString(11, 1, 9);
+        else if (kind === 'cod2') candidate = _randomDigitsString(9, 1, 9);
+        if (!_isUsedOrDefaultCnhNum(kind, candidate)) return candidate;
+    }
+    const tail = String(Date.now()).slice(-7);
+    if (kind === 'reg') return _randomDigitsString(4, 0, 8) + tail;
+    if (kind === 'vert') return _randomDigitsString(3, 1, 9) + tail;
+    if (kind === 'cod1') return _randomDigitsString(4, 1, 9) + tail;
+    return _randomDigitsString(2, 1, 9) + tail;
+}
+
+function _resolveActiveUfForCod2(doc) {
+    const VALID_UFS = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
+    const localEl = doc.getElementById('local');
+    const ufEl = doc.getElementById('uf');
+    const cod2El = doc.getElementById('codigo_2');
+    const sideLocal = document.getElementById('side_local');
+    const localText = (sideLocal && sideLocal.value.trim()) ? sideLocal.value.trim() : ((localEl && localEl.value) || '');
+    const ufText = (ufEl && ufEl.value) || '';
+    const extracted = (typeof extrairUfDeTextoGlobal === 'function')
+        ? (extrairUfDeTextoGlobal(localText) || extrairUfDeTextoGlobal(ufText))
+        : '';
+    if (extracted && VALID_UFS.includes(extracted)) return extracted;
+    const curPrefix = ((cod2El && cod2El.value) || '').slice(0, 2).toUpperCase();
+    return VALID_UFS.includes(curPrefix) ? curPrefix : 'SP';
+}
+
+function randomizeCnhNumbers(doc, opts) {
+    if (!doc) return;
+    const force = Boolean(opts && opts.force);
+    const setElVal = (id, val) => {
+        const el = doc.getElementById(id);
+        if (el) {
+            el.value = val;
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+    };
+
+    const curReg = (doc.getElementById('registro')?.value || '').trim();
+    if (force || _isUsedOrDefaultCnhNum('reg', curReg)) {
+        const newReg = _genUniqueCnhNum('reg');
+        setElVal('registro', newReg);
+        const sideReg = document.getElementById('side_registro');
+        if (sideReg) sideReg.value = newReg;
+        const mrz1 = doc.getElementById('mrz_l1');
+        if (mrz1) {
+            mrz1.value = 'I<BRA' + newReg.slice(0, 10) + '<' + newReg.slice(10, 11) + '23<<<<<<<<<<<';
+        }
+    }
+
+    const curVertSup = (doc.getElementById('numero_vertical_sup')?.value || '').trim();
+    const curVertInf = (doc.getElementById('numero_vertical_inf')?.value || '').trim();
+    if (force || curVertSup !== curVertInf || _isUsedOrDefaultCnhNum('vert', curVertSup)) {
+        const newVert = _genUniqueCnhNum('vert');
+        setElVal('numero_vertical_sup', newVert);
+        setElVal('numero_vertical_inf', newVert);
+    }
+
+    const curCod1 = (doc.getElementById('codigo_1')?.value || '').trim();
+    if (force || _isUsedOrDefaultCnhNum('cod1', curCod1)) {
+        setElVal('codigo_1', _genUniqueCnhNum('cod1'));
+    }
+
+    const curCod2 = (doc.getElementById('codigo_2')?.value || '').trim();
+    if (force || _isUsedOrDefaultCnhNum('cod2', curCod2)) {
+        const ufPrefix = _resolveActiveUfForCod2(doc);
+        const newCod2Nums = _genUniqueCnhNum('cod2');
+        setElVal('codigo_2', ufPrefix + newCod2Nums);
+    }
+}
+
+window.addEventListener('pageshow', function() {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('id')) return;
+    const iframe = document.getElementById('cnhEditorIframe');
+    const doc = iframe && (iframe.contentDocument || (iframe.contentWindow && iframe.contentWindow.document));
+    if (doc) randomizeCnhNumbers(doc, { force: false });
+});
+
 const DEFAULT_CNH_FIELDS = {
     "nome_completo": "MARIANA SOUZA SILVA",
     "habilitacao": "18/09/2014",
@@ -4697,6 +4858,7 @@ function resetAll() {
             btnProv.classList.remove('active');
         }
 
+        if (typeof randomizeCnhNumbers === 'function') randomizeCnhNumbers(doc, { force: true });
         if (typeof updateProgress === 'function') updateProgress();
         if (typeof applyValidationQR === 'function') applyValidationQR(doc);
 
@@ -5226,14 +5388,24 @@ function generateComboProntuarioBlob(data) {
                             try {
                                 const res = await iWin.gerarPdfProntuarioBlob(data.nome, fotoAlvo);
 
-                                // Salva no histórico do usuário
+                                // Salva no histórico do usuário (leve e com posse garantida)
                                 try {
-                                    const uEmail = (data.userEmail || '').toLowerCase().trim();
+                                    let uObj = null;
+                                    try { uObj = JSON.parse(localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user') || 'null'); } catch(eU) {}
+                                    const uEmail = (data.userEmail || (uObj && uObj.email) || '').toLowerCase().trim();
+                                    const uId = (uObj && uObj.id) ? String(uObj.id) : (data.userId ? String(data.userId) : '');
                                     if (uEmail) {
+                                        const pronId = 'PRON-' + Math.floor(10000 + Math.random() * 90000);
                                         const key = 'happynation_prontuarios_' + uEmail;
                                         let list = JSON.parse(localStorage.getItem(key) || '[]');
+                                        if (fotoAlvo) {
+                                            try { sessionStorage.setItem('happynation_prontuario_foto_' + pronId, fotoAlvo); } catch(eSf) {}
+                                            try { localStorage.setItem('happynation_prontuario_foto_' + pronId, fotoAlvo); } catch(eLf) {}
+                                        }
                                         list.unshift({
-                                            id: 'PRON-' + Math.floor(10000 + Math.random() * 90000),
+                                            id: pronId,
+                                            user_email: uEmail,
+                                            user_id: uId || uEmail,
                                             nome: data.nome,
                                             cpf: data.cpf,
                                             registro: data.registro,
@@ -5243,7 +5415,6 @@ function generateComboProntuarioBlob(data) {
                                             pai: data.pai || '',
                                             mae: data.mae || '',
                                             municipio_uf: data.municipio_uf || null,
-                                            foto: fotoAlvo || null,
                                             created_at: new Date().toISOString()
                                         });
                                         localStorage.setItem(key, JSON.stringify(list));
@@ -5305,6 +5476,10 @@ async function generateNow() {
     if (!iDoc) { alert('Editor não encontrado.'); return; }
     const pageEl = iDoc.getElementById('page');
     if (!pageEl) { alert('Documento não encontrado.'); return; }
+    // Garante que Nº Registro, RENACH e numerações verticais/código da folha nunca repitam em novas gerações
+    if (!isEditMode && typeof randomizeCnhNumbers === 'function') {
+        randomizeCnhNumbers(iDoc, { force: false });
+    }
     // ── LER TODOS OS VALORES DO FORMULÁRIO IMEDIATAMENTE (DEFINIÇÃO CENTRAL) ──
     const getVal = (id) => (iDoc.getElementById(id) ? iDoc.getElementById(id).value : "") || "";
     const nomeVal     = (getVal("nome_completo") || "CONDUTOR").trim();
@@ -5843,10 +6018,10 @@ async function generateNow() {
                 slide4Data = cropSlideDirect(Math.round(460 * S), Math.round(130 * S), Math.round(235 * S), Math.round(255 * S));
             }
 
-            if (slide1Data) localStorage.setItem('happynation_cnh_slide1', slide1Data);
-            if (slide2Data) localStorage.setItem('happynation_cnh_slide2', slide2Data);
-            if (slide3Data) localStorage.setItem('happynation_cnh_slide3', slide3Data);
-            if (slide4Data) localStorage.setItem('happynation_cnh_slide4', slide4Data);
+            if (slide1Data) try { sessionStorage.setItem('happynation_cnh_slide1', slide1Data); } catch(e) {}
+            if (slide2Data) try { sessionStorage.setItem('happynation_cnh_slide2', slide2Data); } catch(e) {}
+            if (slide3Data) try { sessionStorage.setItem('happynation_cnh_slide3', slide3Data); } catch(e) {}
+            if (slide4Data) try { sessionStorage.setItem('happynation_cnh_slide4', slide4Data); } catch(e) {}
             localStorage.setItem('happynation_cnh_active_cpf', cpfVal);
             localStorage.setItem('happynation_cnh_active_nome', nomeVal);
 
@@ -6004,16 +6179,77 @@ async function generateNow() {
             resultado_final: 'NEGATIVO'
         } : null);
 
+        // Marca numerações emitidas para garantir unicidade nas próximas gerações
         try {
-            localStorage.setItem('happynation_last_cnh', JSON.stringify(cnhData));
-            localStorage.setItem('cnh_active_driver', JSON.stringify(cnhData));
-            try { sessionStorage.setItem('happynation_edit_cnh', JSON.stringify(cnhData)); } catch(eEdit) {}
-            try { localStorage.setItem('happynation_edit_cnh', JSON.stringify(cnhData)); } catch(eEdit) {}
-            if (slide1Data) localStorage.setItem('happynation_cnh_slide1', slide1Data);
-            if (slide2Data) localStorage.setItem('happynation_cnh_slide2', slide2Data);
-            if (slide3Data) localStorage.setItem('happynation_cnh_slide3', slide3Data);
-            if (slide4Data) localStorage.setItem('happynation_cnh_slide4', slide4Data);
-        } catch(eLast) {}
+            if (!isEditMode && typeof _markCnhNumsAsUsed === 'function') {
+                _markCnhNumsAsUsed(regVal, getVal('numero_vertical_sup'), getVal('codigo_1'), getVal('codigo_2'));
+            }
+        } catch(eMark) {}
+
+        // Cria objeto compacto (sem base64 gigante de slides/foto/assinatura) para NUNCA estourar quota do localStorage
+        const compactUserCnh = Object.assign({}, cnhData);
+        delete compactUserCnh.slide1;
+        delete compactUserCnh.slide2;
+        delete compactUserCnh.slide3;
+        delete compactUserCnh.slide4;
+        if (typeof compactUserCnh.foto === 'string' && compactUserCnh.foto.length > 2000) delete compactUserCnh.foto;
+        if (typeof compactUserCnh.assinatura === 'string' && compactUserCnh.assinatura.length > 2000) delete compactUserCnh.assinatura;
+        compactUserCnh.user_email = userEmail;
+        compactUserCnh.user_id = userId;
+
+        const _pruneHeavyLocalStorage = () => {
+            try {
+                ['happynation_cnh_slide1','happynation_cnh_slide2','happynation_cnh_slide3','happynation_cnh_slide4'].forEach(k => localStorage.removeItem(k));
+                for (let idx = localStorage.length - 1; idx >= 0; idx--) {
+                    const lk = localStorage.key(idx);
+                    if (lk && (lk.startsWith('happynation_foto_') || lk.startsWith('happynation_ass_') || lk.startsWith('happynation_prontuario_foto_')) && lk !== 'happynation_foto_active' && lk !== 'happynation_ass_active') {
+                        localStorage.removeItem(lk);
+                    }
+                }
+            } catch(ePrune) {}
+        };
+
+        // 1. Salvar PRIMEIRO na lista isolada de CNHs do usuário para garantir exibição imediata em cnh.html
+        if (userEmail) {
+            const userCnhsKey = 'happynation_cnhs_' + userEmail;
+            const saveUserList = () => {
+                let userCnhs = JSON.parse(localStorage.getItem(userCnhsKey) || '[]');
+                if (!Array.isArray(userCnhs)) userCnhs = [];
+                const cleanList = userCnhs.map(x => {
+                    if (!x || typeof x !== 'object') return x;
+                    const cp = Object.assign({}, x);
+                    delete cp.slide1; delete cp.slide2; delete cp.slide3; delete cp.slide4; delete cp.dados_json;
+                    if (typeof cp.foto === 'string' && cp.foto.length > 2000) delete cp.foto;
+                    if (typeof cp.assinatura === 'string' && cp.assinatura.length > 2000) delete cp.assinatura;
+                    return cp;
+                });
+                const existingIdx = cleanList.findIndex(x => x && String(x.id) === String(cnhId));
+                if (existingIdx !== -1) cleanList[existingIdx] = compactUserCnh;
+                else cleanList.unshift(compactUserCnh);
+                localStorage.setItem(userCnhsKey, JSON.stringify(cleanList));
+            };
+            try {
+                saveUserList();
+            } catch(eListSave) {
+                _pruneHeavyLocalStorage();
+                try { saveUserList(); } catch(eRetryList) {}
+            }
+        }
+
+        try {
+            try { sessionStorage.setItem('happynation_last_cnh', JSON.stringify(cnhData)); } catch(eS1) {}
+            try { sessionStorage.setItem('cnh_active_driver', JSON.stringify(cnhData)); } catch(eS2) {}
+            try { sessionStorage.setItem('happynation_edit_cnh', JSON.stringify(compactUserCnh)); } catch(eEdit) {}
+            localStorage.setItem('happynation_last_cnh', JSON.stringify(compactUserCnh));
+            localStorage.setItem('cnh_active_driver', JSON.stringify(compactUserCnh));
+            localStorage.setItem('happynation_edit_cnh', JSON.stringify(compactUserCnh));
+        } catch(eLast) {
+            _pruneHeavyLocalStorage();
+            try {
+                localStorage.setItem('happynation_last_cnh', JSON.stringify(compactUserCnh));
+                localStorage.setItem('cnh_active_driver', JSON.stringify(compactUserCnh));
+            } catch(eLastRetry) {}
+        }
 
         // Se o CPF ou ID estava marcado como cancelado/excluído anteriormente, desmarca agora
         try {
@@ -6031,33 +6267,12 @@ async function generateNow() {
             localStorage.removeItem('happynation_blocked_cnh_' + cleanCpf);
             if (typeof BroadcastChannel !== 'undefined') {
                 const bc = new BroadcastChannel('happynation_live_sync');
-                bc.postMessage({ type: 'cnh_unblocked', cpf: cleanCpf, id: cnhId, dados: cnhData });
+                bc.postMessage({ type: 'cnh_unblocked', cpf: cleanCpf, id: cnhId, dados: compactUserCnh });
             }
         } catch(eUncancel) {}
 
-        // 1. Salvar lista de CNHs exclusiva deste usuário (versão otimizada sem duplicar slides gigantes)
+        // 1b. Notifica abas e salva atividade no histórico do usuário
         try {
-            const userCnhsKey = 'happynation_cnhs_' + userEmail;
-            let userCnhs = JSON.parse(localStorage.getItem(userCnhsKey) || '[]');
-            const compactUserCnh = Object.assign({}, cnhData);
-            delete compactUserCnh.slide1;
-            delete compactUserCnh.slide2;
-            delete compactUserCnh.slide3;
-            delete compactUserCnh.slide4;
-            compactUserCnh.user_email = userEmail;
-            compactUserCnh.user_id = userId;
-
-            const existingIdx = userCnhs.findIndex(x => x.id === cnhId);
-            if (existingIdx !== -1) {
-                userCnhs[existingIdx] = compactUserCnh;
-            } else {
-                userCnhs.unshift(compactUserCnh);
-            }
-            localStorage.setItem(userCnhsKey, JSON.stringify(userCnhs));
-            localStorage.setItem('happynation_last_cnh', JSON.stringify(compactUserCnh));
-            localStorage.setItem('cnh_active_driver', JSON.stringify(compactUserCnh));
-
-            // Notifica todas as abas e janelas em tempo real
             if (typeof BroadcastChannel !== 'undefined') {
                 const bc = new BroadcastChannel('happynation_live_sync');
                 bc.postMessage({
@@ -6070,7 +6285,6 @@ async function generateNow() {
             }
             try { window.dispatchEvent(new Event('storage')); } catch(eSt) {}
 
-            // Salvar atividade no histórico do usuário
             const userActsKey = 'happynation_activities_' + userEmail;
             let userActs = JSON.parse(localStorage.getItem(userActsKey) || '[]');
             userActs.unshift({
@@ -7008,23 +7222,32 @@ async function syncWithApp(redirect) {
         lastCnh.user_id = curUserId;
         lastCnh.user_nome = curUserNome;
 
-        localStorage.setItem('happynation_last_cnh', JSON.stringify(lastCnh));
-        localStorage.setItem('cnh_active_driver', JSON.stringify(lastCnh));
+        const compactSyncCache = Object.assign({}, lastCnh);
+        delete compactSyncCache.slide1;
+        delete compactSyncCache.slide2;
+        delete compactSyncCache.slide3;
+        delete compactSyncCache.slide4;
+        if (typeof compactSyncCache.foto === 'string' && compactSyncCache.foto.length > 2000) delete compactSyncCache.foto;
+        if (typeof compactSyncCache.assinatura === 'string' && compactSyncCache.assinatura.length > 2000) delete compactSyncCache.assinatura;
+
+        try {
+            sessionStorage.setItem('happynation_last_cnh', JSON.stringify(lastCnh));
+            sessionStorage.setItem('cnh_active_driver', JSON.stringify(lastCnh));
+        } catch(eSessSync) {}
+        try {
+            localStorage.setItem('happynation_last_cnh', JSON.stringify(compactSyncCache));
+            localStorage.setItem('cnh_active_driver', JSON.stringify(compactSyncCache));
+        } catch(eLocSync) {}
 
         if (curUserEmail) {
             try {
                 const uKey = 'happynation_cnhs_' + curUserEmail;
                 let uList = JSON.parse(localStorage.getItem(uKey) || '[]');
-                const existIdx = uList.findIndex(x => String(x.id) === String(lastCnh.id));
-                const itemToSave = Object.assign({}, lastCnh);
-                delete itemToSave.slide1;
-                delete itemToSave.slide2;
-                delete itemToSave.slide3;
-                delete itemToSave.slide4;
+                const existIdx = uList.findIndex(x => String(x.id) === String(compactSyncCache.id));
                 if (existIdx >= 0) {
-                    uList[existIdx] = Object.assign({}, uList[existIdx], itemToSave);
+                    uList[existIdx] = Object.assign({}, uList[existIdx], compactSyncCache);
                 } else {
-                    uList.unshift(itemToSave);
+                    uList.unshift(compactSyncCache);
                 }
                 localStorage.setItem(uKey, JSON.stringify(uList));
             } catch(eUKey) {}
@@ -7032,7 +7255,7 @@ async function syncWithApp(redirect) {
 
         // Envia também ao servidor e Supabase Cloud para manter o celular sincronizado em tempo real
         try {
-            const syncCnhId = 'CNH-' + Math.floor(1000 + Math.random() * 9000);
+            const syncCnhId = lastCnh.id || ('CNH-' + Math.floor(1000 + Math.random() * 9000));
             const compactSyncCnh = Object.assign({}, lastCnh);
             if (slide1Data) compactSyncCnh.slide1 = slide1Data;
             if (slide2Data) compactSyncCnh.slide2 = slide2Data;

@@ -1427,7 +1427,13 @@
         if (userDiplomasKey) {
             try {
                 const list = JSON.parse(localStorage.getItem(userDiplomasKey) || '[]');
-                if (Array.isArray(list)) list.forEach(addIfValid);
+                if (Array.isArray(list)) list.forEach(it => {
+                    if (it && typeof it === 'object') {
+                        if (!it.user_email && email) it.user_email = email;
+                        if (!it.user_id && clientCtx.id) it.user_id = clientCtx.id;
+                    }
+                    addIfValid(it);
+                });
             } catch(e) {}
         }
 

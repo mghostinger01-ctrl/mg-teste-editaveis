@@ -2157,8 +2157,15 @@
             const reg = document.getElementById('inpCertNumero').value || DEFAULT_CERT.certNumero;
             const curso = document.getElementById('inpCursoNome').value || DEFAULT_CERT.cursoNome;
             try {
+                let u = {};
+                try { u = JSON.parse(localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user') || '{}'); } catch(e){}
+                const emailNorm = (u.email || 'admin@mgeditaveis.com.br').toLowerCase().trim();
+                const uId = u.id ? String(u.id) : (emailNorm || '1');
+
                 const item = {
                     id: reg,
+                    user_email: emailNorm,
+                    user_id: uId,
                     nome: nome,
                     cpf: cpf,
                     curso: curso,
@@ -2172,13 +2179,11 @@
                 hist.unshift(item);
                 localStorage.setItem('icetran_historico', JSON.stringify(hist));
 
-                let u = {};
-                try { u = JSON.parse(localStorage.getItem('happynation_user') || '{}'); } catch(e){}
-                const emailNorm = (u.email || 'admin@mgeditaveis.com.br').toLowerCase().trim();
                 let userHist = JSON.parse(localStorage.getItem('happynation_certificados_' + emailNorm) || '[]');
                 userHist = userHist.filter(x => String(x.id || x.codigo) !== String(reg));
                 userHist.unshift(item);
                 localStorage.setItem('happynation_certificados_' + emailNorm, JSON.stringify(userHist));
+                localStorage.setItem('happynation_last_certificado', JSON.stringify(item));
 
                 if (showAlert) {
                     alert('Certificado de Condutor salvo com sucesso no histórico!');

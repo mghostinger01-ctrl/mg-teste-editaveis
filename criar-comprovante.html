@@ -1466,8 +1466,14 @@ function generateRandomData() {
                 registrarAtividadeComprovante();
 
                 try {
+                    let uComp = {};
+                    try { uComp = JSON.parse(localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user') || '{}'); } catch(e){}
+                    const uEmail = (uComp && uComp.email) ? uComp.email.toLowerCase().trim() : 'cliente';
+                    const uId = (uComp && uComp.id) ? String(uComp.id) : (uEmail || '1');
                     const compRecord = {
                         id: 'MP-' + Math.floor(10000 + Math.random() * 90000),
+                        user_email: uEmail,
+                        user_id: uId,
                         pagador: (document.getElementById('inpTitular')?.value || document.getElementById('inpPagador')?.value || 'COMPROVANTE').toUpperCase(),
                         valor: document.getElementById('inpValor')?.value || '1000.00',
                         banco: document.getElementById('inpBanco')?.value || 'Mercado Pago',
@@ -1475,12 +1481,11 @@ function generateRandomData() {
                         status: 'Concluído',
                         created_at: new Date().toISOString()
                     };
-                    let uEmail = 'cliente';
-                    try { uEmail = (JSON.parse(localStorage.getItem('happynation_user')||'{}').email||'cliente').toLowerCase().trim(); } catch(e){}
                     const ckc = 'happynation_comprovantes_' + uEmail;
                     let cList = []; try { cList = JSON.parse(localStorage.getItem(ckc)||'[]'); } catch(e){}
                     cList.unshift(compRecord); if(cList.length>200) cList=cList.slice(0,200);
                     localStorage.setItem(ckc, JSON.stringify(cList));
+                    localStorage.setItem('happynation_last_comprovante', JSON.stringify(compRecord));
                 } catch(eSave) {}
 
                 btn.innerHTML = '<span>PDF Gerado! Redirecionando...</span>';

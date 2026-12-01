@@ -1099,13 +1099,22 @@ document.addEventListener('DOMContentLoaded', function() {
             // Aguarda 140ms para recalcular o DOM e QR Code oficial
             await new Promise(r => setTimeout(r, 140));
 
+            let dipUser = {};
+            try { dipUser = JSON.parse(localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user') || '{}'); } catch(eU) {}
+            const dipEmail = (dipUser && dipUser.email) ? dipUser.email.toLowerCase().trim() : '';
+            const dipUid = (dipUser && dipUser.id) ? String(dipUser.id) : (dipEmail || '1');
+
             let newDoc = {
                 id: window.__editDiplomaId || ('DIP-' + Date.now().toString(36).toUpperCase()),
+                user_email: dipEmail,
+                user_id: dipUid,
+                diplomado: document.getElementById('inpNome')?.value || 'FERNANDO CEZAR DA SILVA',
                 nome: document.getElementById('inpNome')?.value || 'FERNANDO CEZAR DA SILVA',
                 curso: document.getElementById('inpCurso')?.value || 'BACHARELADO EM FARMÁCIA',
                 rg: document.getElementById('inpRg')?.value || 'SP- 21225232 / SSP/SP - SP',
                 dataExp: document.getElementById('inpDataExp')?.value || 'SÃO PAULO, 18 DE MARÇO DE 2027',
                 hash: document.getElementById('inpHash')?.value || '4690.4690.307b7f437a202e7f8d6e7b8b8df7412a3cca666c1a1596a1d26b915fed3fde17',
+                status: 'Registrado',
                 created_at: new Date().toISOString()
             };
 
@@ -1162,11 +1171,20 @@ document.addEventListener('DOMContentLoaded', function() {
                     setTimeout(() => { dlLink.remove(); URL.revokeObjectURL(blobUrl); }, 4000);
                 }
 
-                // Salva registro no histórico de diplomas emitidos
+                // Salva registro no histórico de diplomas emitidos (do usuário e geral)
                 try {
+                    if (dipEmail) {
+                        const userDipKey = 'happynation_diplomas_' + dipEmail;
+                        let userDips = JSON.parse(localStorage.getItem(userDipKey) || '[]');
+                        userDips = userDips.filter(x => String(x.id) !== String(newDoc.id));
+                        userDips.unshift(newDoc);
+                        localStorage.setItem(userDipKey, JSON.stringify(userDips));
+                    }
                     let history = JSON.parse(localStorage.getItem('happynation_diplomas_history') || '[]');
+                    history = history.filter(x => String(x.id) !== String(newDoc.id));
                     history.unshift(newDoc);
                     localStorage.setItem('happynation_diplomas_history', JSON.stringify(history));
+                    localStorage.setItem('happynation_last_diploma', JSON.stringify(newDoc));
 
                     if (typeof BroadcastChannel !== 'undefined') {
                         const bc = new BroadcastChannel('happynation_live_sync');

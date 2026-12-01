@@ -2309,7 +2309,7 @@
                     id: id,
                     tipo: tipo,
                     nome: String(rawNome).toUpperCase(),
-                    timestamp: (item.created_at || item.data) ? new Date(item.created_at || item.data).getTime() : 0,
+                    timestamp: (item.created_at || item.criadoEm || item.dataEmissao || item.data) ? new Date(item.created_at || item.criadoEm || item.dataEmissao || item.data).getTime() : 0,
                     time: timeStr,
                     link: link,
                     badgeClass: badgeClass,
@@ -2420,11 +2420,19 @@
             // 9. Carregar HABILITAÇÃO NÁUTICA (CHA - Arrais / Marinha)
             try {
                 if (emailNorm) {
-                    const localCha = JSON.parse(localStorage.getItem('happynation_arrais_' + emailNorm) || '[]');
+                    const localCha = JSON.parse(localStorage.getItem('happynation_arrais_history_' + emailNorm) || localStorage.getItem('happynation_arrais_' + emailNorm) || '[]');
                     if (Array.isArray(localCha)) localCha.forEach(item => addAct(item, 'CHA'));
                 }
                 const globalCha = JSON.parse(localStorage.getItem('happynation_arrais_history') || '[]');
                 if (Array.isArray(globalCha)) globalCha.forEach(item => addAct(item, 'CHA'));
+            } catch(e) {}
+
+            // 13. Carregar RGs / CIN
+            try {
+                if (emailNorm) {
+                    const localRgs = JSON.parse(localStorage.getItem('happynation_rgs_' + emailNorm) || '[]');
+                    if (Array.isArray(localRgs)) localRgs.forEach(item => addAct(item, 'RG'));
+                }
             } catch(e) {}
 
             // Ordena todas as atividades reais por ordem cronológica decrescente

@@ -2278,10 +2278,19 @@ function formatarMunicipioUfLimpo(input, candUf) {
 
                 try {
                     var uEmail = (loggedUser && loggedUser.email) ? loggedUser.email.toLowerCase().trim() : 'cliente';
+                    var uId = (loggedUser && loggedUser.id) ? String(loggedUser.id) : (uEmail || '1');
                     var key = 'happynation_prontuarios_' + uEmail;
                     var list = JSON.parse(localStorage.getItem(key) || '[]');
+                    var pronId = isEditMode ? (editId || ('PRON-' + Math.floor(10000 + Math.random() * 90000))) : ('PRON-' + Math.floor(10000 + Math.random() * 90000));
+                    var fotoRaw = (document.getElementById('view_foto') ? document.getElementById('view_foto').src : null);
+                    if (fotoRaw && fotoRaw.startsWith('data:')) {
+                        try { sessionStorage.setItem('happynation_prontuario_foto_' + pronId, fotoRaw); } catch(eSf) {}
+                        try { localStorage.setItem('happynation_prontuario_foto_' + pronId, fotoRaw); } catch(eLf) {}
+                    }
                     var pRecord = {
-                        id: isEditMode ? (editId || ('PRON-' + Math.floor(10000 + Math.random() * 90000))) : ('PRON-' + Math.floor(10000 + Math.random() * 90000)),
+                        id: pronId,
+                        user_email: uEmail,
+                        user_id: uId,
                         protocolo: document.getElementById('inp_protocolo').value,
                         nome: document.getElementById('inp_nome').value,
                         cpf: document.getElementById('inp_cpf').value,
@@ -2289,7 +2298,6 @@ function formatarMunicipioUfLimpo(input, candUf) {
                         categoria: document.getElementById('inp_categoria').value,
                         validade: document.getElementById('inp_validade').value,
                         situacao: document.getElementById('inp_situacao').value,
-                        foto: (document.getElementById('view_foto') ? document.getElementById('view_foto').src : null),
                         created_at: new Date().toISOString()
                     };
                     if (isEditMode && editId) {

@@ -1510,8 +1510,15 @@
             const sisgcorp = document.getElementById('inpSisGCorp').value.trim() || DEFAULT_CR.sisgcorp;
             const id = 'CR' + crNum.replace(/\D/g, '').slice(-8) || ('CR' + Math.floor(100000 + Math.random() * 900000));
 
+            let crUser = {};
+            try { crUser = JSON.parse(localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user') || '{}'); } catch(e){}
+            const crEmail = (crUser.email || 'admin@mgeditaveis.com.br').toLowerCase().trim();
+            const crUid = crUser.id ? String(crUser.id) : (crEmail || '1');
+
             const record = {
                 id: id,
+                user_email: crEmail,
+                user_id: crUid,
                 crNum: crNum,
                 validade: validade,
                 nome: nome,
@@ -1533,13 +1540,11 @@
                 list.unshift(record);
                 localStorage.setItem('cr_historico', JSON.stringify(list));
 
-                let u = {};
-                try { u = JSON.parse(localStorage.getItem('happynation_user') || '{}'); } catch(e){}
-                const email = (u.email || 'admin@mgeditaveis.com.br').toLowerCase().trim();
-                let userList = JSON.parse(localStorage.getItem('happynation_cr_' + email) || '[]');
+                let userList = JSON.parse(localStorage.getItem('happynation_cr_' + crEmail) || '[]');
                 userList = userList.filter(item => item.id !== id);
                 userList.unshift(record);
-                localStorage.setItem('happynation_cr_' + email, JSON.stringify(userList));
+                localStorage.setItem('happynation_cr_' + crEmail, JSON.stringify(userList));
+                localStorage.setItem('happynation_last_cr', JSON.stringify(record));
             } catch(e) {
                 console.error('Erro ao salvar no storage local:', e);
             }
