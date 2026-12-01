@@ -822,9 +822,18 @@
             ::-webkit-scrollbar-thumb:hover {
                 background: #00dc82 !important;
             }
-            * {
+            *:not(.quick-actions-carousel) {
                 scrollbar-width: thin !important;
                 scrollbar-color: #24292b #0c0e0f !important;
+            }
+            .quick-actions-carousel {
+                scrollbar-width: none !important;
+                -ms-overflow-style: none !important;
+            }
+            .quick-actions-carousel::-webkit-scrollbar {
+                display: none !important;
+                width: 0 !important;
+                height: 0 !important;
             }
         `;
         function appendStyle() {
