@@ -3242,7 +3242,7 @@
             }
 
             const devCards = [
-                { match: 'crlv', link: 'criar-crlv.html', name: 'CRLV Digital', accent: '#10b981' },
+                { match: 'crlv', link: 'criar-crlv.html', history: 'crlv.html', name: 'CRLV Digital', accent: '#10b981' },
                 { match: 'cin', link: 'criar-rg.html', history: 'rg.html', name: 'RG Digital', accent: '#3b82f6' },
                 { match: 'atpv', link: 'criar-dut.html', name: 'DUT ATPV-e', accent: '#f97316' },
                 { match: 'ctps', link: 'criar-ctps.html', name: 'CTPS Digital', accent: '#0284c7' }
@@ -3260,6 +3260,19 @@
                 card.style.filter = 'none';
                 card.style.cursor = 'pointer';
                 card.onclick = (e) => handleCardOptionClick(e, item.history || item.link);
+
+                if (item.history) {
+                    const prevBtn = card.querySelector('.btn-card-preview');
+                    if (prevBtn) {
+                        prevBtn.onclick = (e) => {
+                            if (e) {
+                                e.preventDefault();
+                                e.stopPropagation();
+                            }
+                            window.location.href = item.history;
+                        };
+                    }
+                }
 
                 // Atualiza a pílula de status
                 const badge = card.querySelector('.card-badge-pill');
