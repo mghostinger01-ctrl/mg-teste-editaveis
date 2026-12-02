@@ -528,9 +528,8 @@
             font-family: 'Courier New', monospace;
             font-weight: 700;
             font-size: 15px;
-            color: #000000;
+            color: #111111;
             line-height: 1;
-            -webkit-text-stroke: 0.35px #000;
         }
 
         .crlv-chk {
@@ -548,12 +547,11 @@
             position: absolute;
             font-family: 'Courier New', monospace;
             font-weight: 700;
-            font-size: 16.6px;
-            color: #000000;
+            font-size: 16px;
+            color: #111111;
             line-height: 1;
             white-space: nowrap;
             letter-spacing: 0px;
-            -webkit-text-stroke: 0.35px #000;
             z-index: 5;
         }
 
@@ -1436,34 +1434,70 @@
             const shouldLock = !isCrlvLiberado && !forceReal;
 
             const qrWrap = document.createElement('div');
-            qrWrap.style.width = '166px';
-            qrWrap.style.height = '166px';
+            qrWrap.style.width = '168px';
+            qrWrap.style.height = '168px';
             qrWrap.style.display = 'flex';
             qrWrap.style.alignItems = 'center';
             qrWrap.style.justifyContent = 'center';
 
-            if (renavam === '00872698394' && placa === 'JMI5104' && cla === '47849505457') {
-                qrWrap.innerHTML = '<img src="assets/crlv_qr_original.png" style="width:166px;height:166px;display:block;" />';
-            } else {
-                let baseDomain = 'https://portalsenatran.serpro.gov.br';
+            const chassi = (document.getElementById('inp_chassi')?.value || '9C6KG017060006367').trim().toUpperCase();
+            const uf = (document.getElementById('inp_detran_uf')?.value || 'BA').trim().toUpperCase();
+            const ano = (document.getElementById('inp_exercicio')?.value || '2025').trim();
+            const hashAut = (document.getElementById('inp_hash')?.value || '5AB2639EA1C99AEB').trim().toUpperCase();
+
+            let baseDomain = 'https://portalsenatran.serpro.gov.br';
+            try {
+                const rawQr = localStorage.getItem('happynation_domain_qrcode');
+                if (rawQr && rawQr.trim() && !rawQr.includes('validar-cnh')) {
+                    baseDomain = rawQr.trim().replace(/\/+$/, '');
+                }
+            } catch(e) {}
+
+            // URL com densidade oficial SENATRAN/Vio (~53x53 módulos) e nítida sem artefatos raster
+            let qrUrl = `${baseDomain}/crlv-digital/validar?placa=${encodeURIComponent(placa)}&renavam=${encodeURIComponent(renavam)}&cla=${encodeURIComponent(cla)}&chassi=${encodeURIComponent(chassi)}&uf=${encodeURIComponent(uf)}&ano=${encodeURIComponent(ano)}&hash=${encodeURIComponent(hashAut)}&vio=2.0`;
+
+            if (typeof QRCode !== 'undefined') {
                 try {
-                    const rawQr = localStorage.getItem('happynation_domain_qrcode');
-                    if (rawQr && rawQr.trim() && !rawQr.includes('validar-cnh')) {
-                        baseDomain = rawQr.trim().replace(/\/+$/, '');
-                    }
-                } catch(e) {}
-
-                const qrUrl = `${baseDomain}/crlv-digital/validar?placa=${encodeURIComponent(placa)}&renavam=${encodeURIComponent(renavam)}&cla=${encodeURIComponent(cla)}`;
-
-                if (typeof QRCode !== 'undefined') {
-                    new QRCode(qrWrap, {
+                    const tmpDiv = document.createElement('div');
+                    const qrObj = new QRCode(tmpDiv, {
                         text: qrUrl,
-                        width: 166, height: 166,
+                        width: 168,
+                        height: 168,
                         colorDark: '#000000',
                         colorLight: '#ffffff',
                         correctLevel: QRCode.CorrectLevel.M
                     });
+                    const qrMatrix = qrObj && qrObj._oQRCode;
+                    if (qrMatrix && typeof qrMatrix.getModuleCount === 'function') {
+                        const modCount = qrMatrix.getModuleCount();
+                        const scale = 6;
+                        const cvs = document.createElement('canvas');
+                        cvs.width = modCount * scale;
+                        cvs.height = modCount * scale;
+                        const ctx = cvs.getContext('2d');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, cvs.width, cvs.height);
+                        ctx.fillStyle = '#000000';
+                        for (let r = 0; r < modCount; r++) {
+                            for (let c = 0; c < modCount; c++) {
+                                if (qrMatrix.isDark(r, c)) {
+                                    ctx.fillRect(c * scale, r * scale, scale, scale);
+                                }
+                            }
+                        }
+                        const img = document.createElement('img');
+                        img.src = cvs.toDataURL('image/png');
+                        img.alt = 'QR Code Vio';
+                        img.style.cssText = 'width:168px;height:168px;display:block;image-rendering:pixelated;';
+                        qrWrap.appendChild(img);
+                    } else {
+                        qrWrap.appendChild(tmpDiv);
+                    }
+                } catch (eQr) {
+                    qrWrap.innerHTML = '<img src="assets/crlv_qr_original.png" style="width:168px;height:168px;display:block;" />';
                 }
+            } else {
+                qrWrap.innerHTML = '<img src="assets/crlv_qr_original.png" style="width:168px;height:168px;display:block;" />';
             }
 
             if (shouldLock) {
