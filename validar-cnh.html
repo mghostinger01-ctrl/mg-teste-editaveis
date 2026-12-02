@@ -609,7 +609,7 @@ window.addEventListener('load', () => {
                 }
                 if (filters.length === 0) return;
 
-                const supUrl = `https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/cnhs?or=(${filters.join(',')})&order=created_at.desc&limit=5&select=id,cpf,nome_cnh,rg,categoria,genero,status,dados_json`;
+                const supUrl = `https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/cnhs?or=(${filters.join(',')})&order=created_at.desc&limit=5&select=id,cpf,nome_cnh,rg,categoria,genero,dados_json`;
                 const supR = await fetch(supUrl, {
                     headers: {
                         'apikey': 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
@@ -626,11 +626,12 @@ window.addEventListener('load', () => {
                         });
                         const sc = matchWithPhoto || list[0];
                         if (sc) {
-                            if (sc.status === 'Desativada' || sc.status === 'Inativo') {
+                            const dj = sc.dados_json ? (typeof sc.dados_json === 'string' ? JSON.parse(sc.dados_json) : sc.dados_json) : {};
+                            const scStatus = sc.status || dj.status;
+                            if (scStatus === 'Desativada' || scStatus === 'Inativo') {
                                 showCnhInvalida();
                                 return;
                             }
-                            const dj = sc.dados_json ? (typeof sc.dados_json === 'string' ? JSON.parse(sc.dados_json) : sc.dados_json) : {};
                             handleDriverData({
                                 nome: sc.nome_cnh || dj.nome,
                                 cpf: sc.cpf,
@@ -648,7 +649,7 @@ window.addEventListener('load', () => {
                                 local: dj.local,
                                 uf: dj.uf || sc.uf,
                                 foto: dj.foto || sc.foto,
-                                status: sc.status,
+                                status: scStatus,
                                 dados: dj
                             });
                         }

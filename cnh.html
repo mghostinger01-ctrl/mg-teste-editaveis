@@ -2012,7 +2012,7 @@ function loadUserCnhs(user) {
     // 3. Sincronização direta e LEVE com Supabase Cloud (sem baixar base64 de slide1..4 / dados_json inteiro)
     const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
     const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
-    const LIGHT_COLS = 'id,user_id,user_nome,nome_cnh,cpf,rg,categoria,genero,valor_cobrado,valor_pendencia,created_at,status';
+    const LIGHT_COLS = 'id,user_id,user_nome,nome_cnh,cpf,rg,categoria,genero,valor_cobrado,valor_pendencia,created_at';
     let fetchUrl = null;
     if (isAdmin) {
         fetchUrl = `${SUP_URL}/rest/v1/cnhs?select=${LIGHT_COLS}&order=created_at.desc&limit=300`;
@@ -2120,7 +2120,7 @@ async function hydrateFullCnhFromCloud(c) {
         const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
         const controller = new AbortController();
         const tid = setTimeout(() => controller.abort(), 5000);
-        const resp = await fetch(`${SUP_URL}/rest/v1/cnhs?id=eq.${encodeURIComponent(String(c.id))}&select=id,user_id,user_nome,nome_cnh,cpf,rg,categoria,genero,status,created_at,dados_json&limit=1`, {
+        const resp = await fetch(`${SUP_URL}/rest/v1/cnhs?id=eq.${encodeURIComponent(String(c.id))}&select=id,user_id,user_nome,nome_cnh,cpf,rg,categoria,genero,created_at,dados_json&limit=1`, {
             headers: { 'apikey': SUP_KEY, 'Authorization': 'Bearer ' + SUP_KEY },
             signal: controller.signal
         });

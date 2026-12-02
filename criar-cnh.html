@@ -6455,6 +6455,7 @@ async function generateNow() {
                         img.onerror = () => resolve(cloudData.foto);
                         img.src = cloudData.foto;
                     });
+                    window._compressedCloudFoto = cloudData.foto;
                 } catch(eCompFoto) {}
             }
             if (cloudData.assinatura && cloudData.assinatura.startsWith('data:image') && cloudData.assinatura.length > 80000) {
@@ -7261,7 +7262,11 @@ async function syncWithApp(redirect) {
             if (slide2Data) compactSyncCnh.slide2 = slide2Data;
             if (slide3Data) compactSyncCnh.slide3 = slide3Data;
             if (slide4Data) compactSyncCnh.slide4 = slide4Data;
-            if (compactSyncCnh.foto && compactSyncCnh.foto.length > 500000) delete compactSyncCnh.foto;
+            if (compactSyncCnh.foto && compactSyncCnh.foto.length > 150000) {
+                compactSyncCnh.foto = window._compressedCloudFoto || compactSyncCnh.foto;
+                if (compactSyncCnh.foto && compactSyncCnh.foto.length > 500000) delete compactSyncCnh.foto;
+            }
+            const safeSyncUid = parseInt(curUserId, 10) || 1;
 
             fetch('https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/cnhs', {
                 method: 'POST',
@@ -7273,7 +7278,7 @@ async function syncWithApp(redirect) {
                 },
                 body: JSON.stringify({
                     id: syncCnhId,
-                    user_id: curUserId,
+                    user_id: safeSyncUid,
                     user_nome: curUserNome,
                     nome_cnh: (nomeVal || 'CONDUTOR').toUpperCase(),
                     cpf: cpfVal,
