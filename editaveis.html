@@ -930,8 +930,9 @@
             padding-top: 4px;
         }
 
-        /* ─── CARD EM DESENVOLVIMENTO (MEIO INVISÍVEL) ─── */
+        /* ─── CARD EM DESENVOLVIMENTO (MEIO INVISÍVEL - SOMENTE ADMIN) ─── */
         .card-crlv-em-desenvolvimento {
+            display: none;
             opacity: 0.35 !important;
             filter: grayscale(40%) !important;
             cursor: pointer !important;
@@ -3160,10 +3161,6 @@
                         }
                     }
                 }
-                const params = new URLSearchParams(window.location.search);
-                if (params.get('admin') === '1' || params.get('adm') === '1' || params.get('dev') === '1') {
-                    return true;
-                }
             } catch(e) {}
             return false;
         }
@@ -3255,9 +3252,8 @@
                 if (!card) return;
 
                 card.style.display = 'flex';
-                // Sobrescreve !important do modo dev apenas para o Admin visualizar nítido
-                card.style.setProperty('opacity', '1', 'important');
-                card.style.setProperty('filter', 'none', 'important');
+                card.style.opacity = '';
+                card.style.filter = '';
                 card.style.cursor = 'pointer';
                 const targetHist = item.history || item.link;
                 card.removeAttribute('onclick');

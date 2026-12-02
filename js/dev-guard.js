@@ -25,10 +25,6 @@
                     }
                 }
             }
-            var p = new URLSearchParams(window.location.search);
-            if (p.get('admin') === '1' || p.get('adm') === '1' || p.get('dev') === '1') {
-                return true;
-            }
         } catch(e) {}
         return false;
     }

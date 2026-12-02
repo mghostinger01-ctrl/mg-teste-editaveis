@@ -38,7 +38,7 @@
         'CNH-8231', 'CNH-1637', 'CNH-8491', 'CNH-3046', 'CNH-1357', 'CNH-3025', 'CNH-4170'
     ]);
 
-    function isRecordOwnedByClient(record, ctx) {
+    function isRecordOwnedByClient(record, ctx, options) {
         if (!record) return false;
         if (!ctx) ctx = getClientContext();
 
@@ -46,12 +46,12 @@
         const recId = String(record.id || record.codigo || '');
         if (recId && FAKE_MOCK_IDS.has(recId)) return false;
 
-        // Administrador tem visibilidade de todos os documentos gerados legítimos
-        if (ctx.isAdmin) {
+        // Painéis administrativos globais podem optar explicitamente por allowAdminGlobal
+        if (options && options.allowAdminGlobal && ctx.isAdmin) {
             return true;
         }
 
-        // Se o cliente não estiver autenticado com email ou id válido, bloqueia
+        // Se o usuário não estiver autenticado com email ou id válido, bloqueia
         if (!ctx.email && !ctx.id) return false;
 
         // Extrai dados parseados
@@ -62,23 +62,22 @@
             } catch(e) {}
         }
         if (!dj && record.dados) {
-            dj = typeof record.dados === 'string' ? JSON.parse(record.dados) : record.dados;
+            try {
+                dj = typeof record.dados === 'string' ? JSON.parse(record.dados) : record.dados;
+            } catch(e) {}
         }
 
         // 1. Verifica email direto no registro ou em dados_json
+        // IMPORTANTE: se o registro possui user_email explícito diferente do usuário logado, rejeita imediatamente
+        // (evita vazamento por colisão de user_id numérico ou fallback user_id=1).
         const recEmail = (record.user_email || (dj && (dj.user_email || dj.userEmail || dj.email)) || record.email || '').toLowerCase().trim();
-        if (recEmail && ctx.email && recEmail === ctx.email) {
-            return true;
+        if (recEmail) {
+            return Boolean(ctx.email && recEmail === ctx.email);
         }
 
-        // 2. Verifica user_id
-        const recUserId = String(record.user_id || record.userId || (dj && (dj.user_id || dj.userId)) || '');
+        // 2. Fallback por user_id APENAS quando o registro não possui user_email identificável
+        const recUserId = String(record.user_id || record.userId || (dj && (dj.user_id || dj.userId)) || '').trim();
         if (recUserId && ctx.id && recUserId === ctx.id) {
-            return true;
-        }
-
-        // 3. Se for o mesmo email da conta logada
-        if (ctx.email && (recEmail === ctx.email || (record.email && String(record.email).toLowerCase().trim() === ctx.email))) {
             return true;
         }
 

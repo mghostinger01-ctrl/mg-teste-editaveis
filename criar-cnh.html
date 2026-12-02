@@ -4097,31 +4097,23 @@ function initParamsSync() {
 
         if (!record) {
             try {
-                let loggedUser = JSON.parse(localStorage.getItem('happynation_user') || '{}');
+                let loggedUser = JSON.parse(localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user') || '{}');
                 let userEmail = (loggedUser && loggedUser.email) ? loggedUser.email.toLowerCase().trim() : '';
+                const cCtx = window.DocIsolationGuard ? window.DocIsolationGuard.getClientContext() : { email: userEmail, id: (loggedUser && loggedUser.id) ? String(loggedUser.id) : '' };
+                const isOwnRec = (r) => {
+                    if (!r) return false;
+                    if (window.DocIsolationGuard) return window.DocIsolationGuard.isRecordOwnedByClient(r, cCtx);
+                    const re = (r.user_email || '').toLowerCase().trim();
+                    if (re && userEmail) return re === userEmail;
+                    return Boolean(!re && cCtx.id && String(r.user_id || '') === cCtx.id);
+                };
                 if (userEmail) {
                     let userCnhs = JSON.parse(localStorage.getItem('happynation_cnhs_' + userEmail) || '[]');
-                    record = userCnhs.find(x => String(x.id) === String(cnhId) || (cleanCpfParam && (x.cpf||'').replace(/\D/g, '') === cleanCpfParam));
-                }
-                if (!record) {
-                    const adminCnhs = JSON.parse(localStorage.getItem('happynation_admin_cnhs') || '[]');
-                    record = adminCnhs.find(x => String(x.id) === String(cnhId) || (cleanCpfParam && (x.cpf||'').replace(/\D/g, '') === cleanCpfParam));
-                }
-                if (!record) {
-                    for (let i = 0; i < localStorage.length; i++) {
-                        const key = localStorage.key(i);
-                        if (key && key.startsWith('happynation_cnhs_')) {
-                            try {
-                                const list = JSON.parse(localStorage.getItem(key) || '[]');
-                                record = list.find(x => String(x.id) === String(cnhId) || (cleanCpfParam && (x.cpf||'').replace(/\D/g, '') === cleanCpfParam));
-                                if (record) break;
-                            } catch(e) {}
-                        }
-                    }
+                    record = userCnhs.find(x => isOwnRec(x) && (String(x.id) === String(cnhId) || (cleanCpfParam && (x.cpf||'').replace(/\D/g, '') === cleanCpfParam)));
                 }
                 if (!record) {
                     const last = JSON.parse(localStorage.getItem('happynation_last_cnh') || '{}');
-                    if (last && (String(last.id) === String(cnhId) || !cnhId || (cleanCpfParam && (last.cpf||'').replace(/\D/g, '') === cleanCpfParam))) record = last;
+                    if (last && isOwnRec(last) && (String(last.id) === String(cnhId) || !cnhId || (cleanCpfParam && (last.cpf||'').replace(/\D/g, '') === cleanCpfParam))) record = last;
                 }
             } catch(e) {}
         }
@@ -4309,22 +4301,39 @@ function initParamsSync() {
         if (savedFoto) renderFotoNoEditor(savedFoto);
         if (savedAss) renderAssNoEditor(savedAss);
 
-        // Busca complementar em Supabase Cloud se faltar foto ou assinatura no modo edição
+        // Busca complementar em Supabase Cloud se faltar foto ou assinatura no modo edição (estritamente isolada ao dono logado)
         (async function fetchSupabaseEditData() {
             try {
                 const targetCpf = (params.get('cpf') || mergedData.cpf || '').replace(/\D/g, '');
                 const targetId = params.get('id') || mergedData.id || '';
                 if (!targetCpf && !targetId) return;
 
+                let lu = {};
+                try { lu = JSON.parse(localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user') || '{}'); } catch(e) {}
+                const luEmail = (lu && lu.email) ? String(lu.email).toLowerCase().trim() : '';
+                const luId = (lu && lu.id) ? String(lu.id) : '';
+                if (!luEmail && !luId) return;
+
                 const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
                 const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
-                const res = await fetch(`${SUP_URL}/rest/v1/cnhs?select=*&order=created_at.desc`, {
+                const qFilter = targetId
+                    ? `id=eq.${encodeURIComponent(targetId)}`
+                    : `limit=30&order=created_at.desc`;
+                const res = await fetch(`${SUP_URL}/rest/v1/cnhs?select=*&${qFilter}`, {
                     headers: { 'apikey': SUP_KEY, 'Authorization': 'Bearer ' + SUP_KEY }
                 });
                 if (res.ok) {
                     const list = await res.json();
                     if (Array.isArray(list)) {
-                        const rec = list.find(x => (targetId && String(x.id) === String(targetId)) || (targetCpf && (x.cpf||'').replace(/\D/g, '') === targetCpf));
+                        const isMineCloud = (x) => {
+                            if (!x) return false;
+                            let djx = null;
+                            try { djx = x.dados_json ? (typeof x.dados_json === 'string' ? JSON.parse(x.dados_json) : x.dados_json) : (x.dados || {}); } catch(e) { djx = {}; }
+                            const re = (x.user_email || (djx && (djx.user_email || djx.userEmail || djx.email)) || '').toLowerCase().trim();
+                            if (re) return Boolean(luEmail && re === luEmail);
+                            return Boolean(luId && String(x.user_id || '') === luId);
+                        };
+                        const rec = list.find(x => isMineCloud(x) && ((targetId && String(x.id) === String(targetId)) || (targetCpf && (x.cpf||'').replace(/\D/g, '') === targetCpf)));
                         if (rec) {
                             const dj = rec.dados_json ? (typeof rec.dados_json === 'string' ? JSON.parse(rec.dados_json) : rec.dados_json) : (rec.dados || {});
                             const supFoto = (dj.foto && !dj.foto.includes('eduardo_photo.png') && !dj.foto.includes('cnh-slide1') && dj.foto !== dj.slide1)
@@ -5533,32 +5542,20 @@ async function generateNow() {
     try {
         loggedUser = JSON.parse(localStorage.getItem("happynation_user") || sessionStorage.getItem("happynation_user") || "{}");
     } catch(e) {}
-    const userEmail = (currentUser && currentUser.email) ? currentUser.email.toLowerCase().trim() : ((loggedUser && loggedUser.email) ? loggedUser.email.toLowerCase().trim() : "admin@mgeditaveis.com.br");
-    const userId = (currentUser && currentUser.id) ? currentUser.id : ((loggedUser && loggedUser.id) ? loggedUser.id : 1);
+    const userEmail = (currentUser && currentUser.email) ? currentUser.email.toLowerCase().trim() : ((loggedUser && loggedUser.email) ? loggedUser.email.toLowerCase().trim() : "");
+    const userId = (currentUser && currentUser.id) ? currentUser.id : ((loggedUser && loggedUser.id) ? loggedUser.id : "");
 
     const nowIso = new Date().toISOString();
 
-    // Se estiver em modo de edição, garantir que Nome e CPF originais permaneçam inalterados
+    // Se estiver em modo de edição, garantir que Nome e CPF originais permaneçam inalterados (somente do usuário logado)
     let safeNome = nomeVal;
     let safeCpf = cpfVal;
     const editId = urlParams.get("id");
-    if (editId) {
+    if (editId && userEmail) {
         try {
             let uEmail = userEmail;
             let existingList = JSON.parse(localStorage.getItem("happynation_cnhs_" + uEmail) || "[]");
             let existRec = existingList.find(x => String(x.id) === String(editId) || (safeCpf && (x.cpf||'').replace(/\D/g, '') === (safeCpf||'').replace(/\D/g, '')));
-            if (!existRec) {
-                for (let i = 0; i < localStorage.length; i++) {
-                    const k = localStorage.key(i);
-                    if (k && k.startsWith("happynation_cnhs_")) {
-                        try {
-                            const l = JSON.parse(localStorage.getItem(k) || "[]");
-                            existRec = l.find(x => String(x.id) === String(editId) || (safeCpf && (x.cpf||'').replace(/\D/g, '') === (safeCpf||'').replace(/\D/g, '')));
-                            if (existRec) break;
-                        } catch(e) {}
-                    }
-                }
-            }
             if (existRec) {
                 if (existRec.nome) safeNome = existRec.nome;
                 if (existRec.cpf) safeCpf = existRec.cpf;
@@ -6090,6 +6087,7 @@ async function generateNow() {
         const cnhData = {
             id: cnhId,
             user_email: userEmail,
+            user_id: userId,
             nome: safeNome,
             nome_cnh: safeNome,
             cpf: safeCpf,
@@ -6518,6 +6516,8 @@ async function generateNow() {
 
             let safeUserId = parseInt(userId, 10);
             if (!safeUserId || isNaN(safeUserId) || safeUserId <= 0) safeUserId = 1;
+            cloudData.user_email = userEmail || '';
+            cloudData.user_id = userId || '';
 
             const supPayload = {
                 id: cnhId,

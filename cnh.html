@@ -1966,14 +1966,14 @@ function loadUserCnhs(user) {
         if (lastCnh) {
             const isMine = window.DocIsolationGuard 
                 ? window.DocIsolationGuard.isRecordOwnedByClient(lastCnh, clientCtx)
-                : (isAdmin || (lastCnh.user_email && lastCnh.user_email === email) || (clientCtx.id && String(lastCnh.user_id) === clientCtx.id));
+                : Boolean((email && lastCnh.user_email && String(lastCnh.user_email).toLowerCase().trim() === email) || (!lastCnh.user_email && clientCtx.id && String(lastCnh.user_id) === clientCtx.id));
             if (isMine) {
                 addIfValid(lastCnh);
             }
         }
     } catch(e) {}
 
-    // 2. Carrega do storage isolado do usuário logado
+    // 2. Carrega exclusivamente do storage isolado do usuário logado (individual mesmo para admin)
     if (userCnhsKey) {
         try {
             const list = JSON.parse(localStorage.getItem(userCnhsKey) || '[]');
@@ -1989,40 +1989,27 @@ function loadUserCnhs(user) {
         } catch(e) {}
     }
 
-    // 2b. Se for Administrador, carrega também CNHs de todas as chaves happynation_cnhs_* e admin_cnhs
-    if (isAdmin) {
-        try {
-            for (let i = 0; i < localStorage.length; i++) {
-                const k = localStorage.key(i);
-                if (k && k.startsWith('happynation_cnhs_') && k !== userCnhsKey) {
-                    const l = JSON.parse(localStorage.getItem(k) || '[]');
-                    if (Array.isArray(l)) l.forEach(addIfValid);
-                }
-            }
-            const admList = JSON.parse(localStorage.getItem('happynation_admin_cnhs') || '[]');
-            if (Array.isArray(admList)) admList.forEach(addIfValid);
-            const genList = JSON.parse(localStorage.getItem('happynation_cnhs') || '[]');
-            if (Array.isArray(genList)) genList.forEach(addIfValid);
-        } catch(eAdm) {}
-    }
-
     allCnhs = [...items].sort((a, b) => parseCnhTimestamp(b) - parseCnhTimestamp(a));
     renderTable();
 
-    // 3. Sincronização direta e LEVE com Supabase Cloud (sem baixar base64 de slide1..4 / dados_json inteiro)
+    // 3. Sincronização direta e LEVE com Supabase Cloud (isolada estritamente pelo usuário logado)
     const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
     const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
     const LIGHT_COLS = 'id,user_id,user_nome,nome_cnh,cpf,rg,categoria,genero,valor_cobrado,valor_pendencia,created_at';
-    let fetchUrl = null;
-    if (isAdmin) {
-        fetchUrl = `${SUP_URL}/rest/v1/cnhs?select=${LIGHT_COLS}&order=created_at.desc&limit=300`;
-    } else if (clientCtx.id && clientCtx.email) {
-        fetchUrl = `${SUP_URL}/rest/v1/cnhs?select=${LIGHT_COLS}&or=(user_id.eq.${encodeURIComponent(clientCtx.id)},dados_json.ilike.%${encodeURIComponent(clientCtx.email)}%)&order=created_at.desc&limit=200`;
+    const qUserEmail = email ? encodeURIComponent('*"user_email":"' + email + '"*') : '';
+    const qUserEmailSp = email ? encodeURIComponent('*"user_email": "' + email + '"*') : '';
+    const qHasEmailTag = encodeURIComponent('*"user_email"*');
+    let ownerFilter = null;
+    if (email && clientCtx.id) {
+        ownerFilter = `or=(dados_json.ilike.${qUserEmail},dados_json.ilike.${qUserEmailSp},and(user_id.eq.${encodeURIComponent(clientCtx.id)},dados_json.not.ilike.${qHasEmailTag}))`;
+    } else if (email) {
+        ownerFilter = `or=(dados_json.ilike.${qUserEmail},dados_json.ilike.${qUserEmailSp})`;
     } else if (clientCtx.id) {
-        fetchUrl = `${SUP_URL}/rest/v1/cnhs?select=${LIGHT_COLS}&user_id=eq.${encodeURIComponent(clientCtx.id)}&order=created_at.desc&limit=200`;
-    } else if (clientCtx.email) {
-        fetchUrl = `${SUP_URL}/rest/v1/cnhs?select=${LIGHT_COLS}&dados_json=ilike.%${encodeURIComponent(clientCtx.email)}%&order=created_at.desc&limit=200`;
+        ownerFilter = `and=(user_id.eq.${encodeURIComponent(clientCtx.id)},dados_json.not.ilike.${qHasEmailTag})`;
     }
+    const fetchUrl = ownerFilter
+        ? `${SUP_URL}/rest/v1/cnhs?select=${LIGHT_COLS}&${ownerFilter}&order=created_at.desc&limit=200`
+        : null;
 
     const toLightCnhRecord = (c) => {
         const copy = Object.assign({}, c);
@@ -2047,7 +2034,7 @@ function loadUserCnhs(user) {
     };
 
     if (fetchUrl) {
-        const deactivatedUrl = `${SUP_URL}/rest/v1/cnhs?dados_json=ilike.${encodeURIComponent('*Desativada*')}&select=id,cpf,dados_json&limit=200`;
+        const deactivatedUrl = `${SUP_URL}/rest/v1/cnhs?${ownerFilter}&dados_json=ilike.${encodeURIComponent('*Desativada*')}&select=id,cpf,user_id,dados_json&limit=200`;
         Promise.all([
             fetch(fetchUrl, { headers: { 'apikey': SUP_KEY, 'Authorization': 'Bearer ' + SUP_KEY } }).then(r => r.ok ? r.json() : []).catch(() => []),
             fetch(deactivatedUrl, { headers: { 'apikey': SUP_KEY, 'Authorization': 'Bearer ' + SUP_KEY } }).then(r => r.ok ? r.json() : []).catch(() => [])
@@ -2055,31 +2042,28 @@ function loadUserCnhs(user) {
         .then(([sList, deactList]) => {
             if (Array.isArray(sList)) {
                 const deactIds = new Set();
-                const deactCpfs = new Set();
                 if (Array.isArray(deactList)) {
                     deactList.forEach(dr => {
                         try {
+                            if (window.DocIsolationGuard && !window.DocIsolationGuard.isRecordOwnedByClient(dr, clientCtx)) return;
                             const dj = dr.dados_json ? (typeof dr.dados_json === 'string' ? JSON.parse(dr.dados_json) : dr.dados_json) : {};
                             if (dj && (dj.status === 'Desativada' || dj.status === 'Inativo')) {
                                 if (dr.id) deactIds.add(String(dr.id));
-                                const dc = (dr.cpf || '').replace(/\D/g, '');
-                                if (dc) deactCpfs.add(dc);
                             }
                         } catch(eD) {}
                     });
                 }
 
-                if (!isAdmin && email) {
+                // Como fetchUrl já filtrou estritamente por ownerFilter, atribuímos o email logado
+                // apenas em memória nos registros retornados para passar em addIfValid/cache isolado.
+                if (email) {
                     sList.forEach(c => {
-                        if (c && (!c.user_id || String(c.user_id) === String(clientCtx.id)) && !c.user_email) {
-                            c.user_email = email;
-                        }
+                        if (c && !c.user_email) c.user_email = email;
                     });
                 }
                 sList = sList.filter(c => window.DocIsolationGuard ? window.DocIsolationGuard.isRecordOwnedByClient(c, clientCtx) : false);
                 sList.forEach(c => {
-                    const cCpf = (c.cpf || '').replace(/\D/g, '');
-                    if (deactIds.has(String(c.id)) || (cCpf && deactCpfs.has(cCpf))) {
+                    if (deactIds.has(String(c.id))) {
                         c.status = 'Desativada';
                     }
                 });
@@ -2091,9 +2075,6 @@ function loadUserCnhs(user) {
                     const compactToCache = allCnhs.map(toLightCnhRecord);
                     const saveCompact = () => {
                         localStorage.setItem(userCnhsKey, JSON.stringify(compactToCache));
-                        if (isAdmin) {
-                            localStorage.setItem('happynation_admin_cnhs', JSON.stringify(compactToCache.slice(0, 120)));
-                        }
                     };
                     try {
                         saveCompact();
