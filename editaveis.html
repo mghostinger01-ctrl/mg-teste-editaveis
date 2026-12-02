@@ -3255,15 +3255,18 @@
                 if (!card) return;
 
                 card.style.display = 'flex';
-                // Desativa opacidade fosca para o Admin visualizar claramente
-                card.style.opacity = '1';
-                card.style.filter = 'none';
+                // Sobrescreve !important do modo dev apenas para o Admin visualizar nítido
+                card.style.setProperty('opacity', '1', 'important');
+                card.style.setProperty('filter', 'none', 'important');
                 card.style.cursor = 'pointer';
-                card.onclick = (e) => handleCardOptionClick(e, item.history || item.link);
+                const targetHist = item.history || item.link;
+                card.removeAttribute('onclick');
+                card.onclick = (e) => handleCardOptionClick(e, targetHist);
 
                 if (item.history) {
                     const prevBtn = card.querySelector('.btn-card-preview');
                     if (prevBtn) {
+                        prevBtn.removeAttribute('onclick');
                         prevBtn.onclick = (e) => {
                             if (e) {
                                 e.preventDefault();
@@ -3286,6 +3289,7 @@
                 // Libera o botão de emissão para o Admin navegar
                 const btn = card.querySelector('.btn-card-emitir');
                 if (btn) {
+                    btn.removeAttribute('onclick');
                     btn.href = item.link;
                     btn.onclick = (e) => {
                         if (e) {
@@ -3489,6 +3493,7 @@
             loadUserBalance();
             syncAndLoadPrices();
             applyAdminCatalogAccess();
+            window.addEventListener('load', applyAdminCatalogAccess);
 
             // Mensagem de bloqueio seguro para clientes caso tentem acesso direto
             try {
