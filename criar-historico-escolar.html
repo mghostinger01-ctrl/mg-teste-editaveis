@@ -226,9 +226,6 @@
         @media (max-width: 900px) {
             .header-right .header-link, .header-right .header-icon { display: none !important; }
         }
-            z-index: 1005;
-        }
-        .avatar-dropdown.show { display: block; }
         .dropdown-header { padding: 8px 10px; border-bottom: 1px solid #282c2d; margin-bottom: 4px; }
         .dropdown-name { font-size: 13px; font-weight: 700; color: #fff; }
         .dropdown-email { font-size: 11px; color: #94a3b8; word-break: break-all; }
@@ -247,41 +244,43 @@
         .dropdown-item:hover { background: #262b2c; color: #fff; }
         .dropdown-item.danger { color: #ef4444; }
 
-        /* ─── LAYOUT EDITOR + PRÉVIA ─── */
+        /* ─── LAYOUT EDITOR + PRÉVIA (PÁGINA ÚNICA COM SCROLL PARA BAIXO) ─── */
         .workspace {
+            max-width: 1460px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 20px 24px 72px;
             display: grid;
-            grid-template-columns: 440px 1fr;
-            gap: 0;
-            flex: 1;
-            min-height: calc(100vh - 62px);
+            grid-template-columns: 455px 1fr;
+            gap: 24px;
+            align-items: start;
         }
         @media (max-width: 1120px) {
-            .workspace { grid-template-columns: 1fr; }
+            .workspace {
+                grid-template-columns: 1fr;
+                padding: 14px 14px 56px;
+                gap: 18px;
+            }
         }
 
         .sidebar {
             background: var(--surface);
-            border-right: 1px solid var(--border);
-            padding: 18px;
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
             display: flex;
             flex-direction: column;
             gap: 14px;
-            height: calc(100vh - 62px);
-            overflow-y: auto;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
         }
-        @media (max-width: 1120px) {
-            .sidebar { height: auto; border-right: none; border-bottom: 1px solid var(--border); }
-        }
-
-        .sidebar::-webkit-scrollbar { width: 6px; }
-        .sidebar::-webkit-scrollbar-track { background: #0f1213; }
-        .sidebar::-webkit-scrollbar-thumb { background: #262b2e; border-radius: 4px; }
 
         .sidebar-top-title {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 8px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #1f2426;
         }
         .sidebar-top-title h1 {
             font-size: 16px;
@@ -296,84 +295,102 @@
             font-weight: 800;
             padding: 4px 10px;
             border-radius: 99px;
-            background: rgba(14, 165, 233, 0.14);
-            border: 1px solid rgba(14, 165, 233, 0.35);
-            color: #38bdf8;
+            background: rgba(0, 220, 130, 0.12);
+            border: 1px solid rgba(0, 220, 130, 0.32);
+            color: #00dc82;
         }
 
-        /* Abas de edição */
-        .tab-bar {
-            display: grid;
-            grid-template-columns: repeat(5, 1fr);
-            gap: 4px;
-            background: #0d1011;
-            padding: 4px;
-            border-radius: 10px;
-            border: 1px solid var(--border);
-        }
-        .tab-btn {
-            background: transparent;
-            border: none;
-            color: #94a3b8;
-            font-size: 10.5px;
-            font-weight: 700;
-            padding: 7px 3px;
-            border-radius: 7px;
-            cursor: pointer;
-            transition: all 0.2s;
-            text-align: center;
-        }
-        .tab-btn.active {
-            background: #0ea5e9;
-            color: #ffffff;
-            box-shadow: 0 2px 8px rgba(14, 165, 233, 0.35);
-        }
-        .tab-pane { display: none; flex-direction: column; gap: 12px; }
-        .tab-pane.active { display: flex; }
-
-        .section-card {
-            background: #111415;
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 14px;
+        .tab-pane {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 14px;
+        }
+
+        .section-card {
+            background: #181b1d;
+            border: 1px solid #23282b;
+            border-radius: 12px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 11px;
         }
         .section-lbl {
             font-size: 11px;
             font-weight: 800;
             text-transform: uppercase;
-            letter-spacing: 0.7px;
-            color: #38bdf8;
+            letter-spacing: 0.6px;
+            color: #00dc82;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 6px;
         }
-        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .adv-accordion {
+            border-top: 1px solid #24292c;
+            padding-top: 8px;
+            margin-top: 2px;
+        }
+        .adv-accordion summary {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: #94a3b8;
+            cursor: pointer;
+            list-style: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            user-select: none;
+            padding: 4px 2px;
+        }
+        .adv-accordion summary::-webkit-details-marker { display: none; }
+        .adv-accordion summary::after {
+            content: '▾';
+            font-size: 12px;
+            color: #64748b;
+            transition: transform 0.2s;
+        }
+        .adv-accordion[open] summary::after { transform: rotate(180deg); color: #00dc82; }
+        .adv-accordion[open] summary { color: #e2e8f0; margin-bottom: 10px; }
+        .adv-accordion-body {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-        .field { display: flex; flex-direction: column; gap: 4px; }
+        @media (max-width: 520px) {
+            .form-row, .form-row-3 { grid-template-columns: 1fr; }
+        }
+        .field { display: flex; flex-direction: column; gap: 5px; }
         .field label {
             font-size: 10.5px;
             font-weight: 700;
             color: #94a3b8;
             text-transform: uppercase;
-            letter-spacing: 0.3px;
+            letter-spacing: 0.35px;
         }
         .field input, .field textarea, .field select {
             width: 100%;
-            background: #0b0d0e;
-            border: 1px solid #262b2d;
+            background: #0e1112;
+            border: 1px solid #262b2e;
             border-radius: 8px;
-            padding: 8px 10px;
+            padding: 9px 11px;
             color: #f8fafc;
-            font-size: 12px;
+            font-family: var(--font-sans);
+            font-style: normal;
+            font-weight: 500;
+            font-size: 12.5px;
             outline: none;
-            transition: border-color 0.2s;
+            transition: border-color 0.2s, background 0.2s;
+        }
+        .field input::placeholder, .field textarea::placeholder {
+            color: #475569;
+            font-style: normal;
         }
         .field input:focus, .field textarea:focus, .field select:focus {
-            border-color: #0ea5e9;
+            border-color: #00dc82;
+            background: #0b0e10;
         }
         .field textarea { resize: vertical; min-height: 52px; line-height: 1.35; }
 
@@ -451,17 +468,43 @@
         }
         .grade-cell-inp:focus { border-color: #0ea5e9; background: #0e1620; }
 
-        .sidebar-actions {
+        .checkout-actions-card {
+            background: rgba(0, 220, 130, 0.05);
+            border: 1px solid rgba(0, 220, 130, 0.22);
+            border-radius: 12px;
+            padding: 16px;
             display: flex;
             flex-direction: column;
-            gap: 8px;
-            margin-top: auto;
-            padding-top: 8px;
+            gap: 12px;
+            margin-top: 6px;
         }
+        .checkout-price-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .checkout-price-lbl { font-size: 12px; color: #94a3b8; font-weight: 600; }
+        .checkout-price-val { font-size: 18px; font-weight: 800; color: #00dc82; line-height: 1.2; }
+        .btn-reset-defaults {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 6px 11px;
+            border-radius: 7px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid #2b3136;
+            color: #cbd5e1;
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .btn-reset-defaults:hover { background: rgba(255, 255, 255, 0.09); color: #fff; }
         .btn-generate {
             width: 100%;
-            background: linear-gradient(135deg, #00dc82 0%, #059669 100%);
-            color: #042416;
+            background: #00dc82;
+            color: #052214;
             border: none;
             border-radius: 10px;
             padding: 13px 16px;
@@ -472,42 +515,31 @@
             align-items: center;
             justify-content: center;
             gap: 8px;
-            box-shadow: 0 6px 20px rgba(0, 220, 130, 0.25);
+            box-shadow: 0 6px 20px rgba(0, 220, 130, 0.28);
             transition: all 0.2s;
         }
         .btn-generate:hover { transform: translateY(-1px); filter: brightness(1.06); }
         .btn-generate:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
-        .btn-secondary {
-            width: 100%;
-            background: #191d1f;
-            color: #e2e8f0;
-            border: 1px solid #2d3336;
-            border-radius: 10px;
-            padding: 10px 14px;
-            font-size: 12.5px;
-            font-weight: 700;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            transition: all 0.2s;
-        }
-        .btn-secondary:hover { background: #23282b; color: #fff; }
 
-        /* ─── ÁREA DE PRÉVIA ─── */
+        /* ─── ÁREA DE PRÉVIA (FIXA ENQUANTO ROLA O FORMULÁRIO) ─── */
         .preview-stage {
-            background: #0a0c0d;
+            background: #0d1011;
             background-image: radial-gradient(rgba(255,255,255,0.03) 1px, transparent 1px);
             background-size: 20px 20px;
+            border: 1px solid #1e2325;
+            border-radius: 16px;
             display: flex;
             flex-direction: column;
             align-items: center;
-            padding: 16px 24px 36px;
+            padding: 14px 20px 28px;
             overflow: auto;
-            height: calc(100vh - 62px);
+            position: sticky;
+            top: 80px;
+            max-height: calc(100vh - 98px);
         }
-        @media (max-width: 1120px) { .preview-stage { height: auto; } }
+        @media (max-width: 1120px) {
+            .preview-stage { position: static; max-height: none; height: auto; }
+        }
 
         .preview-toolbar {
             display: flex;
@@ -1097,32 +1129,15 @@
                 <span class="price-chip" id="sidebarPriceBadge">R$ 25,00</span>
             </div>
 
-            <!-- Abas -->
-            <div class="tab-bar">
-                <button type="button" class="tab-btn active" onclick="switchTab('escola', this)">Escola</button>
-                <button type="button" class="tab-btn" onclick="switchTab('ef', this)">Fundam.</button>
-                <button type="button" class="tab-btn" onclick="switchTab('eja', this)">EJA</button>
-                <button type="button" class="tab-btn" onclick="switchTab('estudos', this)">Estudos</button>
-                <button type="button" class="tab-btn" onclick="switchTab('assinaturas', this)">Assinat.</button>
-            </div>
-
-            <!-- ABA 1: ESCOLA & ALUNO -->
+            <!-- SEÇÃO 1: ESCOLA & ALUNO -->
             <div class="tab-pane active" id="tab-escola">
                 <div class="section-card">
                     <div class="section-lbl">
-                        <span>Cabeçalho da Instituição</span>
+                        <span>1. Escola &amp; Brasão</span>
                         <label class="mini-btn" style="cursor:pointer;">
                             Trocar Brasão
                             <input type="file" accept="image/*" style="display:none;" onchange="handleCustomLogo(event)">
                         </label>
-                    </div>
-                    <div class="field">
-                        <label>Prefeitura / Instituição (Linha 1)</label>
-                        <input type="text" id="inpPrefeitura" value="PREFEITURA MUNICIPAL TECNOTRENDS" oninput="syncPreview()">
-                    </div>
-                    <div class="field">
-                        <label>Secretaria / Órgão (Linha 2)</label>
-                        <input type="text" id="inpSecretaria" value="SECRETARIA MUNICIPAL DE EDUCAÇÃO" oninput="syncPreview()">
                     </div>
                     <div class="field">
                         <label>Nome da Escola / Centro de Estudos</label>
@@ -1138,38 +1153,47 @@
                             <input type="text" id="inpEmailCabecalho" value="EMAIL – tecnotrends@tecnotrends.com" oninput="syncPreview()">
                         </div>
                     </div>
-                    <div class="field">
-                        <label>Autorização / Diário Oficial</label>
-                        <input type="text" id="inpAutorizacao" value="AUTORIZAÇÃO –Registro de Autorização 555/55 – Diário Oficial – 25/03/2019" oninput="syncPreview()">
-                    </div>
-                    <div class="field">
-                        <label>Entidade Mantenedora (Linha 1)</label>
-                        <input type="text" id="inpMantenedora1" value="Entidade Mantenedora – PREFEITURA MUNICIPAL DE TECNOTRENDS –" oninput="syncPreview()">
-                    </div>
-                    <div class="field">
-                        <label>Entidade Mantenedora (Linha 2)</label>
-                        <input type="text" id="inpMantenedora2" value="SECRETARIA MUNICIPAL DE EDUCAÇÃO" oninput="syncPreview()">
-                    </div>
-                    <div class="field">
-                        <label>Título do Documento</label>
-                        <input type="text" id="inpDocTitle" value="HISTÓRICO ESCOLAR" oninput="syncPreview()">
-                    </div>
+                    <details class="adv-accordion">
+                        <summary>Detalhes institucionais do cabeçalho (Prefeitura / Autorização)</summary>
+                        <div class="adv-accordion-body">
+                            <div class="field">
+                                <label>Prefeitura / Instituição (Linha 1)</label>
+                                <input type="text" id="inpPrefeitura" value="PREFEITURA MUNICIPAL TECNOTRENDS" oninput="syncPreview()">
+                            </div>
+                            <div class="field">
+                                <label>Secretaria / Órgão (Linha 2)</label>
+                                <input type="text" id="inpSecretaria" value="SECRETARIA MUNICIPAL DE EDUCAÇÃO" oninput="syncPreview()">
+                            </div>
+                            <div class="field">
+                                <label>Autorização / Diário Oficial</label>
+                                <input type="text" id="inpAutorizacao" value="AUTORIZAÇÃO –Registro de Autorização 555/55 – Diário Oficial – 25/03/2019" oninput="syncPreview()">
+                            </div>
+                            <div class="field">
+                                <label>Entidade Mantenedora (Linha 1)</label>
+                                <input type="text" id="inpMantenedora1" value="Entidade Mantenedora – PREFEITURA MUNICIPAL DE TECNOTRENDS –" oninput="syncPreview()">
+                            </div>
+                            <div class="field">
+                                <label>Entidade Mantenedora (Linha 2)</label>
+                                <input type="text" id="inpMantenedora2" value="SECRETARIA MUNICIPAL DE EDUCAÇÃO" oninput="syncPreview()">
+                            </div>
+                        </div>
+                    </details>
                 </div>
 
                 <div class="section-card">
-                    <div class="section-lbl"><span>Identificação do Aluno</span></div>
+                    <div class="section-lbl"><span>2. Dados do Aluno</span></div>
                     <div class="field">
                         <label>Nome Completo do Aluno</label>
                         <input type="text" id="inpAlunoNome" value="João Bernardo Estones Gornir" oninput="syncPreview()">
                     </div>
                     <div class="form-row">
                         <div class="field">
-                            <label>INEP do Aluno</label>
-                            <input type="text" id="inpAlunoInep" value="" oninput="syncPreview()">
-                        </div>
-                        <div class="field">
                             <label>Matrícula</label>
                             <input type="text" id="inpMatricula" value="292365" oninput="syncPreview()">
+                        </div>
+                        <div class="field">
+                            <label>INEP do Aluno</label>
+                            <input type="text" id="inpAlunoInep" value="" placeholder="Opcional" oninput="syncPreview()">
                         </div>
                     </div>
                     <div class="form-row-3">
@@ -1199,49 +1223,50 @@
                 </div>
             </div>
 
-            <!-- ABA 2: ENSINO FUNDAMENTAL -->
+            <!-- SEÇÃO 2: ENSINO FUNDAMENTAL -->
             <div class="tab-pane" id="tab-ef">
                 <div class="section-card">
                     <div class="section-lbl">
-                        <span>Notas &amp; Carga Horária (1º ao 8º Ano)</span>
+                        <span>3. Notas — Ensino Fundamental (1º ao 8º Ano)</span>
                         <button type="button" class="mini-btn green" onclick="recalcTotalEF()">Somar CH</button>
                     </div>
-                    <p style="font-size:11px; color:#94a3b8; line-height:1.35;">Deixe "---" para colunas sem notas cursadas. Clique em "Somar CH" para atualizar a Carga Horária Total automaticamente.</p>
-                    <div class="grade-editor-scroll">
+                    <div class="grade-editor-scroll" style="max-height:310px;">
                         <table class="grade-editor-table" id="efEditorTable"></table>
                     </div>
                 </div>
             </div>
 
-            <!-- ABA 3: EJA ESTÁGIOS -->
+            <!-- SEÇÃO 3: EJA ESTÁGIOS -->
             <div class="tab-pane" id="tab-eja">
                 <div class="section-card">
                     <div class="section-lbl">
-                        <span>Educação de Jovens e Adultos (Estágios 1 a 5)</span>
+                        <span>4. Notas — EJA (Estágios 1 a 5)</span>
                         <button type="button" class="mini-btn green" onclick="recalcTotalEJA()">Somar CH</button>
                     </div>
-                    <div class="grade-editor-scroll">
+                    <div class="grade-editor-scroll" style="max-height:280px;">
                         <table class="grade-editor-table" id="ejaEditorTable"></table>
                     </div>
-                </div>
-                <div class="section-card">
-                    <div class="section-lbl"><span>Tabela Lateral de Equivalência</span></div>
-                    <div class="field">
-                        <label>Linhas de Equivalência (1 por linha)</label>
-                        <textarea id="inpEquivalencia" rows="6" oninput="syncPreview()">Estágio I – 1°ano
+                    <details class="adv-accordion">
+                        <summary>Texto lateral de equivalência EJA (Opcional)</summary>
+                        <div class="adv-accordion-body">
+                            <div class="field">
+                                <label>Linhas de Equivalência (1 por linha)</label>
+                                <textarea id="inpEquivalencia" rows="5" oninput="syncPreview()">Estágio I – 1°ano
 Estágio II – 2° e 3°ano
 Estágio III – 4° e 5°ano
 Estágio IV – 6° e 7°ano
 Estágio V – 8° e 9°ano</textarea>
-                    </div>
+                            </div>
+                        </div>
+                    </details>
                 </div>
             </div>
 
-            <!-- ABA 4: ESTUDOS REALIZADOS, OBS & ASSINATURAS -->
+            <!-- SEÇÃO 4: ESTUDOS REALIZADOS & OBSERVAÇÕES -->
             <div class="tab-pane" id="tab-estudos">
                 <div class="section-card">
                     <div class="section-lbl">
-                        <span>Estudos Realizados no Ensino Fundamental</span>
+                        <span>5. Estudos Realizados</span>
                         <button type="button" class="mini-btn" onclick="addStudyRow()">+ Série</button>
                     </div>
                     <div id="studiesEditorList" style="display:flex; flex-direction:column; gap:6px;"></div>
@@ -1249,7 +1274,7 @@ Estágio V – 8° e 9°ano</textarea>
 
                 <div class="section-card">
                     <div class="section-lbl">
-                        <span>Observações, Código &amp; Assinaturas</span>
+                        <span>6. Observações, Código &amp; Rodapé</span>
                         <button type="button" class="mini-btn" onclick="gerarNovoCodigo()">Novo Código</button>
                     </div>
                     <div class="field">
@@ -1269,14 +1294,14 @@ Estágio V – 8° e 9°ano</textarea>
                     <div class="form-row-3">
                         <div class="field">
                             <label>Data (Acima da Linha)</label>
-                            <input type="text" id="inpDataTexto" value="" placeholder="Em branco ou data" oninput="syncPreview()">
+                            <input type="text" id="inpDataTexto" value="" placeholder="Opcional" oninput="syncPreview()">
                         </div>
                         <div class="field">
                             <label>Nome do Diretor</label>
                             <input type="text" id="inpDiretorNome" value="Marcio Andrade Silva" oninput="syncPreview()">
                         </div>
                         <div class="field">
-                            <label>Nome Secretário(a)</label>
+                            <label>Secretário(a)</label>
                             <input type="text" id="inpSecretarioNome" value="" placeholder="Opcional" oninput="syncPreview()">
                         </div>
                     </div>
@@ -1287,12 +1312,12 @@ Estágio V – 8° e 9°ano</textarea>
                 </div>
             </div>
 
-            <!-- ABA 5: ASSINATURAS MANUSCRITAS (DIRETOR + SECRETÁRIO ESCOLAR) -->
+            <!-- SEÇÃO 5: ASSINATURAS MANUSCRITAS -->
             <div class="tab-pane" id="tab-assinaturas">
                 <!-- 1. ASSINATURA DO DIRETOR -->
                 <div class="section-card">
                     <div class="section-lbl">
-                        <span>Assinatura 1 — Diretor</span>
+                        <span>7. Assinatura — Diretor</span>
                         <label style="display:inline-flex; align-items:center; gap:5px; font-size:10px; color:#cbd5e1; cursor:pointer;">
                             <input type="checkbox" id="chkSigDir" checked onchange="renderHistoricoSignatures()">
                             <span>Exibir</span>
@@ -1324,7 +1349,7 @@ Estágio V – 8° e 9°ano</textarea>
                 <!-- 2. ASSINATURA DO SECRETÁRIO ESCOLAR -->
                 <div class="section-card">
                     <div class="section-lbl">
-                        <span>Assinatura 2 — Secretário Escolar</span>
+                        <span>8. Assinatura — Secretário Escolar</span>
                         <label style="display:inline-flex; align-items:center; gap:5px; font-size:10px; color:#cbd5e1; cursor:pointer;">
                             <input type="checkbox" id="chkSigSec" checked onchange="renderHistoricoSignatures()">
                             <span>Exibir</span>
@@ -1354,22 +1379,26 @@ Estágio V – 8° e 9°ano</textarea>
                 </div>
             </div>
 
-            <!-- BOTÕES DE EMISSÃO -->
-            <div class="sidebar-actions">
+            <!-- CHECKOUT & EMISSÃO (PADRÃO ÚNICO) -->
+            <div class="checkout-actions-card">
+                <div class="checkout-price-row">
+                    <div>
+                        <div class="checkout-price-lbl">Valor da Emissão:</div>
+                        <div class="checkout-price-val" id="custoHistoricoDisplay">R$ 25,00</div>
+                    </div>
+                    <button type="button" class="btn-reset-defaults" onclick="if(confirm('Restaurar dados padrão do histórico?')) window.location.reload();" title="Restaurar dados padrão">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>
+                        <span>Restaurar Padrão</span>
+                    </button>
+                </div>
+
                 <button type="button" class="btn-generate" id="btnGerarPdf" onclick="gerarPdfHistorico()">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                         <polyline points="7 10 12 15 17 10"/>
                         <line x1="12" y1="15" x2="12" y2="3"/>
                     </svg>
-                    <span id="btnGerarTxt">Gerar PDF — Histórico Escolar</span>
-                </button>
-                <button type="button" class="btn-secondary" onclick="baixarImagemPng()">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-                        <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/>
-                        <polyline points="21 15 16 10 5 21"/>
-                    </svg>
-                    Baixar Imagem PNG (Alta Definição)
+                    <span id="btnGerarTxt">Gerar Histórico em PDF • R$ 25,00</span>
                 </button>
             </div>
         </aside>
@@ -1858,7 +1887,8 @@ Estágio V – 8° e 9°ano</textarea>
             setTxt('inpAutorizacao', 'prevAutorizacao');
             setTxt('inpMantenedora1', 'prevMantenedora1');
             setTxt('inpMantenedora2', 'prevMantenedora2');
-            setTxt('inpDocTitle', 'prevDocTitle');
+            const prevTitleEl = document.getElementById('prevDocTitle');
+            if (prevTitleEl) prevTitleEl.textContent = 'HISTÓRICO ESCOLAR';
 
             setTxt('inpAlunoNome', 'prevAlunoNome');
             setTxt('inpAlunoInep', 'prevAlunoInep');
@@ -2032,7 +2062,7 @@ Estágio V – 8° e 9°ano</textarea>
 
         const HIST_FIELD_IDS = [
             'inpPrefeitura','inpSecretaria','inpEscola','inpInepEscola','inpEmailCabecalho',
-            'inpAutorizacao','inpMantenedora1','inpMantenedora2','inpDocTitle',
+            'inpAutorizacao','inpMantenedora1','inpMantenedora2',
             'inpAlunoNome','inpAlunoInep','inpMatricula','inpNaturalidade','inpNacionalidade',
             'inpNascimento','inpFiliacao','inpNis','inpEquivalencia','inpObs','inpCodSeguranca',
             'inpDefinicoes','inpDataTexto','inpDiretorNome','inpSecretarioNome','inpEmailRodape',
@@ -2187,7 +2217,12 @@ Estágio V – 8° e 9°ano</textarea>
 
                 const pSaved = parseFloat(localStorage.getItem('happynation_historico_escolar_price') || '25');
                 if (!isNaN(pSaved) && pSaved > 0) docCost = pSaved;
-                document.getElementById('sidebarPriceBadge').textContent = 'R$ ' + docCost.toFixed(2).replace('.', ',');
+                const costFmt = 'R$ ' + docCost.toFixed(2).replace('.', ',');
+                document.getElementById('sidebarPriceBadge').textContent = costFmt;
+                const cHistEl = document.getElementById('custoHistoricoDisplay');
+                if (cHistEl) cHistEl.textContent = costFmt;
+                const bTxt = document.getElementById('btnGerarTxt');
+                if (bTxt) bTxt.textContent = 'Gerar Histórico em PDF • ' + costFmt;
             } catch(e) {}
         }
 

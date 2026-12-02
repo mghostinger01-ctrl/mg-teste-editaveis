@@ -198,7 +198,7 @@
             max-width: 1440px;
             width: 100%;
             margin: 0 auto;
-            padding: 24px 20px 120px 20px;
+            padding: 24px 20px 48px 20px;
             display: grid;
             grid-template-columns: 460px 1fr;
             gap: 24px;
@@ -209,7 +209,7 @@
         @media (max-width: 1200px) {
             .workspace-grid { 
                 grid-template-columns: 1fr; 
-                padding: 16px 14px 120px 14px;
+                padding: 16px 14px 48px 14px;
             }
         }
 
@@ -1752,20 +1752,6 @@ Prazo para pagamento: 20 minutos após a emissão deste prontuário.</div>
         </main>
     </div>
 
-    <!-- BARRA INFERIOR DE FINALIZAÇÃO -->
-    <div class="bottom-action-bar">
-        <div class="cost-desc">
-            Emissão do Prontuário: <strong>R$ 26,00</strong> • O PDF gerado contém as <strong>2 vias completas</strong>
-        </div>
-        <div class="btn-group">
-            <a href="prontuario.html" class="btn-cancel">Cancelar</a>
-            <button type="button" class="btn-generate" id="btnGerarPdf" onclick="gerarPdfProntuario()">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                <span>Gerar PDF (2 Páginas)</span>
-            </button>
-        </div>
-    </div>
-
     <script>
 
 function formatarMunicipioUfLimpo(input, candUf) {
@@ -2393,14 +2379,14 @@ function formatarMunicipioUfLimpo(input, candUf) {
             // Carrega preço dinâmico do prontuário (admin pode alterar)
             (function loadProntuarioPrice() {
                 var custo = parseFloat(localStorage.getItem('happynation_prontuario_price')) || 26.00;
-                var el = document.querySelector('.cost-desc strong') || document.querySelector('.bottom-action-bar strong');
+                var el = document.getElementById('custoProntuarioDisplay');
                 if (el) el.textContent = 'R$ ' + custo.toFixed(2).replace('.', ',');
                 fetch('api/config').then(function(r){ return r.json(); }).then(function(res){
                     if (res && res.data && res.data.prontuario_price) {
                         var newCusto = parseFloat(res.data.prontuario_price);
                         if (!isNaN(newCusto)) {
                             localStorage.setItem('happynation_prontuario_price', res.data.prontuario_price);
-                            var el2 = document.querySelector('.cost-desc strong') || document.querySelector('.bottom-action-bar strong');
+                            var el2 = document.getElementById('custoProntuarioDisplay');
                             if (el2) el2.textContent = 'R$ ' + newCusto.toFixed(2).replace('.', ',');
                         }
                     }
@@ -2413,7 +2399,7 @@ function formatarMunicipioUfLimpo(input, candUf) {
                 priceBc.onmessage = function(ev) {
                     if (ev.data && ev.data.type === 'price_update' && ev.data.chave === 'prontuario_price') {
                         localStorage.setItem('happynation_prontuario_price', ev.data.valor);
-                        var el = document.querySelector('.cost-desc strong') || document.querySelector('.bottom-action-bar strong');
+                        var el = document.getElementById('custoProntuarioDisplay');
                         if (el) el.textContent = 'R$ ' + parseFloat(ev.data.valor).toFixed(2).replace('.', ',');
                     }
                 };
