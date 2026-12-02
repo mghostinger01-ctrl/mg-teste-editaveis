@@ -355,6 +355,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-client.js"></script>
     <script src="js/tickets-sync.js"></script>
+    <script src="js/avisos-sync.js"></script>
     <script src="js/security-guard.js"></script>
     <script src="js/ip-security.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2659,6 +2660,15 @@
                         </div>
                     </li>
                     <li>
+                        <div class="nav-item" onclick="switchTab('avisos', this)">
+                            <div class="nav-item-left">
+                                <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+                                <span>Avisos (Sino)</span>
+                            </div>
+                            <span class="nav-badge" id="badgeAdminAvisos" style="background:rgba(239,68,68,0.18); color:#f87171; border:1px solid rgba(239,68,68,0.35); display:none;">0</span>
+                        </div>
+                    </li>
+                    <li>
                         <div class="nav-item" onclick="switchTab('suporte', this)">
                             <div class="nav-item-left">
                                 <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
@@ -4194,6 +4204,83 @@
                 </div>
             </div>
 
+            <!-- TAB: AVISOS AOS CLIENTES (SININHO EM TEMPO REAL) -->
+            <div class="view-panel" id="view-avisos">
+                <div class="section-header" style="margin-bottom:18px;">
+                    <div class="sec-title-group">
+                        <div class="sec-title" style="display:flex; align-items:center; gap:8px;">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                            <span>Avisos & Notificações no Sininho</span>
+                        </div>
+                        <div class="sec-subtitle">Tudo o que você publicar aqui aparece imediatamente em tempo real para os clientes com o sininho vermelho e o contador de não lidas.</div>
+                    </div>
+                </div>
+
+                <div class="grid-2" style="align-items:start; gap:20px;">
+                    <!-- COLUNA 1: ENVIAR NOVO AVISO -->
+                    <div class="cfg-card" style="border: 1px solid rgba(239,68,68,0.28); background: linear-gradient(160deg, #181a1d, #1b1416); padding:20px; border-radius:12px;">
+                        <div class="cfg-label" style="display:flex; align-items:center; justify-content:space-between; margin-bottom:6px;">
+                            <span style="display:flex; align-items:center; gap:10px;">
+                                <div style="width:30px; height:30px; border-radius:8px; background:rgba(239,68,68,0.16); display:flex; align-items:center; justify-content:center; color:#ef4444;">🔔</div>
+                                <strong style="font-size:14.5px; color:#fff;">Publicar Novo Aviso</strong>
+                            </span>
+                            <span style="font-size:11px; padding:3px 10px; border-radius:20px; background:rgba(0,220,130,0.15); color:#00dc82; font-weight:700; border:1px solid rgba(0,220,130,0.3);">Tempo Real</span>
+                        </div>
+                        <div class="cfg-subtext" style="margin-bottom:16px;">Os clientes online recebem o alerta instantaneamente e o sino fica vermelho com o número de avisos não lidos.</div>
+
+                        <div style="display:flex; flex-direction:column; gap:14px;">
+                            <div>
+                                <label style="font-size:11.5px; color:var(--text-secondary); display:block; margin-bottom:5px; font-weight:600;">Título do Aviso *</label>
+                                <input type="text" class="cfg-input" id="avisoInputTitulo" placeholder="Ex: Novo editor CRLV disponível! / Aviso importante" style="height:40px;">
+                            </div>
+
+                            <div>
+                                <label style="font-size:11.5px; color:var(--text-secondary); display:block; margin-bottom:5px; font-weight:600;">Tipo / Destaque</label>
+                                <select class="cfg-input" id="avisoInputTipo" style="cursor:pointer; height:40px;">
+                                    <option value="aviso">📢 Aviso Geral</option>
+                                    <option value="importante">⚠️ Importante / Atenção</option>
+                                    <option value="novidade">✨ Novidade / Atualização</option>
+                                    <option value="urgente">🚨 Urgente</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label style="font-size:11.5px; color:var(--text-secondary); display:block; margin-bottom:5px; font-weight:600;">Mensagem do Aviso *</label>
+                                <textarea class="cfg-input" id="avisoInputMensagem" rows="4" style="resize:vertical; min-height:105px; line-height:1.5;" placeholder="Digite aqui o comunicado completo que o cliente vai ler ao clicar no sininho..."></textarea>
+                            </div>
+
+                            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                <span style="font-size:11px; color:#64748b; width:100%; font-weight:600;">Modelos rápidos:</span>
+                                <button type="button" onclick="prefillAdminAviso('novidade')" style="font-size:11px; padding:4px 10px; border-radius:6px; border:1px solid rgba(0,220,130,0.3); background:rgba(0,220,130,0.1); color:#00dc82; cursor:pointer; font-weight:600;">✨ Novo módulo liberado</button>
+                                <button type="button" onclick="prefillAdminAviso('manutencao')" style="font-size:11px; padding:4px 10px; border-radius:6px; border:1px solid rgba(245,158,11,0.3); background:rgba(245,158,11,0.1); color:#fbbf24; cursor:pointer; font-weight:600;">⚠️ Manutenção / Ajuste</button>
+                                <button type="button" onclick="prefillAdminAviso('urgente')" style="font-size:11px; padding:4px 10px; border-radius:6px; border:1px solid rgba(239,68,68,0.3); background:rgba(239,68,68,0.1); color:#f87171; cursor:pointer; font-weight:600;">🚨 Comunicado urgente</button>
+                            </div>
+
+                            <button id="btnEnviarAviso" type="button" onclick="publishAdminAviso()" style="background:#ef4444; color:#fff; border:none; border-radius:8px; padding:12px 18px; font-size:13.5px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 16px rgba(239,68,68,0.3);">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                                <span>Enviar Aviso para Todos os Clientes</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- COLUNA 2: HISTÓRICO DE AVISOS ATIVOS -->
+                    <div class="cfg-card" style="border: 1px solid var(--border-color); background: #161819; padding:20px; border-radius:12px;">
+                        <div class="cfg-label" style="display:flex; align-items:center; justify-content:space-between; margin-bottom:4px;">
+                            <span style="display:flex; align-items:center; gap:8px;">
+                                <strong style="font-size:14.5px; color:#fff;">Avisos Ativos no Sininho</strong>
+                            </span>
+                            <div style="display:flex; align-items:center; gap:8px;">
+                                <span id="adminAvisosCountBadge" style="font-size:11px; padding:3px 10px; border-radius:20px; background:rgba(239,68,68,0.14); color:#f87171; font-weight:700; border:1px solid rgba(239,68,68,0.28);">0 avisos</span>
+                                <button type="button" onclick="loadAdminAvisos(true)" style="background:rgba(255,255,255,0.05); border:1px solid #2b3136; color:#94a3b8; border-radius:6px; padding:4px 9px; font-size:11px; cursor:pointer;">↻ Atualizar</button>
+                            </div>
+                        </div>
+                        <div class="cfg-subtext" style="margin-bottom:14px;">Lista exibida no sininho de todos os clientes. Você pode remover qualquer aviso quando quiser:</div>
+
+                        <div id="adminAvisosList" style="display:flex; flex-direction:column; gap:10px; max-height:520px; overflow-y:auto; padding-right:4px;"></div>
+                    </div>
+                </div>
+            </div>
+
             <!-- TAB: CONTATO & COMUNIDADE -->
             <div class="view-panel" id="view-contato">
                 <div class="section-header">
@@ -5235,6 +5322,9 @@
             }
             if (panelId === 'atualizacoes') {
                 renderRoadmapAdmin();
+            }
+            if (panelId === 'avisos') {
+                loadAdminAvisos(true);
             }
             if (panelId === 'contato') {
                 loadContactConfigs();
@@ -11051,6 +11141,7 @@
             if (typeof loadContactConfigs === 'function') loadContactConfigs();
             if (typeof loadDomainsConfig === 'function') loadDomainsConfig();
             if (typeof renderRoadmapAdmin === 'function') renderRoadmapAdmin();
+            if (typeof loadAdminAvisos === 'function') { loadAdminAvisos(true); if (window.MGAvisosSync) window.MGAvisosSync.onChange(renderAdminAvisos); }
             restoreActiveTab();
 
             // Carrega dados oficiais em tempo real direto do banco PostgreSQL / Supabase
@@ -11861,11 +11952,122 @@
             window.open(val, '_blank');
         }
 
+        // ─── SISTEMA DE AVISOS AOS CLIENTES (SININHO EM TEMPO REAL) ────────────
+        const ADMIN_AVISO_TIPO_META = {
+            aviso: { label: 'Aviso Geral', icon: '📢', color: '#38bdf8', bg: 'rgba(56,189,248,0.14)', border: 'rgba(56,189,248,0.32)' },
+            importante: { label: 'Importante', icon: '⚠️', color: '#f59e0b', bg: 'rgba(245,158,11,0.14)', border: 'rgba(245,158,11,0.35)' },
+            novidade: { label: 'Novidade', icon: '✨', color: '#00dc82', bg: 'rgba(0,220,130,0.14)', border: 'rgba(0,220,130,0.32)' },
+            urgente: { label: 'Urgente', icon: '🚨', color: '#ef4444', bg: 'rgba(239,68,68,0.16)', border: 'rgba(239,68,68,0.38)' }
+        };
+        function escapeAvisoHtml(str) {
+            return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+        function prefillAdminAviso(kind) {
+            const tEl = document.getElementById('avisoInputTitulo');
+            const tyEl = document.getElementById('avisoInputTipo');
+            const mEl = document.getElementById('avisoInputMensagem');
+            if (!tEl || !tyEl || !mEl) return;
+            if (kind === 'novidade') {
+                tyEl.value = 'novidade';
+                tEl.value = 'Novo módulo disponível no painel!';
+                mEl.value = 'Confira a nova atualização liberada na aba de Documentos Editáveis.';
+            } else if (kind === 'manutencao') {
+                tyEl.value = 'importante';
+                tEl.value = 'Aviso de manutenção programada';
+                mEl.value = 'Estamos realizando melhorias no sistema. Caso note qualquer instabilidade, aguarde alguns minutos.';
+            } else {
+                tyEl.value = 'urgente';
+                tEl.value = 'Comunicado importante da Administração';
+                mEl.value = 'Atenção clientes: leia este aviso com atenção ou entre em contato com o suporte.';
+            }
+            tEl.focus();
+        }
+        function renderAdminAvisos(list) {
+            const items = Array.isArray(list) ? list : (window.MGAvisosSync ? window.MGAvisosSync.getNotices() : []);
+            const countEl = document.getElementById('adminAvisosCountBadge');
+            if (countEl) countEl.textContent = items.length + (items.length === 1 ? ' aviso' : ' avisos');
+            const navBadge = document.getElementById('badgeAdminAvisos');
+            if (navBadge) {
+                navBadge.textContent = String(items.length);
+                navBadge.style.display = items.length > 0 ? 'inline-flex' : 'none';
+            }
+            const box = document.getElementById('adminAvisosList');
+            if (!box) return;
+            if (!items.length) {
+                box.innerHTML = '<div style="text-align:center;padding:34px 16px;background:rgba(255,255,255,0.01);border:1px dashed #282d31;border-radius:10px;"><div style="font-size:28px;margin-bottom:8px;">🔔</div><div style="color:#fff;font-size:13px;font-weight:700;">Nenhum aviso ativo</div><div style="color:#64748b;font-size:12px;margin-top:4px;">Digite ao lado e clique em Enviar para notificar todos os clientes em tempo real.</div></div>';
+                return;
+            }
+            box.innerHTML = items.map(item => {
+                const meta = ADMIN_AVISO_TIPO_META[item.tipo] || ADMIN_AVISO_TIPO_META.aviso;
+                let dataFmt = '';
+                try { dataFmt = new Date(item.created_at).toLocaleString('pt-BR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' }); } catch(e){}
+                const safeId = escapeAvisoHtml(item.id);
+                return `<div style="background:#13161a;border:1px solid #1e2328;border-left:3px solid ${meta.color};border-radius:10px;padding:13px 15px;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                        <span style="font-size:10.5px;padding:2px 8px;border-radius:6px;background:${meta.bg};color:${meta.color};border:1px solid ${meta.border};font-weight:800;">${meta.icon} ${meta.label}</span>
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <span style="font-size:11px;color:#64748b;">${escapeAvisoHtml(dataFmt)}</span>
+                            <button type="button" onclick="deleteAdminAviso('${safeId}')" title="Remover aviso" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.28);color:#ef4444;border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer;">🗑️ Excluir</button>
+                        </div>
+                    </div>
+                    <div style="font-size:13.5px;font-weight:700;color:#fff;margin-bottom:4px;">${escapeAvisoHtml(item.titulo)}</div>
+                    <div style="font-size:12px;color:#cbd5e1;line-height:1.5;white-space:pre-wrap;">${escapeAvisoHtml(item.mensagem)}</div>
+                </div>`;
+            }).join('');
+        }
+        async function loadAdminAvisos(forceCloud) {
+            if (!window.MGAvisosSync) return;
+            if (forceCloud) {
+                const list = await window.MGAvisosSync.fetchNotices();
+                renderAdminAvisos(list);
+            } else {
+                renderAdminAvisos(window.MGAvisosSync.getNotices());
+            }
+        }
+        async function publishAdminAviso() {
+            const tEl = document.getElementById('avisoInputTitulo');
+            const tyEl = document.getElementById('avisoInputTipo');
+            const mEl = document.getElementById('avisoInputMensagem');
+            const btn = document.getElementById('btnEnviarAviso');
+            const titulo = (tEl?.value || '').trim();
+            const mensagem = (mEl?.value || '').trim();
+            const tipo = tyEl?.value || 'aviso';
+            if (!titulo && !mensagem) {
+                alert('Digite pelo menos o título ou a mensagem do aviso.');
+                tEl?.focus();
+                return;
+            }
+            if (btn) btn.disabled = true;
+            try {
+                if (!window.MGAvisosSync) throw new Error('Módulo MGAvisosSync não carregado.');
+                await window.MGAvisosSync.publishNotice({ titulo, mensagem, tipo, autor: 'Administração MG' });
+                if (tEl) tEl.value = '';
+                if (mEl) mEl.value = '';
+                renderAdminAvisos();
+                if (typeof showToast === 'function') showToast('🔔 Aviso publicado e enviado em tempo real para todos os clientes!');
+            } catch (err) {
+                alert('Erro ao enviar aviso: ' + (err.message || err));
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+        async function deleteAdminAviso(id) {
+            if (!id || !window.MGAvisosSync) return;
+            if (!confirm('Remover este aviso do sininho dos clientes?')) return;
+            await window.MGAvisosSync.deleteNotice(id);
+            renderAdminAvisos();
+            if (typeof showToast === 'function') showToast('🗑️ Aviso removido.');
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             if (typeof window.__isAdminGateAuthorized === 'function' && window.__isAdminGateAuthorized()) {
                 loadContactConfigs();
                 loadCloakerConfigs();
                 restoreActiveTab();
+                if (window.MGAvisosSync) {
+                    window.MGAvisosSync.onChange(list => renderAdminAvisos(list));
+                    loadAdminAvisos(true);
+                }
             }
         });
 

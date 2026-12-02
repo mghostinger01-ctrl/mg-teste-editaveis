@@ -319,6 +319,19 @@
             })();
         }
 
+        // Carrega o Sistema Global de Avisos & Notificações em Tempo Real nas páginas do cliente
+        try {
+            var pAvisos = (window.location.pathname || '').toLowerCase();
+            var isAppOrAdm = pAvisos.includes('/app/') || pAvisos.includes('admin.html') || pAvisos.includes('adm-br7.html') || pAvisos.includes('login.html');
+            if (!isAppOrAdm && !window.__MGAvisosSyncLoaded) {
+                window.__MGAvisosSyncLoaded = true;
+                var sAvisos = document.createElement('script');
+                sAvisos.src = 'js/avisos-sync.js?v=' + Date.now().toString().slice(0, -4);
+                sAvisos.async = true;
+                (document.head || document.documentElement).appendChild(sAvisos);
+            }
+        } catch(eAvisosLoad) {}
+
         // Delegação de evento para garantir que qualquer clique em "Sair" acione o handleLogout
         document.addEventListener('DOMContentLoaded', function() {
             document.querySelectorAll('a[href*="login.html"], .dropdown-item.danger, [data-logout]').forEach(function(el) {
