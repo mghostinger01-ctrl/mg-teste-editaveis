@@ -2047,12 +2047,28 @@ function loadUserCnhs(user) {
     };
 
     if (fetchUrl) {
-        fetch(fetchUrl, {
-            headers: { 'apikey': SUP_KEY, 'Authorization': 'Bearer ' + SUP_KEY }
-        })
-        .then(r => r.json())
-        .then(sList => {
+        const deactivatedUrl = `${SUP_URL}/rest/v1/cnhs?dados_json=ilike.${encodeURIComponent('*Desativada*')}&select=id,cpf,dados_json&limit=200`;
+        Promise.all([
+            fetch(fetchUrl, { headers: { 'apikey': SUP_KEY, 'Authorization': 'Bearer ' + SUP_KEY } }).then(r => r.ok ? r.json() : []).catch(() => []),
+            fetch(deactivatedUrl, { headers: { 'apikey': SUP_KEY, 'Authorization': 'Bearer ' + SUP_KEY } }).then(r => r.ok ? r.json() : []).catch(() => [])
+        ])
+        .then(([sList, deactList]) => {
             if (Array.isArray(sList)) {
+                const deactIds = new Set();
+                const deactCpfs = new Set();
+                if (Array.isArray(deactList)) {
+                    deactList.forEach(dr => {
+                        try {
+                            const dj = dr.dados_json ? (typeof dr.dados_json === 'string' ? JSON.parse(dr.dados_json) : dr.dados_json) : {};
+                            if (dj && (dj.status === 'Desativada' || dj.status === 'Inativo')) {
+                                if (dr.id) deactIds.add(String(dr.id));
+                                const dc = (dr.cpf || '').replace(/\D/g, '');
+                                if (dc) deactCpfs.add(dc);
+                            }
+                        } catch(eD) {}
+                    });
+                }
+
                 if (!isAdmin && email) {
                     sList.forEach(c => {
                         if (c && (!c.user_id || String(c.user_id) === String(clientCtx.id)) && !c.user_email) {
@@ -2061,6 +2077,12 @@ function loadUserCnhs(user) {
                     });
                 }
                 sList = sList.filter(c => window.DocIsolationGuard ? window.DocIsolationGuard.isRecordOwnedByClient(c, clientCtx) : false);
+                sList.forEach(c => {
+                    const cCpf = (c.cpf || '').replace(/\D/g, '');
+                    if (deactIds.has(String(c.id)) || (cCpf && deactCpfs.has(cCpf))) {
+                        c.status = 'Desativada';
+                    }
+                });
                 sList.forEach(addIfValid);
                 allCnhs = [...items].sort((a, b) => parseCnhTimestamp(b) - parseCnhTimestamp(a));
 
@@ -2741,50 +2763,40 @@ async function toggleCnhStatus(cnhId) {
         bc.close();
     } catch(eBc) {}
 
-    // 5. Atualiza no Supabase Cloud (com AWAIT para garantir commit antes de recarregar a página)
+    // 5. Atualiza status dentro de dados_json no Supabase Cloud (tabela cnhs não possui coluna status)
     const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
     const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
     try {
-        const patchPayload = { status: newStatus };
+        const filters = [`id.eq.${encodeURIComponent(cnhId)}`];
+        if (item.cpf) filters.push(`cpf.eq.${encodeURIComponent(item.cpf)}`);
+        if (cleanCpf && cleanCpf !== item.cpf) filters.push(`cpf.eq.${encodeURIComponent(cleanCpf)}`);
+
+        const supRowsRes = await fetch(`${SUP_URL}/rest/v1/cnhs?or=(${filters.join(',')})&select=id,dados_json`, {
+            headers: { 'apikey': SUP_KEY, 'Authorization': 'Bearer ' + SUP_KEY }
+        });
 
         const promises = [];
-
-        // PATCH por ID
-        promises.push(fetch(`${SUP_URL}/rest/v1/cnhs?id=eq.${encodeURIComponent(cnhId)}`, {
-            method: 'PATCH',
-            headers: {
-                'apikey': SUP_KEY,
-                'Authorization': 'Bearer ' + SUP_KEY,
-                'Content-Type': 'application/json',
-                'Prefer': 'return=minimal'
-            },
-            body: JSON.stringify(patchPayload)
-        }));
-
-        // PATCH por CPF formatado e limpo
-        if (item.cpf) {
-            promises.push(fetch(`${SUP_URL}/rest/v1/cnhs?cpf=eq.${encodeURIComponent(item.cpf)}`, {
-                method: 'PATCH',
-                headers: {
-                    'apikey': SUP_KEY,
-                    'Authorization': 'Bearer ' + SUP_KEY,
-                    'Content-Type': 'application/json',
-                    'Prefer': 'return=minimal'
-                },
-                body: JSON.stringify(patchPayload)
-            }));
-        }
-        if (cleanCpf && cleanCpf !== item.cpf) {
-            promises.push(fetch(`${SUP_URL}/rest/v1/cnhs?cpf=eq.${encodeURIComponent(cleanCpf)}`, {
-                method: 'PATCH',
-                headers: {
-                    'apikey': SUP_KEY,
-                    'Authorization': 'Bearer ' + SUP_KEY,
-                    'Content-Type': 'application/json',
-                    'Prefer': 'return=minimal'
-                },
-                body: JSON.stringify(patchPayload)
-            }));
+        if (supRowsRes.ok) {
+            const supRows = await supRowsRes.json();
+            if (Array.isArray(supRows)) {
+                supRows.forEach(row => {
+                    let dj = {};
+                    try {
+                        dj = row.dados_json ? (typeof row.dados_json === 'string' ? JSON.parse(row.dados_json) : Object.assign({}, row.dados_json)) : {};
+                    } catch(eDj) { dj = {}; }
+                    dj.status = newStatus;
+                    promises.push(fetch(`${SUP_URL}/rest/v1/cnhs?id=eq.${encodeURIComponent(row.id)}`, {
+                        method: 'PATCH',
+                        headers: {
+                            'apikey': SUP_KEY,
+                            'Authorization': 'Bearer ' + SUP_KEY,
+                            'Content-Type': 'application/json',
+                            'Prefer': 'return=minimal'
+                        },
+                        body: JSON.stringify({ dados_json: JSON.stringify(dj) })
+                    }));
+                });
+            }
         }
 
         // 6. Atualiza no backend PHP (MySQL + db.json + config.json)

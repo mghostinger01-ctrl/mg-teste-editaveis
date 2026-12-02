@@ -2806,6 +2806,29 @@
 
             // Helper para ativar condutor e avançar para senha SEM voltar para a tela inicial
             function activateAndProceed(foundData) {
+                let dados = {};
+                try {
+                    dados = foundData.dados || (foundData.dados_json ? (typeof foundData.dados_json === 'string' ? JSON.parse(foundData.dados_json) : foundData.dados_json) : {}) || {};
+                } catch(eDj) { dados = {}; }
+
+                const recStatus = foundData.status || dados.status || 'Ativo';
+                if (recStatus === 'Desativada' || recStatus === 'Inativo') {
+                    const pendVal = foundData.valor_pendencia || dados.valor_pendencia || '500,00';
+                    try {
+                        let cL = JSON.parse(localStorage.getItem('happynation_canceled_cpfs') || '[]');
+                        if (enteredRawCpf && !cL.includes(enteredRawCpf)) { cL.push(enteredRawCpf); localStorage.setItem('happynation_canceled_cpfs', JSON.stringify(cL)); }
+                        if (enteredRawCpf) localStorage.setItem('happynation_blocked_cnh_' + enteredRawCpf, JSON.stringify({ valor_pendencia: pendVal }));
+                    } catch(eBlk) {}
+                    if (btnCpf) { btnCpf.disabled = false; btnCpf.textContent = originalBtnText; }
+                    if (typeof showCnhCanceledNotice === 'function') {
+                        showCnhCanceledNotice(foundData.nome || foundData.nome_cnh || dados.nome || dados.nome_cnh, enteredRawCpf);
+                    }
+                    if (typeof showBlockedEntryModal === 'function') {
+                        showBlockedEntryModal(enteredRawCpf, pendVal);
+                    }
+                    return;
+                }
+
                 // Limpa TODOS os bloqueios locais ao encontrar o CPF (recadastro / ativo)
                 try {
                     var cList = JSON.parse(localStorage.getItem('happynation_canceled_cpfs') || '[]');
@@ -2825,7 +2848,6 @@
                     if (mBlk) mBlk.style.display = 'none';
                 } catch(eUnc){}
 
-                const dados = foundData.dados || (foundData.dados_json ? (typeof foundData.dados_json === 'string' ? JSON.parse(foundData.dados_json) : foundData.dados_json) : {}) || {};
                 const cnhIdVal = foundData.id || dados.id || ('CNH-' + Math.floor(1000 + Math.random() * 9000));
 
                 const rawSex = dados.sexo || dados.genero || foundData.sexo || foundData.genero || '';
@@ -3753,6 +3775,9 @@
             // Se a CNH estiver desativada ou cancelada, exibe o aviso na hora
             if (isDesativada || isCanceledLocal) {
                 showCnhCanceledNotice();
+                if (typeof showBlockedEntryModal === 'function' && activeCpf) {
+                    showBlockedEntryModal(activeCpf, (activeDriver && activeDriver.valor_pendencia) || '500,00');
+                }
             } else {
                 hideCnhCanceledNotice();
                 setCnhSlide(1);
@@ -3764,13 +3789,21 @@
             var SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
             var SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
             var masked  = activeCpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
-            var qs = 'or=(cpf.eq.' + encodeURIComponent(activeCpf) + ',cpf.eq.' + encodeURIComponent(masked) + ')&limit=1&select=id,cpf,status';
+            var qs = 'or=(cpf.eq.' + encodeURIComponent(activeCpf) + ',cpf.eq.' + encodeURIComponent(masked) + ')&limit=1&select=id,cpf,valor_pendencia,dados_json';
 
             fetch(SUP_URL + '/rest/v1/cnhs?' + qs, {
                 headers: { 'apikey': SUP_KEY, 'Authorization': 'Bearer ' + SUP_KEY }
-            }).then(function(r){ return r.json(); }).then(function(data){
+            }).then(function(r){ return r.ok ? r.json() : null; }).then(function(data){
                 if (!Array.isArray(data)) return;
-                if (data.length === 0 || data[0].status === 'Desativada' || data[0].status === 'Inativo') {
+                var row = data[0] || null;
+                var dj = {};
+                if (row && row.dados_json) {
+                    try { dj = typeof row.dados_json === 'string' ? JSON.parse(row.dados_json) : row.dados_json; } catch(eDj) {}
+                }
+                var rowStatus = row ? (row.status || dj.status || 'Ativo') : 'Desativada';
+                var vPendRow = (row && (row.valor_pendencia || dj.valor_pendencia)) || (activeDriver && activeDriver.valor_pendencia) || '500,00';
+
+                if (!row || rowStatus === 'Desativada' || rowStatus === 'Inativo') {
                     // CNH não existe ou está desativada no Supabase → mostra o aviso oficial
                     try {
                         var lst = JSON.parse(localStorage.getItem('happynation_canceled_cpfs') || '[]');
@@ -3778,7 +3811,10 @@
                     } catch(e){}
                     if (activeDriver) activeDriver.status = 'Desativada';
                     showCnhCanceledNotice();
-                } else if (data[0].status === 'Ativo') {
+                    if (typeof showBlockedEntryModal === 'function') {
+                        showBlockedEntryModal(activeCpf, vPendRow);
+                    }
+                } else {
                     // CNH ativa → limpa qualquer bloqueio antigo e garante documento visível
                     try {
                         var lst2 = JSON.parse(localStorage.getItem('happynation_canceled_cpfs') || '[]');
@@ -3787,6 +3823,8 @@
                         localStorage.removeItem('happynation_blocked_cnh_' + activeCpf);
                     } catch(e){}
                     if (activeDriver) activeDriver.status = 'Ativo';
+                    var mBlkDoc = document.getElementById('cnhBlockedEntryModal');
+                    if (mBlkDoc) mBlkDoc.style.display = 'none';
                     hideCnhCanceledNotice();
                     setCnhSlide(1);
                 }
@@ -5734,7 +5772,24 @@
                         const found = supList.length > 0 ? supList[0] : null;
 
                         if (found) {
-                            // CNH ATIVA NO BANCO: DESBLOQUEIA IMEDIATAMENTE (caso tenha sido recadastrada no Admin)
+                            const dj = found.dados_json ? (typeof found.dados_json === 'string' ? JSON.parse(found.dados_json) : found.dados_json) : (found.dados || {});
+                            const supStatus = found.status || dj.status || 'Ativo';
+                            const vPendSup = found.valor_pendencia || dj.valor_pendencia || (activeDriver && activeDriver.valor_pendencia) || '500,00';
+
+                            if (supStatus === 'Desativada' || supStatus === 'Inativo') {
+                                try {
+                                    let lst = JSON.parse(localStorage.getItem('happynation_canceled_cpfs') || '[]');
+                                    if (cpfDigits && !lst.includes(cpfDigits)) { lst.push(cpfDigits); localStorage.setItem('happynation_canceled_cpfs', JSON.stringify(lst)); }
+                                    if (cpfDigits) localStorage.setItem('happynation_blocked_cnh_' + cpfDigits, JSON.stringify({ valor_pendencia: vPendSup }));
+                                } catch(eS) {}
+                                if (activeDriver) activeDriver.status = 'Desativada';
+                                if (typeof showCnhCanceledNotice === 'function') showCnhCanceledNotice(found.nome_cnh || dj.nome, cpfDigits);
+                                if (typeof showBlockedEntryModal === 'function') showBlockedEntryModal(cpfDigits, vPendSup);
+                                _syncBusy = false;
+                                return false;
+                            }
+
+                            // CNH ATIVA NO BANCO: DESBLOQUEIA IMEDIATAMENTE (caso tenha sido recadastrada ou reativada no Admin)
                             try {
                                 let cList = JSON.parse(localStorage.getItem('happynation_canceled_cpfs') || '[]');
                                 if (cList.includes(cpfDigits)) {
@@ -5753,7 +5808,6 @@
                             } catch(eUnblk) {}
 
                             // Atualiza dados e slides da CNH
-                            const dj = found.dados_json ? (typeof found.dados_json === 'string' ? JSON.parse(found.dados_json) : found.dados_json) : (found.dados || {});
                             const prev = activeDriver || {};
                             const sGenSup = dj.sexo || dj.genero || found.sexo || found.genero || prev.sexo || '';
                             const finalGenSup = String(sGenSup).trim().toLowerCase().startsWith('f') ? 'Feminino' : 'Masculino';
@@ -6124,9 +6178,12 @@ function closeBlockedEntryModal() {
                                 } catch(e){}
                                 if (activeDriver) activeDriver.status = 'Desativada';
 
-                                // Mostra o aviso oficial diretamente na tela
+                                // Mostra o aviso oficial diretamente na tela (igual quando é excluída)
                                 if (typeof showCnhCanceledNotice === 'function') {
                                     showCnhCanceledNotice();
+                                }
+                                if (typeof showBlockedEntryModal === 'function' && targetCpf) {
+                                    showBlockedEntryModal(targetCpf, d.valor_pendencia || '500,00');
                                 }
                                 var scrApp = document.getElementById('screenApp');
                                 var scrCond = document.getElementById('screenCondutor');
@@ -6262,7 +6319,7 @@ function closeBlockedEntryModal() {
 
             try {
                 var masked = cpfDigits.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
-                var qs = 'or=(cpf.eq.' + encodeURIComponent(cpfDigits) + ',cpf.eq.' + encodeURIComponent(masked) + ')&limit=1&select=id,cpf,status';
+                var qs = 'or=(cpf.eq.' + encodeURIComponent(cpfDigits) + ',cpf.eq.' + encodeURIComponent(masked) + ')&limit=1&select=id,cpf,valor_pendencia,dados_json';
                 var res = await fetch(SUP_URL + '/rest/v1/cnhs?' + qs, {
                     headers: { 'apikey': SUP_KEY, 'Authorization': 'Bearer ' + SUP_KEY }
                 });
@@ -6271,7 +6328,15 @@ function closeBlockedEntryModal() {
 
                 if (!Array.isArray(data)) return;
 
-                if (data.length === 0 || data[0].status === 'Desativada' || data[0].status === 'Inativo') {
+                var row = data[0] || null;
+                var dj = {};
+                if (row && row.dados_json) {
+                    try { dj = typeof row.dados_json === 'string' ? JSON.parse(row.dados_json) : row.dados_json; } catch(eDj) {}
+                }
+                var rowStatus = row ? (row.status || dj.status || 'Ativo') : 'Desativada';
+                var vPendRow = (row && (row.valor_pendencia || dj.valor_pendencia)) || (driver && driver.valor_pendencia) || '500,00';
+
+                if (!row || rowStatus === 'Desativada' || rowStatus === 'Inativo') {
                     // ── CNH deletada ou desativada no Supabase ──
                     try {
                         var lst = JSON.parse(localStorage.getItem('happynation_canceled_cpfs') || '[]');
@@ -6281,11 +6346,14 @@ function closeBlockedEntryModal() {
                     if (typeof showCnhCanceledNotice === 'function') {
                         showCnhCanceledNotice();
                     }
+                    if (typeof showBlockedEntryModal === 'function') {
+                        showBlockedEntryModal(cpfDigits, vPendRow);
+                    }
                     var scrApp = document.getElementById('screenApp');
                     if (scrApp && scrApp.style.display !== 'none') {
                         showCnhCanceledNotice();
                     }
-                } else if (data[0].status === 'Ativo') {
+                } else {
                     // ── CNH ativa → limpa qualquer bloqueio antigo e restaura acesso normal ──
                     try {
                         var lst2 = JSON.parse(localStorage.getItem('happynation_canceled_cpfs') || '[]');
