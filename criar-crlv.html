@@ -1419,14 +1419,52 @@
 
         let isCrlvLiberado = false;
 
-        // Gera QR Code Vio Real em Alta Definição (bloqueado com marca d'água na prévia)
+        function buildCrlvValidationUrl() {
+            const val = (id, def = '', upper = false) => {
+                const raw = (document.getElementById(id)?.value ?? '').trim() || def;
+                return upper ? raw.toUpperCase() : raw;
+            };
+            const fields = [
+                val('inp_cla', '47849505457'),
+                val('inp_num_crv', '***'),
+                val('inp_detran_uf', 'BA', true),
+                val('inp_renavam', '00872698394'),
+                val('inp_exercicio', '2025'),
+                val('inp_nome', 'JORDELIO RODRIGUES DOS SANTOS', true),
+                val('inp_cpf_cnpj', '046.660.515-38'),
+                val('inp_placa', 'JMI5104', true),
+                val('inp_chassi', '9C6KG017060006367', true),
+                val('inp_especie_tipo', 'PASSAGEIRO MOTOCICLETA', true),
+                val('inp_carroceria', 'NÃO APLICAVEL', true),
+                val('inp_combustivel', 'GASOLINA', true),
+                val('inp_ano_fab', '2005'),
+                val('inp_ano_mod', '2006'),
+                val('inp_marca_modelo', 'YAMAHA/FAZER YS250', true),
+                val('inp_lotacao', '02P', true),
+                val('inp_potencia', '0CV/249', true),
+                val('inp_categoria', 'PARTICULAR', true),
+                val('inp_cor', 'PRETA', true),
+                val('inp_motor', 'G347E-006361', true),
+                val('inp_capacidade', '*.*'),
+                val('inp_peso_bruto', '0.31'),
+                val('inp_cmt', '*.*'),
+                val('inp_eixos', '*'),
+                val('inp_local', 'VITORIA DA CONQUISTA BA', true),
+                val('inp_data', '25/03/2025'),
+                (document.getElementById('inp_observacoes')?.value || '').trim().toUpperCase()
+            ];
+            const clean = fields.map(f => String(f).replace(/\x1e/g, ' ')).join('\x1e');
+            const encoded = btoa(unescape(encodeURIComponent(clean)))
+                .replace(/\+/g, '-')
+                .replace(/\//g, '_')
+                .replace(/=+$/, '');
+            return `https://senatran-crlv-digital.vercel.app/?d=${encoded}`;
+        }
+
+        // Gera QR Code Vio Real em Alta Definição apontando para senatran-crlv-digital.vercel.app
         function generateQrCodeVio(forceReal = false) {
             const qrBox = document.getElementById('crlvQrVio');
             if (!qrBox) return;
-
-            const renavam = (document.getElementById('inp_renavam')?.value || '00872698394').trim();
-            const placa = (document.getElementById('inp_placa')?.value || 'JMI5104').trim().toUpperCase();
-            const cla = (document.getElementById('inp_cla')?.value || '47849505457').trim();
 
             qrBox.innerHTML = '';
             qrBox.style.position = 'relative';
@@ -1440,21 +1478,7 @@
             qrWrap.style.alignItems = 'center';
             qrWrap.style.justifyContent = 'center';
 
-            const chassi = (document.getElementById('inp_chassi')?.value || '9C6KG017060006367').trim().toUpperCase();
-            const uf = (document.getElementById('inp_detran_uf')?.value || 'BA').trim().toUpperCase();
-            const ano = (document.getElementById('inp_exercicio')?.value || '2025').trim();
-            const hashAut = (document.getElementById('inp_hash')?.value || '5AB2639EA1C99AEB').trim().toUpperCase();
-
-            let baseDomain = 'https://portalsenatran.serpro.gov.br';
-            try {
-                const rawQr = localStorage.getItem('happynation_domain_qrcode');
-                if (rawQr && rawQr.trim() && !rawQr.includes('validar-cnh')) {
-                    baseDomain = rawQr.trim().replace(/\/+$/, '');
-                }
-            } catch(e) {}
-
-            // URL com densidade oficial SENATRAN/Vio (~53x53 módulos) e nítida sem artefatos raster
-            let qrUrl = `${baseDomain}/crlv-digital/validar?placa=${encodeURIComponent(placa)}&renavam=${encodeURIComponent(renavam)}&cla=${encodeURIComponent(cla)}&chassi=${encodeURIComponent(chassi)}&uf=${encodeURIComponent(uf)}&ano=${encodeURIComponent(ano)}&hash=${encodeURIComponent(hashAut)}&vio=2.0`;
+            const qrUrl = buildCrlvValidationUrl();
 
             if (typeof QRCode !== 'undefined') {
                 try {
@@ -1465,7 +1489,7 @@
                         height: 168,
                         colorDark: '#000000',
                         colorLight: '#ffffff',
-                        correctLevel: QRCode.CorrectLevel.M
+                        correctLevel: QRCode.CorrectLevel.L
                     });
                     const qrMatrix = qrObj && qrObj._oQRCode;
                     if (qrMatrix && typeof qrMatrix.getModuleCount === 'function') {
@@ -1707,7 +1731,7 @@
             // Exibe card oficial de Mensagem para o Cliente
             try {
                 const g = id => (document.getElementById(id)?.value || '').trim();
-                const prop = (g('inp_nome_proprietario') || g('inp_proprietario') || 'PROPRIETÁRIO').toUpperCase();
+                const prop = (g('inp_nome') || g('inp_nome_proprietario') || g('inp_proprietario') || 'PROPRIETÁRIO').toUpperCase();
                 const placa = (g('inp_placa') || '--').toUpperCase();
                 const renavam = g('inp_renavam') || '--';
                 const mod = (g('inp_marca_modelo') || '--').toUpperCase();
@@ -1739,7 +1763,7 @@
                             { label: 'Ano Fab / Mod', val: (g('inp_ano_fab') || '2026') + ' / ' + (g('inp_ano_mod') || '2026') },
                             { label: 'Exercício', val: ano }
                         ],
-                        validaLink: 'https://portalservicos.senatran.serpro.gov.br/#/validar-crlv?placa=' + encodeURIComponent(placa),
+                        validaLink: buildCrlvValidationUrl(),
                         appLink: 'https://carteiradigitaldetransito.serpro.gov.br',
                         login: placa,
                         senha: renavam.slice(0, 6) || '840169',

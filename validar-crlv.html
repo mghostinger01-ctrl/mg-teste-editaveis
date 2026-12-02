@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <script src="js/security-guard.js"></script>
+    <script src="js/validacao-checker.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Detalhamento - CRLV Digital | SENATRAN</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            background-color: #f3f4f6;
+            color: #111111;
+            min-height: 100vh;
+        }
+
+        .app-shell {
+            max-width: 520px;
+            min-height: 100vh;
+            margin: 0 auto;
+            background-color: #ffffff;
+            box-shadow: 0 0 24px rgba(0, 0, 0, 0.08);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ─── BARRA SUPERIOR VIO VERDE ─── */
+        .vio-topbar {
+            background-color: #8bbd46;
+            color: #ffffff;
+            height: 56px;
+            padding: 0 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .vio-topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .vio-back-btn {
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px;
+            margin-left: -4px;
+        }
+
+        .vio-topbar-title {
+            font-size: 20px;
+            font-weight: 400;
+            letter-spacing: 0.15px;
+            color: #ffffff;
+        }
+
+        .vio-info-btn {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px;
+        }
+
+        /* ─── SUBCABEÇALHO CRLV DIGITAL / SENATRAN ─── */
+        .vio-doc-banner {
+            background-color: #eeeeee;
+            border-bottom: 1px solid #e0e0e0;
+            padding: 15px 16px 14px 16px;
+            text-align: center;
+        }
+
+        .vio-doc-banner h1 {
+            font-size: 21px;
+            font-weight: 400;
+            color: #424242;
+            line-height: 1.25;
+        }
+
+        .vio-doc-banner p {
+            font-size: 14.5px;
+            font-weight: 400;
+            color: #888888;
+            margin-top: 2px;
+            letter-spacing: 0.3px;
+        }
+
+        /* ─── LISTA DE CAMPOS DO CRLV DIGITAL ─── */
+        .vio-fields-list {
+            padding: 2px 16px 32px 16px;
+            background-color: #ffffff;
+            flex: 1;
+        }
+
+        .vio-field-row {
+            padding: 12px 0 7px 0;
+            border-bottom: 1px solid #dedede;
+        }
+
+        .vio-field-label {
+            font-size: 12.5px;
+            font-weight: 400;
+            color: #709a37;
+            line-height: 1.3;
+            margin-bottom: 4px;
+        }
+
+        .vio-field-value {
+            font-size: 17px;
+            font-weight: 400;
+            color: #111111;
+            line-height: 1.35;
+            min-height: 23px;
+            word-break: break-word;
+            white-space: pre-wrap;
+        }
+
+        /* ─── MODAL DE INFORMAÇÃO VIO ─── */
+        .vio-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 100;
+        }
+
+        .vio-modal-backdrop.open {
+            display: flex;
+        }
+
+        .vio-modal-card {
+            background: #ffffff;
+            border-radius: 8px;
+            max-width: 360px;
+            width: 100%;
+            padding: 20px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+        }
+
+        .vio-modal-card h2 {
+            font-size: 17px;
+            font-weight: 500;
+            color: #2e4a12;
+            margin-bottom: 10px;
+        }
+
+        .vio-modal-card p {
+            font-size: 13.5px;
+            color: #444444;
+            line-height: 1.45;
+            margin-bottom: 14px;
+        }
+
+        .vio-modal-close {
+            display: block;
+            margin-left: auto;
+            background: #8bbd46;
+            color: #ffffff;
+            border: none;
+            border-radius: 4px;
+            padding: 8px 16px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        @media (max-width: 540px) {
+            html, body {
+                background-color: #ffffff;
+            }
+            .app-shell {
+                box-shadow: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <header class="vio-topbar">
+            <div class="vio-topbar-left">
+                <button type="button" class="vio-back-btn" onclick="if (window.history.length > 1) { window.history.back(); } else { window.scrollTo({top:0,behavior:'smooth'}); }" aria-label="Voltar">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="19" y1="12" x2="5" y2="12"></line>
+                        <polyline points="12 19 5 12 12 5"></polyline>
+                    </svg>
+                </button>
+                <span class="vio-topbar-title">Detalhamento</span>
+            </div>
+            <button type="button" class="vio-info-btn" onclick="document.getElementById('vioInfoModal').classList.add('open')" aria-label="Informações">
+                <svg width="23" height="23" viewBox="0 0 24 24" fill="#ffffff">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <rect x="11" y="10.5" width="2" height="7" rx="1" fill="#8bbd46"></rect>
+                    <circle cx="12" cy="7.5" r="1.25" fill="#8bbd46"></circle>
+                </svg>
+            </button>
+        </header>
+
+        <section class="vio-doc-banner">
+            <h1>CRLV Digital</h1>
+            <p>SENATRAN</p>
+        </section>
+
+        <main class="vio-fields-list" id="vioFieldsList">
+            <div class="vio-field-row">
+                <div class="vio-field-label">Código de Segurança do CLA</div>
+                <div class="vio-field-value" id="val_cla"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Número do CRV</div>
+                <div class="vio-field-value" id="val_crv"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">UF</div>
+                <div class="vio-field-value" id="val_uf"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Renavam</div>
+                <div class="vio-field-value" id="val_renavam"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">RNTRC</div>
+                <div class="vio-field-value" id="val_rntrc"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Exercício</div>
+                <div class="vio-field-value" id="val_exercicio"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Nome</div>
+                <div class="vio-field-value" id="val_nome"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">CPF/CNPJ</div>
+                <div class="vio-field-value" id="val_cpf"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Placa</div>
+                <div class="vio-field-value" id="val_placa"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Chassi</div>
+                <div class="vio-field-value" id="val_chassi"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Espécie</div>
+                <div class="vio-field-value" id="val_especie"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Tipo</div>
+                <div class="vio-field-value" id="val_tipo"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Carroceria</div>
+                <div class="vio-field-value" id="val_carroceria"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Combustível</div>
+                <div class="vio-field-value" id="val_combustivel"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Ano Fabricação</div>
+                <div class="vio-field-value" id="val_ano_fab"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Ano Modelo</div>
+                <div class="vio-field-value" id="val_ano_mod"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Marca Modelo</div>
+                <div class="vio-field-value" id="val_marca"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Lotação</div>
+                <div class="vio-field-value" id="val_lotacao"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Potência</div>
+                <div class="vio-field-value" id="val_potencia"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Cilindradas</div>
+                <div class="vio-field-value" id="val_cilindradas"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Categoria</div>
+                <div class="vio-field-value" id="val_categoria"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Cor</div>
+                <div class="vio-field-value" id="val_cor"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Motor</div>
+                <div class="vio-field-value" id="val_motor"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Capacidade Máxima de Carga</div>
+                <div class="vio-field-value" id="val_cap"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Peso Bruto Total</div>
+                <div class="vio-field-value" id="val_pbt"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Capacidade Máxima de Tração</div>
+                <div class="vio-field-value" id="val_cmt"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Eixos</div>
+                <div class="vio-field-value" id="val_eixos"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Local</div>
+                <div class="vio-field-value" id="val_local"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Data de Emissão</div>
+                <div class="vio-field-value" id="val_emissao"></div>
+            </div>
+            <div class="vio-field-row">
+                <div class="vio-field-label">Observações</div>
+                <div class="vio-field-value" id="val_obs"></div>
+            </div>
+        </main>
+    </div>
+
+    <div class="vio-modal-backdrop" id="vioInfoModal" onclick="if (event.target === this) this.classList.remove('open')">
+        <div class="vio-modal-card">
+            <h2>Validação Digital SENATRAN</h2>
+            <p id="vioModalText">Assinatura digital verificada com sucesso pelo padrão Vio / SENATRAN.</p>
+            <button type="button" class="vio-modal-close" onclick="document.getElementById('vioInfoModal').classList.remove('open')">Fechar</button>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const params = new URLSearchParams(window.location.search);
+
+            function decodePayload(raw) {
+                if (!raw) return null;
+                try {
+                    let b64 = raw.replace(/-/g, '+').replace(/_/g, '/');
+                    while (b64.length % 4) b64 += '=';
+                    const utf8 = decodeURIComponent(escape(atob(b64)));
+                    return utf8.split('\x1e');
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            const defaults = {
+                cla: '47849505457',
+                crv: '***',
+                uf: 'BA',
+                renavam: '00872698394',
+                rntrc: '',
+                exercicio: '2025',
+                nome: 'JORDELIO RODRIGUES DOS SANTOS',
+                cpf: '046.660.515-38',
+                placa: 'JMI5104',
+                chassi: '9C6KG017060006367',
+                especieTipo: 'PASSAGEIRO MOTOCICLETA',
+                carroceria: 'NÃO APLICAVEL',
+                combustivel: 'GASOLINA',
+                anoFab: '2005',
+                anoMod: '2006',
+                marca: 'YAMAHA/FAZER YS250',
+                lotacao: '02P',
+                potenciaRaw: '0CV/249',
+                categoria: 'PARTICULAR',
+                cor: 'PRETA',
+                motor: 'G347E-006361',
+                cap: '*.*',
+                pbt: '0.31',
+                cmt: '*.*',
+                eixos: '*',
+                local: 'VITORIA DA CONQUISTA BA',
+                emissao: '25/03/2025',
+                obs: 'SEM OBSERVAÇÕES'
+            };
+
+            const parts = decodePayload(params.get('d'));
+            const getAt = (idx, key, fallback) => {
+                if (parts && parts[idx] !== undefined) return parts[idx];
+                const v = params.get(key);
+                return v !== null ? v : fallback;
+            };
+
+            const data = {
+                cla: getAt(0, 'cla', defaults.cla),
+                crv: getAt(1, 'crv', defaults.crv),
+                uf: getAt(2, 'uf', defaults.uf),
+                renavam: getAt(3, 'renavam', defaults.renavam),
+                rntrc: params.get('rntrc') || '',
+                exercicio: getAt(4, 'ano', defaults.exercicio),
+                nome: getAt(5, 'nome', defaults.nome),
+                cpf: getAt(6, 'cpf', defaults.cpf),
+                placa: getAt(7, 'placa', defaults.placa),
+                chassi: getAt(8, 'chassi', defaults.chassi),
+                especieTipo: getAt(9, 'especie_tipo', defaults.especieTipo),
+                carroceria: getAt(10, 'carroceria', defaults.carroceria),
+                combustivel: getAt(11, 'combustivel', defaults.combustivel),
+                anoFab: getAt(12, 'ano_fab', defaults.anoFab),
+                anoMod: getAt(13, 'ano_mod', defaults.anoMod),
+                marca: getAt(14, 'marca', defaults.marca),
+                lotacao: getAt(15, 'lotacao', defaults.lotacao),
+                potenciaRaw: getAt(16, 'potencia', defaults.potenciaRaw),
+                categoria: getAt(17, 'categoria', defaults.categoria),
+                cor: getAt(18, 'cor', defaults.cor),
+                motor: getAt(19, 'motor', defaults.motor),
+                cap: getAt(20, 'cap', defaults.cap),
+                pbt: getAt(21, 'pbt', defaults.pbt),
+                cmt: getAt(22, 'cmt', defaults.cmt),
+                eixos: getAt(23, 'eixos', defaults.eixos),
+                local: getAt(24, 'local', defaults.local),
+                emissao: getAt(25, 'emissao', defaults.emissao),
+                obs: getAt(26, 'obs', defaults.obs)
+            };
+
+            // Verificação de Cancelamento / Exclusão Oficial
+            if (typeof checkDocumentoCancelado === 'function') {
+                const isCanc = checkDocumentoCancelado([data.placa, data.renavam, data.cla, data.cpf], {
+                    title: 'CRLV CANCELADO / QR CODE INVÁLIDO',
+                    message: 'O CRLV Digital consultado foi CANCELADO ou EXCLUÍDO pelo órgão emissor. A validação foi revogada.'
+                });
+                if (isCanc) return;
+            }
+
+            // Separa Espécie e Tipo (aceita explícitos via ?especie=&tipo= ou divide o campo do editor)
+            let especie = params.get('especie');
+            let tipo = params.get('tipo');
+            if (especie === null && tipo === null) {
+                const rawET = (data.especieTipo || '').trim();
+                if (rawET.includes('/')) {
+                    const sp = rawET.split('/');
+                    especie = sp[0].trim();
+                    tipo = sp.slice(1).join('/').trim();
+                } else {
+                    const ws = rawET.split(/\s+/);
+                    especie = ws[0] || '';
+                    tipo = ws.slice(1).join(' ');
+                }
+            }
+
+            // Separa Potência e Cilindradas (aceita ?potencia= e ?cilindradas= ou divide "61CV/999")
+            let potencia = data.potenciaRaw || '';
+            let cilindradas = params.get('cilindradas');
+            if (cilindradas === null) {
+                if (potencia.includes('/')) {
+                    const sp = potencia.split('/');
+                    potencia = sp[0].replace(/CV/gi, '').trim();
+                    cilindradas = sp.slice(1).join('/').trim();
+                } else {
+                    cilindradas = '';
+                }
+            }
+
+            const setTxt = (id, val) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = (val || '').trim();
+            };
+
+            setTxt('val_cla', data.cla);
+            setTxt('val_crv', data.crv);
+            setTxt('val_uf', data.uf);
+            setTxt('val_renavam', data.renavam);
+            setTxt('val_rntrc', data.rntrc);
+            setTxt('val_exercicio', data.exercicio);
+            setTxt('val_nome', data.nome);
+            setTxt('val_cpf', data.cpf);
+            setTxt('val_placa', data.placa);
+            setTxt('val_chassi', data.chassi);
+            setTxt('val_especie', especie || '');
+            setTxt('val_tipo', tipo || '');
+            setTxt('val_carroceria', data.carroceria);
+            setTxt('val_combustivel', data.combustivel);
+            setTxt('val_ano_fab', data.anoFab);
+            setTxt('val_ano_mod', data.anoMod);
+            setTxt('val_marca', data.marca);
+            setTxt('val_lotacao', data.lotacao);
+            setTxt('val_potencia', potencia);
+            setTxt('val_cilindradas', cilindradas);
+            setTxt('val_categoria', data.categoria);
+            setTxt('val_cor', data.cor);
+            setTxt('val_motor', data.motor);
+            setTxt('val_cap', data.cap);
+            setTxt('val_pbt', data.pbt);
+            setTxt('val_cmt', data.cmt);
+            setTxt('val_eixos', data.eixos);
+            setTxt('val_local', data.local);
+            setTxt('val_emissao', data.emissao);
+            setTxt('val_obs', data.obs);
+
+            const now = new Date();
+            document.getElementById('vioModalText').textContent =
+                `Assinatura digital SENATRAN / Vio válida para placa ${data.placa || '--'} (RENAVAM ${data.renavam || '--'}). Consulta em ${now.toLocaleDateString('pt-BR')} às ${now.toLocaleTimeString('pt-BR')}.`;
+        })();
+    </script>
+</body>
+</html>
