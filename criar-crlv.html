@@ -464,15 +464,83 @@
             width: 1024px;
             height: 1442px;
             background-color: #ffffff;
-            background-image: url('assets/crlv_template_hd_clean.png');
-            background-size: 1024px 1442px;
-            background-repeat: no-repeat;
-            background-position: top left;
             position: relative;
             box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
             border-radius: 2px;
             overflow: hidden;
             user-select: text;
+        }
+
+        /* LINHAS FINAS, RÓTULOS E CAIXAS VETORIAIS OFICIAIS SENATRAN */
+        .crlv-lbl {
+            position: absolute;
+            font-family: Arial, 'Helvetica Neue', sans-serif;
+            font-weight: 400;
+            font-size: 9.8px;
+            color: #333333;
+            line-height: 1.15;
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        .crlv-hline {
+            position: absolute;
+            height: 1px;
+            background: #b5b5b5;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .crlv-vline {
+            position: absolute;
+            width: 1px;
+            background: #b5b5b5;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .crlv-box {
+            position: absolute;
+            border: 1px solid #9c9c9c;
+            border-radius: 8px;
+            background: transparent;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .crlv-box-title {
+            position: absolute;
+            top: -6px;
+            left: 11px;
+            background: #ffffff;
+            padding: 0 5px;
+            font-family: Arial, 'Helvetica Neue', sans-serif;
+            font-weight: 700;
+            font-size: 10.5px;
+            color: #111111;
+            line-height: 1;
+            white-space: nowrap;
+        }
+
+        .crlv-dpvat-star {
+            position: absolute;
+            font-family: 'Courier New', monospace;
+            font-weight: 700;
+            font-size: 15px;
+            color: #000000;
+            line-height: 1;
+            -webkit-text-stroke: 0.35px #000;
+        }
+
+        .crlv-chk {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 1px solid #9c9c9c;
+            vertical-align: middle;
+            margin-right: 4px;
+            background: #fff;
         }
 
         /* Marca d'água de prévia MG Editáveis (Modo Dev / Teste) */
@@ -502,6 +570,7 @@
             white-space: nowrap;
             letter-spacing: 0px;
             -webkit-text-stroke: 0.35px #000;
+            z-index: 5;
         }
 
         /* ─── BARRA INFERIOR FLUTUANTE DE EMISSÃO ─── */
@@ -1054,108 +1123,198 @@
             <div id="canvasContainer">
                 <div id="zoomWrapper">
 
-                    <!-- FOLHA A4 CRLV-E DIGITAL (100% IDÊNTICA AO MODELO OFICIAL HD - FRENTE E VERSO JUNTAS) -->
+                    <!-- FOLHA A4 CRLV-E DIGITAL (100% IDÊNTICA AO MODELO OFICIAL HD - VETORIAL) -->
                     <div class="sheet-crlv-a4" id="sheetDoc">
 
-                        <!-- 1. UF DO DETRAN NO SUBHEADER (ao lado de DETRAN-) -->
-                        <div id="view_detran_uf" style="position:absolute; left:98px; top:92px; font-family:Arial, sans-serif; font-weight:700; font-size:12px; color:#222;">BA</div>
+                        <!-- CABEÇALHO OFICIAL SENATRAN / GOV.BR -->
+                        <img src="assets/crlv_header_hd.png" alt="Cabeçalho SENATRAN" style="position:absolute; left:0; top:0; width:1024px; height:76px; pointer-events:none; z-index:1;" />
 
-                        <!-- ══════ COLUNA ESQUERDA (DADOS PRINCIPAIS & QR CODE) ══════ -->
-                        <!-- CÓDIGO RENAVAM -->
-                        <div class="crlv-val" id="view_renavam" style="left:56px; top:177px;">00872698394</div>
+                        <!-- LINHAS PONTILHADAS DE DOBRA OFICIAIS -->
+                        <div style="position:absolute; left:512px; top:76px; bottom:0; width:0; border-left:1px dashed #9e9e9e; pointer-events:none; z-index:2;"></div>
+                        <div style="position:absolute; left:0; top:725px; width:1024px; height:0; border-top:1px dashed #9e9e9e; pointer-events:none; z-index:2;"></div>
 
-                        <!-- PLACA -->
-                        <div class="crlv-val" id="view_placa" style="left:56px; top:221px;">JMI5104</div>
+                        <!-- 1. SUBCABEÇALHO DETRAN-UF E TÍTULO DO DOCUMENTO -->
+                        <div style="position:absolute; left:55px; top:94px; font-family:Arial, 'Helvetica Neue', sans-serif; font-weight:400; font-size:9.5px; color:#222222; white-space:nowrap; z-index:3;">DETRAN- <span id="view_detran_uf">BA</span></div>
+                        <div style="position:absolute; left:55px; top:112px; font-family:Arial, 'Helvetica Neue', sans-serif; font-weight:700; font-size:11.5px; color:#111111; white-space:nowrap; z-index:3;">CERTIFICADO DE REGISTRO E LICENCIAMENTO DE VEÍCULO - DIGITAL</div>
 
-                        <!-- EXERCÍCIO -->
-                        <div class="crlv-val" id="view_exercicio" style="left:179px; top:221px;">2025</div>
+                        <!-- ══════ COLUNA ESQUERDA SUPERIOR (LINHAS FINAS & RÓTULOS) ══════ -->
+                        <div class="crlv-hline" style="left:51px; top:152px; width:219px;"></div>
+                        <div class="crlv-hline" style="left:51px; top:196px; width:219px;"></div>
+                        <div class="crlv-hline" style="left:51px; top:241px; width:219px;"></div>
+                        <div class="crlv-hline" style="left:51px; top:286px; width:219px;"></div>
+                        <div class="crlv-vline" style="left:168px; top:201px; height:36px;"></div>
+                        <div class="crlv-vline" style="left:168px; top:246px; height:36px;"></div>
 
-                        <!-- ANO FABRICAÇÃO -->
-                        <div class="crlv-val" id="view_ano_fab" style="left:56px; top:265px;">2005</div>
+                        <div class="crlv-lbl" style="left:55px; top:158px;">CÓDIGO RENAVAM</div>
+                        <div class="crlv-lbl" style="left:55px; top:202px;">PLACA</div>
+                        <div class="crlv-lbl" style="left:176px; top:202px;">EXERCÍCIO</div>
+                        <div class="crlv-lbl" style="left:55px; top:247px;">ANO FABRICAÇÃO</div>
+                        <div class="crlv-lbl" style="left:176px; top:247px;">ANO MODELO</div>
+                        <div class="crlv-lbl" style="left:55px; top:292px;">NÚMERO DO CRV</div>
 
-                        <!-- ANO MODELO -->
-                        <div class="crlv-val" id="view_ano_mod" style="left:179px; top:265px;">2006</div>
-
-                        <!-- NÚMERO DO CRV -->
-                        <div class="crlv-val" id="view_num_crv" style="left:56px; top:311px;">***</div>
+                        <!-- VALORES COLUNA ESQUERDA SUPERIOR -->
+                        <div class="crlv-val" id="view_renavam" style="left:55px; top:176px;">00872698394</div>
+                        <div class="crlv-val" id="view_placa" style="left:55px; top:221px;">JMI5104</div>
+                        <div class="crlv-val" id="view_exercicio" style="left:176px; top:221px;">2025</div>
+                        <div class="crlv-val" id="view_ano_fab" style="left:55px; top:266px;">2005</div>
+                        <div class="crlv-val" id="view_ano_mod" style="left:176px; top:266px;">2006</div>
+                        <div class="crlv-val" id="view_num_crv" style="left:55px; top:311px;">***</div>
 
                         <!-- QR CODE VIO OFICIAL -->
-                        <div id="crlvQrVio" style="position:absolute; left:289px; top:162px; width:166px; height:166px; background:#fff; overflow:hidden;"></div>
+                        <div id="crlvQrVio" style="position:absolute; left:289px; top:158px; width:168px; height:168px; background:#fff; overflow:hidden; z-index:4;"></div>
+                        <div style="position:absolute; left:471px; top:324px; transform:rotate(-90deg); transform-origin:left top; font-family:Arial, 'Helvetica Neue', sans-serif; font-size:9.5px; color:#333333; white-space:nowrap; pointer-events:none; z-index:3;">Valide este QRCode com app Vio</div>
 
-                        <!-- CÓDIGO DE SEGURANÇA DO CLA -->
-                        <div class="crlv-val" id="view_cla" style="left:56px; top:447px;">47849505457</div>
+                        <!-- ══════ COLUNA ESQUERDA INFERIOR (LINHAS FINAS & RÓTULOS) ══════ -->
+                        <div class="crlv-hline" style="left:51px; top:404px; width:439px;"></div>
+                        <div class="crlv-hline" style="left:51px; top:464px; width:439px;"></div>
+                        <div class="crlv-hline" style="left:51px; top:525px; width:439px;"></div>
+                        <div class="crlv-hline" style="left:51px; top:585px; width:439px;"></div>
+                        <div class="crlv-hline" style="left:51px; top:646px; width:439px;"></div>
+                        <div class="crlv-hline" style="left:51px; top:706px; width:439px;"></div>
+                        <div class="crlv-vline" style="left:270px; top:409px; height:50px;"></div>
+                        <div class="crlv-vline" style="left:216px; top:590px; height:50px;"></div>
+                        <div class="crlv-vline" style="left:168px; top:651px; height:50px;"></div>
 
-                        <!-- CAT -->
-                        <div class="crlv-val" id="view_cat" style="left:281px; top:447px;">***</div>
+                        <div class="crlv-lbl" style="left:55px; top:410px;">CÓDIGO DE SEGURANÇA DO CLA</div>
+                        <div class="crlv-lbl" style="left:279px; top:410px;">CAT</div>
+                        <div class="crlv-lbl" style="left:55px; top:471px;">MARCA / MODELO / VERSÃO</div>
+                        <div class="crlv-lbl" style="left:55px; top:531px;">ESPÉCIE / TIPO</div>
+                        <div class="crlv-lbl" style="left:55px; top:592px;">PLACA ANTERIOR / UF</div>
+                        <div class="crlv-lbl" style="left:225px; top:592px;">CHASSI</div>
+                        <div class="crlv-lbl" style="left:55px; top:652px;">COR PREDOMINANTE</div>
+                        <div class="crlv-lbl" style="left:176px; top:652px;">COMBUSTÍVEL</div>
 
-                        <!-- MARCA / MODELO / VERSÃO -->
-                        <div class="crlv-val" id="view_marca_modelo" style="left:56px; top:507px;">YAMAHA/FAZER YS250</div>
-
-                        <!-- ESPÉCIE / TIPO -->
-                        <div class="crlv-val" id="view_especie_tipo" style="left:56px; top:569px;">PASSAGEIRO MOTOCICLETA</div>
-
-                        <!-- PLACA ANTERIOR / UF -->
-                        <div class="crlv-val" id="view_placa_ant" style="left:56px; top:628px;">*******/**</div>
-
-                        <!-- CHASSI -->
-                        <div class="crlv-val" id="view_chassi" style="left:228px; top:628px;">9C6KG017060006367</div>
-
-                        <!-- COR PREDOMINANTE -->
-                        <div class="crlv-val" id="view_cor" style="left:56px; top:690px;">PRETA</div>
-
-                        <!-- COMBUSTÍVEL -->
-                        <div class="crlv-val" id="view_combustivel" style="left:179px; top:690px;">GASOLINA</div>
+                        <!-- VALORES COLUNA ESQUERDA INFERIOR -->
+                        <div class="crlv-val" id="view_cla" style="left:55px; top:444px;">47849505457</div>
+                        <div class="crlv-val" id="view_cat" style="left:279px; top:444px;">***</div>
+                        <div class="crlv-val" id="view_marca_modelo" style="left:55px; top:505px;">YAMAHA/FAZER YS250</div>
+                        <div class="crlv-val" id="view_especie_tipo" style="left:55px; top:565px;">PASSAGEIRO MOTOCICLETA</div>
+                        <div class="crlv-val" id="view_placa_ant" style="left:55px; top:626px;">*******/**</div>
+                        <div class="crlv-val" id="view_chassi" style="left:225px; top:626px;">9C6KG017060006367</div>
+                        <div class="crlv-val" id="view_cor" style="left:55px; top:686px;">PRETA</div>
+                        <div class="crlv-val" id="view_combustivel" style="left:176px; top:686px;">GASOLINA</div>
 
                         <!-- NOTA DE EMISSÃO -->
-                        <div style="position:absolute; left:54px; top:708px; font-size:8px; font-style:italic; font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif; font-weight:500; color:#222; white-space:nowrap;">
+                        <div style="position:absolute; left:55px; top:710px; font-size:8px; font-family:Arial, 'Helvetica Neue', sans-serif; font-weight:400; color:#222222; white-space:nowrap; z-index:3;">
                             Documento emitido por DETRAN <span id="view_detran_emissao">BA</span> (<span id="view_hash_autenticidade">5AB2639EA1C99AEB</span>) em <span id="view_data_emissao">25/03/2025</span> às <span id="view_hora_emissao">13:51:05</span>.
                         </div>
 
-                        <!-- ══════ COLUNA DIREITA (ESPECIFICAÇÕES, PROPRIETÁRIO & SEGURO) ══════ -->
-                        <!-- CATEGORIA -->
-                        <div class="crlv-val" id="view_categoria" style="left:546px; top:129px;">PARTICULAR</div>
+                        <!-- ══════ COLUNA DIREITA: ESPECIFICAÇÕES, PROPRIETÁRIO & LOCAL ══════ -->
+                        <div class="crlv-hline" style="left:537px; top:106px; width:439px;"></div>
+                        <div class="crlv-hline" style="left:537px; top:172px; width:439px;"></div>
+                        <div class="crlv-hline" style="left:537px; top:218px; width:439px;"></div>
+                        <div class="crlv-hline" style="left:537px; top:263px; width:439px;"></div>
+                        <div class="crlv-hline" style="left:537px; top:308px; width:439px;"></div>
+                        <div class="crlv-hline" style="left:537px; top:353px; width:439px;"></div>
+                        <div class="crlv-hline" style="left:537px; top:404px; width:439px;"></div>
+                        <div class="crlv-hline" style="left:537px; top:464px; width:439px;"></div>
 
-                        <!-- CAPACIDADE -->
-                        <div class="crlv-val" id="view_capacidade" style="left:858px; top:129px;">*.*</div>
+                        <div class="crlv-vline" style="left:867px; top:111px; height:56px;"></div>
+                        <div class="crlv-vline" style="left:867px; top:177px; height:36px;"></div>
+                        <div class="crlv-vline" style="left:769px; top:223px; height:36px;"></div>
+                        <div class="crlv-vline" style="left:856px; top:223px; height:36px;"></div>
+                        <div class="crlv-vline" style="left:914px; top:223px; height:36px;"></div>
+                        <div class="crlv-vline" style="left:785px; top:358px; height:42px;"></div>
+                        <div class="crlv-vline" style="left:865px; top:409px; height:50px;"></div>
 
-                        <!-- POTÊNCIA / CILINDRADA -->
-                        <div class="crlv-val" id="view_potencia" style="left:546px; top:176px;">0CV/249</div>
+                        <div class="crlv-lbl" style="left:542px; top:112px;">CATEGORIA</div>
+                        <div class="crlv-lbl" style="left:875px; top:112px;">CAPACIDADE</div>
+                        <div class="crlv-lbl" style="left:542px; top:177px;">POTÊNCIA/CILINDRADA</div>
+                        <div class="crlv-lbl" style="left:875px; top:177px;">PESO BRUTO TOTAL</div>
+                        <div class="crlv-lbl" style="left:542px; top:223px;">MOTOR</div>
+                        <div class="crlv-lbl" style="left:776px; top:223px;">CMT</div>
+                        <div class="crlv-lbl" style="left:863px; top:223px;">EIXOS</div>
+                        <div class="crlv-lbl" style="left:922px; top:223px;">LOTAÇÃO</div>
+                        <div class="crlv-lbl" style="left:542px; top:268px;">CARROCERIA</div>
+                        <div class="crlv-lbl" style="left:542px; top:313px;">NOME</div>
+                        <div class="crlv-lbl" style="left:794px; top:358px;">CPF / CNPJ</div>
+                        <div class="crlv-lbl" style="left:542px; top:410px;">LOCAL</div>
+                        <div class="crlv-lbl" style="left:874px; top:410px;">DATA</div>
 
-                        <!-- PESO BRUTO TOTAL -->
-                        <div class="crlv-val" id="view_peso_bruto" style="left:858px; top:176px;">0.31</div>
+                        <!-- VALORES COLUNA DIREITA -->
+                        <div class="crlv-val" id="view_categoria" style="left:542px; top:129px;">PARTICULAR</div>
+                        <div class="crlv-val" id="view_capacidade" style="left:875px; top:151px;">*.*</div>
+                        <div class="crlv-val" id="view_potencia" style="left:542px; top:197px;">0CV/249</div>
+                        <div class="crlv-val" id="view_peso_bruto" style="left:875px; top:197px;">0.31</div>
+                        <div class="crlv-val" id="view_motor" style="left:542px; top:243px;">G347E-006361</div>
+                        <div class="crlv-val" id="view_cmt" style="left:776px; top:243px;">*.*</div>
+                        <div class="crlv-val" id="view_eixos" style="left:863px; top:243px;">*</div>
+                        <div class="crlv-val" id="view_lotacao" style="left:922px; top:243px;">02P</div>
+                        <div class="crlv-val" id="view_carroceria" style="left:542px; top:288px;">NÃO APLICAVEL</div>
+                        <div class="crlv-val" id="view_nome" style="left:542px; top:335px;">JORDELIO RODRIGUES DOS SANTOS</div>
+                        <div class="crlv-val" id="view_cpf_cnpj" style="left:794px; top:384px;">046.660.515-38</div>
+                        <div class="crlv-val" id="view_local" style="left:542px; top:444px;">VITORIA DA CONQUISTA BA</div>
+                        <div class="crlv-val" id="view_data" style="left:874px; top:444px;">25/03/2025</div>
 
-                        <!-- MOTOR -->
-                        <div class="crlv-val" id="view_motor" style="left:546px; top:244px;">G347E-006361</div>
+                        <!-- ASSINATURA DETRAN -->
+                        <div style="position:absolute; left:537px; top:475px; width:439px; text-align:center; font-family:Arial, 'Helvetica Neue', sans-serif; font-size:9.8px; color:#333333; pointer-events:none; z-index:3;">ASSINADO DIGITALMENTE PELO DETRAN</div>
 
-                        <!-- CMT -->
-                        <div class="crlv-val" id="view_cmt" style="left:763px; top:245px;">*.*</div>
+                        <!-- QUADRO DADOS DO SEGURO DPVAT (FRENTE DIREITA) -->
+                        <div class="crlv-box" style="left:531px; top:505px; width:455px; height:204px;">
+                            <div class="crlv-box-title">DADOS DO SEGURO DPVAT</div>
 
-                        <!-- EIXOS -->
-                        <div class="crlv-val" id="view_eixos" style="left:849px; top:244px;">*</div>
+                            <!-- Divisórias internas do DPVAT -->
+                            <div class="crlv-hline" style="left:8px; top:69px; width:439px;"></div>
+                            <div class="crlv-hline" style="left:8px; top:133px; width:439px;"></div>
+                            <div class="crlv-vline" style="left:128px; top:14px; height:50px;"></div>
+                            <div class="crlv-vline" style="left:260px; top:14px; height:50px;"></div>
+                            <div class="crlv-vline" style="left:187px; top:74px; height:54px;"></div>
+                            <div class="crlv-vline" style="left:308px; top:74px; height:54px;"></div>
+                            <div class="crlv-vline" style="left:187px; top:138px; height:56px;"></div>
+                            <div class="crlv-vline" style="left:308px; top:138px; height:56px;"></div>
 
-                        <!-- LOTAÇÃO -->
-                        <div class="crlv-val" id="view_lotacao" style="left:894px; top:244px;">02P</div>
+                            <!-- Linha 1 DPVAT -->
+                            <div class="crlv-lbl" style="left:10px; top:18px;">CAT. TARIF</div>
+                            <div class="crlv-dpvat-star" style="left:10px; top:49px;">*</div>
 
-                        <!-- CARROCERIA -->
-                        <div class="crlv-val" id="view_carroceria" style="left:546px; top:290px;">NÃO APLICAVEL</div>
+                            <div class="crlv-lbl" style="left:137px; top:18px;">DATA DE QUITAÇÃO</div>
+                            <div class="crlv-dpvat-star" style="left:137px; top:49px;">*</div>
 
-                        <!-- NOME DO PROPRIETÁRIO -->
-                        <div class="crlv-val" id="view_nome" style="left:546px; top:333px;">JORDELIO RODRIGUES DOS SANTOS</div>
+                            <div class="crlv-lbl" style="left:269px; top:18px;">PAGAMENTO</div>
+                            <div class="crlv-lbl" style="left:269px; top:38px; font-size:9.5px;"><span class="crlv-chk"></span>COTA ÚNICA &nbsp; <span class="crlv-chk"></span>PARCELADO</div>
 
-                        <!-- CPF / CNPJ -->
-                        <div class="crlv-val" id="view_cpf_cnpj" style="left:798px; top:386px;">046.660.515-38</div>
+                            <!-- Linha 2 DPVAT -->
+                            <div class="crlv-lbl" style="left:10px; top:76px;">REPASSE OBRIGATÓRIO AO<br>FUNDO NACIONAL DE SAÚDE (R$)</div>
+                            <div class="crlv-dpvat-star" style="left:10px; top:114px;">*</div>
 
-                        <!-- LOCAL -->
-                        <div class="crlv-val" id="view_local" style="left:546px; top:447px;">VITORIA DA CONQUISTA BA</div>
+                            <div class="crlv-lbl" style="left:195px; top:76px;">CUSTO DO<br>BILHETE (R$)</div>
+                            <div class="crlv-dpvat-star" style="left:195px; top:114px;">*</div>
 
-                        <!-- DATA -->
-                        <div class="crlv-val" id="view_data" style="left:878px; top:447px;">25/03/2025</div>
+                            <div class="crlv-lbl" style="left:316px; top:76px;">CUSTO EFETIVO<br>DO SEGURO (R$)</div>
+                            <div class="crlv-dpvat-star" style="left:316px; top:114px;">*</div>
 
-                        <!-- ══════ VERSO (PARTE INFERIOR): OBSERVAÇÕES DO VEÍCULO ══════ -->
-                        <div class="crlv-val" id="view_observacoes" style="left:55px; top:764px; width:430px; line-height:1.25;">SEM OBSERVAÇÕES</div>
+                            <!-- Linha 3 DPVAT -->
+                            <div class="crlv-lbl" style="left:10px; top:139px;">REPASSE OBRIGATÓRIO AO<br>DEPARTAMENTO NACIONAL DE<br>TRÂNSITO (R$)</div>
+                            <div class="crlv-dpvat-star" style="left:10px; top:184px;">*</div>
 
-                        <!-- INFORMAÇÕES DO SEGURO DPVAT (OPCIONAL/VERSO) -->
-                        <div id="view_info_dpvat" style="position:absolute; left:542px; top:764px; font-size:11px; max-width:420px; line-height:1.35; color:#333; font-family:-apple-system, sans-serif;"></div>
+                            <div class="crlv-lbl" style="left:195px; top:140px;">VALOR DO IOF (R$)</div>
+                            <div class="crlv-dpvat-star" style="left:195px; top:184px;">*</div>
+
+                            <div class="crlv-lbl" style="left:316px; top:140px;">VALOR TOTAL A SER PAGO<br>PELO SEGURADO (R$)</div>
+                            <div class="crlv-dpvat-star" style="left:316px; top:184px;">*</div>
+                        </div>
+
+                        <!-- ══════ VERSO (PARTE INFERIOR): 3 CAIXAS ARREDONDADAS OFICIAIS ══════ -->
+                        <!-- OBSERVAÇÕES DO VEÍCULO -->
+                        <div class="crlv-box" style="left:38px; top:740px; width:455px; height:419px;">
+                            <div class="crlv-box-title">OBSERVAÇÕES DO VEÍCULO</div>
+                        </div>
+                        <div class="crlv-val" id="view_observacoes" style="left:50px; top:766px; width:430px; line-height:1.25; white-space:pre-wrap;">SEM OBSERVAÇÕES</div>
+
+                        <!-- MENSAGENS SENATRAN -->
+                        <div class="crlv-box" style="left:38px; top:1175px; width:455px; height:249px;">
+                            <div class="crlv-box-title">MENSAGENS SENATRAN</div>
+                            <div style="position:absolute; left:18px; top:24px; font-family:Arial, 'Helvetica Neue', sans-serif; font-size:10.5px; color:#222222; line-height:1.45;">Você Sabia?</div>
+                            <div style="position:absolute; left:18px; top:50px; font-family:Arial, 'Helvetica Neue', sans-serif; font-size:10.5px; color:#222222; line-height:1.42;">Na Carteira Digital de Trânsito - CDT, você tem acesso ao CRLV, à CNH e<br>ainda ganha desconto de 40% nas infrações, além de muitos outros<br>serviços de trânsito, sem nenhum custo!</div>
+                            <div style="position:absolute; left:18px; top:104px; font-family:Arial, 'Helvetica Neue', sans-serif; font-size:10.5px; color:#222222; line-height:1.42;">Leia o QR Code e baixe agora.</div>
+                            <img src="assets/crlv_mensagens_stores.png" alt="QR Code CDT Google Play e App Store" style="position:absolute; left:50px; top:135px; width:314px; height:103px;" />
+                        </div>
+
+                        <!-- INFORMAÇÕES DO SEGURO DPVAT -->
+                        <div class="crlv-box" style="left:531px; top:740px; width:455px; height:684px;">
+                            <div class="crlv-box-title">INFORMAÇÕES DO SEGURO DPVAT</div>
+                        </div>
+                        <div id="view_info_dpvat" style="position:absolute; left:543px; top:766px; font-size:11px; max-width:420px; line-height:1.35; color:#333; font-family:-apple-system, sans-serif; z-index:5;"></div>
 
                         <!-- MARCA D'ÁGUA EM MODO DEV / TESTE DE PRÉVIA -->
                         <div class="crlv-watermark-overlay" id="crlvWatermarkOverlay"></div>
@@ -1369,13 +1528,6 @@
             const hrInp = document.getElementById('inp_hora');
             if (dtInp) dtInp.value = dtStr;
             if (hrInp) hrInp.value = hrStr;
-
-            // Carrega cabeçalho e QR codes das lojas em alta definição sem latência
-            // Se base64 do template HD limpo estiver disponível, aplica como background
-            if (window.CRLV_TEMPLATE_HD_CLEAN_B64) {
-                const sheet = document.getElementById('sheetDoc');
-                if (sheet) sheet.style.backgroundImage = `url("${window.CRLV_TEMPLATE_HD_CLEAN_B64}")`;
-            }
 
             syncFields();
             showToast('Data e hora atualizadas com sucesso!');
@@ -1652,11 +1804,6 @@
 
         // Inicialização
         document.addEventListener('DOMContentLoaded', () => {
-            // Aplica template HD limpo sem perdas
-            if (window.CRLV_TEMPLATE_HD_CLEAN_B64) {
-                const sheet = document.getElementById('sheetDoc');
-                if (sheet) sheet.style.backgroundImage = `url("${window.CRLV_TEMPLATE_HD_CLEAN_B64}")`;
-            }
             applyZoom();
 
             // Associa listeners aos inputs
