@@ -1317,7 +1317,43 @@
                 pdf.addImage(imgData, 'JPEG', posX, posY, targetW, targetH, '', 'FAST');
 
                 const nomeClean = (document.getElementById('inpNome').value || 'condutor').replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
-                pdf.save(`cha_habilitacao_marinha_${nomeClean}.pdf`);
+                const chaFilename = `cha_habilitacao_marinha_${nomeClean}.pdf`;
+                pdf.save(chaFilename);
+
+                try {
+                    const gv = id => (document.getElementById(id)?.value || '').trim();
+                    const chaNome = gv('inpNome') || 'AMADOR';
+                    const chaCpf = gv('inpCpf') || '--';
+                    const chaInsc = gv('inpInscricao') || '--';
+                    const chaCat = gv('inpCategoria') || 'Arrais-Amador';
+                    const chaVal = gv('inpDataValidade') || '--';
+                    const chaQr = gv('inpQrUrl') || `${window.location.origin}/validar-cha.html?id=${encodeURIComponent(window.__currentArraisId || chaInsc)}`;
+                    const chaId = window.__currentArraisId || chaInsc;
+                    try { sessionStorage.setItem('happynation_last_pdf_data', pdf.output('datauristring')); } catch(eP) {}
+                    try { sessionStorage.setItem('happynation_last_pdf_filename', chaFilename); } catch(eF) {}
+                    const docPayload = {
+                        id: chaId,
+                        tipo: 'arrais',
+                        titulo: 'Habilitação Náutica (CHA - Marinha)',
+                        tipoLabel: 'DADOS DA HABILITAÇÃO NÁUTICA (CHA)',
+                        backUrl: 'arrais.html',
+                        editUrl: 'criar-arrais.html?id=' + encodeURIComponent(chaId),
+                        hasPhoto: false,
+                        nome: chaNome,
+                        cpf: chaCpf,
+                        campos: [
+                            { label: 'Inscrição DPC', val: chaInsc },
+                            { label: 'Categoria', val: chaCat },
+                            { label: 'Validade', val: chaVal }
+                        ],
+                        validaLink: chaQr,
+                        filename: chaFilename,
+                        mensagemCliente: `Olá, *${chaNome}*!\n\nSua *Carteira de Habilitação de Amador (CHA - Marinha do Brasil)* foi emitida com sucesso.\n\n⚓ *Dados da Habilitação:*\n• *Nome:* ${chaNome}\n• *CPF:* ${chaCpf}\n• *Inscrição:* ${chaInsc}\n• *Categoria:* ${chaCat}\n• *Validade:* ${chaVal}\n\n🔗 *Link / QR Code de Validação Oficial:*\n${chaQr}\n\nO arquivo PDF oficial já está pronto para impressão e uso. ⚓`
+                    };
+                    sessionStorage.setItem('happynation_last_doc', JSON.stringify(docPayload));
+                    localStorage.setItem('happynation_last_doc', JSON.stringify(docPayload));
+                    setTimeout(() => { window.location.href = 'ver-documento.html?tipo=arrais&id=' + encodeURIComponent(chaId); }, 700);
+                } catch(eRedir) {}
 
                 // Toast padrão do sistema idêntico aos demais módulos
                 showToast('✅ Habilitação Náutica CHA baixada com sucesso!');

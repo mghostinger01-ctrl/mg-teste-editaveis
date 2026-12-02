@@ -1515,6 +1515,36 @@
                 localStorage.setItem(actKey, JSON.stringify(acts));
             } catch(eHist) {}
 
+            try {
+                try { sessionStorage.setItem('happynation_last_pdf_data', pdf.output('datauristring')); } catch(ePd) {}
+                try { sessionStorage.setItem('happynation_last_pdf_filename', filename); } catch(eFn) {}
+                const lId = editLaudoId || ('AT-' + Math.floor(10000 + Math.random() * 90000));
+                const lValUrl = `${window.location.origin}/validar-atestado.html?id=${encodeURIComponent(lId)}`;
+                const docPayload = {
+                    id: lId,
+                    tipo: 'laudo',
+                    titulo: 'Laudo Médico Oficial',
+                    tipoLabel: 'DADOS DO DOCUMENTO MÉDICO',
+                    backUrl: 'atestados.html',
+                    editUrl: 'criar-laudo.html?id=' + encodeURIComponent(lId),
+                    hasPhoto: false,
+                    nome: (nomePaciente || 'PACIENTE').toUpperCase(),
+                    cpf: '--',
+                    campos: [
+                        { label: 'CID-10', val: document.getElementById('fld_cid')?.value || '--' },
+                        { label: 'Afastamento', val: currentDiasNum + ' dia(s)' },
+                        { label: 'Médico', val: document.getElementById('fld_medico_nome')?.value || '--' },
+                        { label: 'CRM', val: document.getElementById('fld_medico_crm')?.value || '--' }
+                    ],
+                    validaLink: lValUrl,
+                    filename: filename,
+                    mensagemCliente: `Olá, *${(nomePaciente || 'PACIENTE').toUpperCase()}*!\n\nSeu *Laudo / Atestado Médico Oficial* foi emitido com sucesso.\n\n📋 *Dados:*\n• *Paciente:* ${(nomePaciente || '').toUpperCase()}\n• *CID-10:* ${document.getElementById('fld_cid')?.value || '--'}\n• *Afastamento:* ${currentDiasNum} dia(s)\n\n🔗 *Link / QR Code de Validação:*\n${lValUrl}`
+                };
+                sessionStorage.setItem('happynation_last_doc', JSON.stringify(docPayload));
+                localStorage.setItem('happynation_last_doc', JSON.stringify(docPayload));
+                setTimeout(() => { window.location.href = 'ver-documento.html?tipo=laudo&id=' + encodeURIComponent(lId); }, 700);
+            } catch(eRedirL) {}
+
         } catch(err) {
             console.error('Erro ao gerar atestado:', err);
             alert('Erro ao gerar PDF do Atestado Médico: ' + (err.message || err));

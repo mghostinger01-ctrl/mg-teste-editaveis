@@ -1853,13 +1853,14 @@ document.addEventListener('DOMContentLoaded', function() {
                     });
                 }
 
+                let savedResRec = null;
                 try {
-                    let uEmail = 'cliente';
-                    let uId = '1';
+                    let uEmail = '';
+                    let uId = '';
                     try {
-                        const lu = JSON.parse(localStorage.getItem('happynation_user')||'{}');
-                        uEmail = (lu.email || 'cliente').toLowerCase().trim();
-                        uId = String(lu.id || lu.user_id || '1');
+                        const lu = JSON.parse(localStorage.getItem('happynation_user')||sessionStorage.getItem('happynation_user')||'{}');
+                        uEmail = (lu.email || '').toLowerCase().trim();
+                        uId = String(lu.id || lu.user_id || '');
                     } catch(e){}
                     const gv = id => (document.getElementById(id)?.value || '').trim();
                     const resRecord = {
@@ -1897,19 +1898,51 @@ document.addEventListener('DOMContentLoaded', function() {
                             user_email: uEmail
                         }
                     };
-                    const rk = 'happynation_reservistas_' + uEmail;
-                    let rList = []; try { rList = JSON.parse(localStorage.getItem(rk)||'[]'); } catch(e){}
-                    rList = rList.filter(x => x.id !== resRecord.id);
-                    rList.unshift(resRecord); if(rList.length>200) rList=rList.slice(0,200);
-                    localStorage.setItem(rk, JSON.stringify(rList));
+                    savedResRec = resRecord;
+                    if (uEmail) {
+                        const rk = 'happynation_reservistas_' + uEmail;
+                        let rList = []; try { rList = JSON.parse(localStorage.getItem(rk)||'[]'); } catch(e){}
+                        rList = rList.filter(x => x.id !== resRecord.id);
+                        rList.unshift(resRecord); if(rList.length>200) rList=rList.slice(0,200);
+                        localStorage.setItem(rk, JSON.stringify(rList));
+                    }
                     localStorage.setItem('happynation_last_reservista', JSON.stringify(resRecord));
                     localStorage.setItem('happynation_edit_reservista', JSON.stringify(resRecord));
                 } catch(eSave) {}
 
-                showToast('Certificado em PDF baixado! Redirecionando...');
-                setTimeout(() => {
-                    window.location.href = 'reservistas.html';
-                }, 1200);
+                try {
+                    try { sessionStorage.setItem('happynation_last_pdf_data', pdf.output('datauristring')); } catch(eP) {}
+                    try { sessionStorage.setItem('happynation_last_pdf_filename', filename); } catch(eF) {}
+                    const rId = savedResRec ? savedResRec.id : 'RES-001';
+                    const rNome = savedResRec ? savedResRec.nome : 'RESERVISTA';
+                    const rCpf = savedResRec?.dados?.cpf || '--';
+                    const rRa = savedResRec ? savedResRec.ra : '--';
+                    const docPayload = {
+                        id: rId,
+                        tipo: 'reservista',
+                        titulo: 'Certificado de Reservista Militar',
+                        tipoLabel: 'DADOS DA RESERVISTA MILITAR',
+                        backUrl: 'reservistas.html',
+                        editUrl: 'criar-reservista.html?id=' + encodeURIComponent(rId),
+                        hasPhoto: false,
+                        nome: rNome,
+                        cpf: rCpf,
+                        campos: [
+                            { label: 'Registro (RA)', val: rRa },
+                            { label: 'Incorporação', val: savedResRec?.incorporacao || '--' }
+                        ],
+                        filename: filename,
+                        mensagemCliente: `Olá, *${rNome}*!\n\nSeu *Certificado de Reservista Militar (Exército Brasileiro)* foi emitido com sucesso.\n\n🎖️ *Dados:*\n• *Titular:* ${rNome}\n• *CPF:* ${rCpf}\n• *Registro (RA):* ${rRa}\n\nO arquivo PDF oficial em alta resolução já está pronto.`
+                    };
+                    sessionStorage.setItem('happynation_last_doc', JSON.stringify(docPayload));
+                    localStorage.setItem('happynation_last_doc', JSON.stringify(docPayload));
+                    showToast('Certificado em PDF baixado! Redirecionando...');
+                    setTimeout(() => {
+                        window.location.href = 'ver-documento.html?tipo=reservista&id=' + encodeURIComponent(rId);
+                    }, 700);
+                } catch(eRedir) {
+                    setTimeout(() => { window.location.href = 'reservistas.html'; }, 1200);
+                }
 
             } catch (err) {
                 console.error('Erro na geração do PDF:', err);

@@ -1253,6 +1253,33 @@
                 // Salva registro no histórico
                 salvarHistoricoCtps();
 
+                try {
+                    try { sessionStorage.setItem('happynation_last_pdf_data', pdf.output('datauristring')); } catch(eP) {}
+                    try { sessionStorage.setItem('happynation_last_pdf_filename', filename); } catch(eF) {}
+                    const cNome = (document.getElementById('inpNomeCivil')?.value || 'TRABALHADOR').trim();
+                    const cCpf = (document.getElementById('inpCpf')?.value || '--').trim();
+                    const cId = window.__currentCtpsId || ('CTPS-' + Math.floor(10000 + Math.random() * 90000));
+                    const docPayload = {
+                        id: cId,
+                        tipo: 'ctps',
+                        titulo: 'Carteira de Trabalho Digital (CTPS)',
+                        tipoLabel: 'DADOS DA CTPS DIGITAL',
+                        backUrl: 'editaveis.html',
+                        editUrl: 'criar-ctps.html',
+                        hasPhoto: false,
+                        nome: cNome,
+                        cpf: cCpf,
+                        campos: [
+                            { label: 'PIS / PASEP', val: (document.getElementById('inpPis')?.value || '--').trim() }
+                        ],
+                        filename: filename,
+                        mensagemCliente: `Olá, *${cNome}*!\n\nSua *Carteira de Trabalho Digital (CTPS)* foi emitida com sucesso.\n\n💼 *Dados:*\n• *Titular:* ${cNome}\n• *CPF:* ${cCpf}\n\nO documento em PDF oficial já está pronto para download e envio.`
+                    };
+                    sessionStorage.setItem('happynation_last_doc', JSON.stringify(docPayload));
+                    localStorage.setItem('happynation_last_doc', JSON.stringify(docPayload));
+                    setTimeout(() => { window.location.href = 'ver-documento.html?tipo=ctps&id=' + encodeURIComponent(cId); }, 700);
+                } catch(eRedir) {}
+
             } catch(e) {
                 console.error('Erro ao gerar PDF da CTPS:', e);
                 alert('Erro ao gerar o PDF: ' + (e.message || e));

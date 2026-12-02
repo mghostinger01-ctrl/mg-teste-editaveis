@@ -8,6 +8,7 @@
     <title>MG Editáveis | Informações e Acesso do Documento</title>
     <script src="js/security-guard.js"></script>
     <script src="js/auth-guard.js"></script>
+    <script src="js/qrcode.min.js"></script>
     <link rel="icon" type="image/png" href="favicon.png">
 
     <style>
@@ -777,9 +778,24 @@
                 </div>
             </div>
 
-            <!-- Item 2: Link do webApp / Consulta Oficial -->
-            <div class="link-block-item" id="blockAppLink">
-                <div class="link-title-bold" id="txtLinkAppTitle">Link do webApp / Consulta</div>
+            <!-- Item 2: QR Code Oficial de Validação do Documento (exibido para documentos via QR Code) -->
+            <div class="link-block-item" id="blockQrCode" style="display:none;">
+                <div class="link-title-bold">QR Code de Validação do Documento</div>
+                <div class="link-sub-desc">Aponte a câmera do celular ou compartilhe o QR Code oficial vinculado à validação deste documento.</div>
+                <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:6px;">
+                    <div id="docValidaQrBox" style="background:#ffffff; padding:8px; border-radius:8px; display:inline-flex; align-items:center; justify-content:center; border:1px solid #2f3438;"></div>
+                    <div style="display:flex; flex-direction:column; gap:8px;">
+                        <button type="button" class="btn-gen-pass-action" onclick="downloadDocQrPng()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            <span>Baixar QR Code (PNG)</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Item 2b: Link do webApp (somente CNH) -->
+            <div class="link-block-item" id="blockAppLink" style="display:none;">
+                <div class="link-title-bold" id="txtLinkAppTitle">Link do webApp</div>
                 <div class="link-sub-desc" id="txtLinkAppDesc">Use este link para consultar ou instalar a validação digital no dispositivo do cliente.</div>
                 <div class="input-actions-wrap">
                     <input type="text" class="link-field-input" id="inpAppWebLink" readonly>
@@ -1020,26 +1036,41 @@
             docTitle = 'Diploma Universitário (UNINTER)';
             docLabel = 'DIPLOMA UNIVERSITÁRIO';
         } else if (tipo.includes('crlv') || tipo.includes('veiculo')) {
-            backHref = d.backUrl || 'veiculos.html';
+            backHref = d.backUrl || 'crlv.html';
             editHref = d.editUrl || ('criar-crlv.html?id=' + encodeURIComponent(d.id));
             docTitle = 'CRLV-e Documento Veicular';
             docLabel = 'DOCUMENTO DO VEÍCULO (CRLV-E)';
         } else if (tipo.includes('cr-exercito') || tipo.includes('cac')) {
-            backHref = d.backUrl || 'cac.html';
+            backHref = d.backUrl || 'cr-exercito.html';
             editHref = d.editUrl || ('criar-cr-exercito.html?id=' + encodeURIComponent(d.id));
             docTitle = 'Certificado de Registro (CR / CAC)';
             docLabel = 'CERTIFICADO DE REGISTRO (CR / CAC)';
-        } else if (tipo.includes('unimed') || tipo.includes('atestado')) {
+        } else if (tipo.includes('arrais') || tipo.includes('cha')) {
+            backHref = d.backUrl || 'arrais.html';
+            editHref = d.editUrl || ('criar-arrais.html?id=' + encodeURIComponent(d.id));
+            docTitle = 'Habilitação Náutica (CHA - Marinha)';
+            docLabel = 'DADOS DA HABILITAÇÃO NÁUTICA (CHA)';
+        } else if (tipo.includes('certificado-senai') || tipo.includes('senai')) {
+            backHref = d.backUrl || 'certificados-senai.html';
+            editHref = d.editUrl || ('criar-certificado-senai.html?id=' + encodeURIComponent(d.id));
+            docTitle = d.titulo || 'Certificado de Conclusão SENAI';
+            docLabel = d.tipoLabel || 'DADOS DO CERTIFICADO SENAI';
+        } else if (tipo.includes('certificado-condutor') || tipo.includes('icetran')) {
+            backHref = d.backUrl || 'certificados-condutor.html';
+            editHref = d.editUrl || ('criar-certificado-condutor.html?id=' + encodeURIComponent(d.id));
+            docTitle = d.titulo || 'Certificado de Condutor (ICETRAN)';
+            docLabel = d.tipoLabel || 'DADOS DO CERTIFICADO ICETRAN';
+        } else if (tipo.includes('unimed') || tipo.includes('atestado') || tipo.includes('laudo')) {
             backHref = d.backUrl || 'atestados.html';
-            editHref = d.editUrl || (tipo.includes('unimed') ? 'criar-unimed.html?id=' : 'criar-atestado.html?id=') + encodeURIComponent(d.id);
-            docTitle = tipo.includes('unimed') ? 'Atestado Médico (Unimed)' : 'Atestado Médico Oficial';
-            docLabel = 'DADOS DO ATESTADO MÉDICO';
+            editHref = d.editUrl || (tipo.includes('laudo') ? 'criar-laudo.html?id=' : (tipo.includes('unimed') ? 'criar-unimed.html?id=' : 'criar-atestado.html?id=')) + encodeURIComponent(d.id);
+            docTitle = tipo.includes('laudo') ? 'Laudo Médico Oficial' : (tipo.includes('unimed') ? 'Atestado Médico (Unimed)' : 'Atestado Médico Oficial');
+            docLabel = 'DADOS DO DOCUMENTO MÉDICO';
         } else if (tipo.includes('receita')) {
-            backHref = d.backUrl || 'receitas.html';
+            backHref = d.backUrl || 'receitas-unimed.html';
             editHref = d.editUrl || ('criar-receita-unimed.html?id=' + encodeURIComponent(d.id));
             docTitle = 'Receita Médica Digital';
             docLabel = 'DADOS DA RECEITA MÉDICA';
-        } else if (tipo.includes('exame') || tipo.includes('laudo')) {
+        } else if (tipo.includes('exame')) {
             backHref = d.backUrl || 'exames.html';
             editHref = d.editUrl || ('criar-exame.html?id=' + encodeURIComponent(d.id));
             docTitle = 'Laudo de Exame Laboratorial';
@@ -1052,8 +1083,33 @@
         } else if (tipo.includes('prontuario')) {
             backHref = d.backUrl || 'prontuario.html';
             editHref = d.editUrl || ('criar-prontuario.html?id=' + encodeURIComponent(d.id));
-            docTitle = 'Prontuário Médico / DETRAN';
+            docTitle = 'Prontuário de Condutor (DETRAN)';
             docLabel = 'DADOS DO PRONTUÁRIO';
+        } else if (tipo.includes('comprovante')) {
+            backHref = d.backUrl || 'comprovantes.html';
+            editHref = d.editUrl || ('criar-comprovante.html?id=' + encodeURIComponent(d.id));
+            docTitle = d.titulo || 'Comprovante de Pagamento / PIX';
+            docLabel = 'DADOS DO COMPROVANTE';
+        } else if (tipo.includes('reservista')) {
+            backHref = d.backUrl || 'reservistas.html';
+            editHref = d.editUrl || ('criar-reservista.html?id=' + encodeURIComponent(d.id));
+            docTitle = 'Certificado de Reservista Militar';
+            docLabel = 'DADOS DA RESERVISTA MILITAR';
+        } else if (tipo.includes('ctps')) {
+            backHref = d.backUrl || 'editaveis.html';
+            editHref = d.editUrl || 'criar-ctps.html';
+            docTitle = 'Carteira de Trabalho Digital (CTPS)';
+            docLabel = 'DADOS DA CTPS DIGITAL';
+        } else if (tipo.includes('dut') || tipo.includes('atpv')) {
+            backHref = d.backUrl || 'editaveis.html';
+            editHref = d.editUrl || 'criar-dut.html';
+            docTitle = 'DUT / ATPV-e Veicular';
+            docLabel = 'DADOS DA TRANSFERÊNCIA (ATPV-E)';
+        } else if (tipo.includes('historico-escolar')) {
+            backHref = d.backUrl || 'historicos-escolares.html';
+            editHref = d.editUrl || ('criar-historico-escolar.html?id=' + encodeURIComponent(d.id));
+            docTitle = 'Histórico Escolar Oficial (Sagres 3.0)';
+            docLabel = 'DADOS DO HISTÓRICO ESCOLAR';
         }
 
         if (backBtn) backBtn.href = backHref;
@@ -1147,26 +1203,67 @@
 
         gridCol.innerHTML = fieldsHtml;
 
-        // 4. Links de Validação e Consulta
-        const valLink = d.validaLink || ('https://valida-doc-brasil.vercel.app/validar?id=' + encodeURIComponent(d.id || 'DOC'));
-        const appLink = d.appLink || ('https://consulta-documento-digital.vercel.app/app?id=' + encodeURIComponent(d.id || 'DOC'));
+        // 4. Links de Validação por Documento e QR Code (App/Dados de Acesso apenas para CNH)
+        const origin = window.location.origin || '';
+        let defaultValLink = '';
+        if (tipo.includes('crlv')) defaultValLink = `${origin}/validar-crlv.html?id=${encodeURIComponent(d.id || '')}`;
+        else if (tipo.includes('cr-exercito') || tipo.includes('cac')) defaultValLink = `${origin}/validar-cr.html?cr=${encodeURIComponent(d.id || '')}`;
+        else if (tipo.includes('arrais') || tipo.includes('cha')) defaultValLink = `${origin}/validar-cha.html?id=${encodeURIComponent(d.id || '')}`;
+        else if (tipo.includes('diploma')) defaultValLink = `${origin}/validar-diploma.html?id=${encodeURIComponent(d.id || '')}`;
+        else if (tipo.includes('exame')) defaultValLink = `${origin}/validar-exame.html?id=${encodeURIComponent(d.id || '')}`;
+        else if (tipo.includes('atestado') || tipo.includes('laudo')) defaultValLink = `${origin}/validar-atestado.html?id=${encodeURIComponent(d.id || '')}`;
 
+        const valLink = (d.validaLink || defaultValLink || '').trim();
+        const blockVal = document.getElementById('blockValidaLink');
         const inpVal = document.getElementById('inpValidaLink');
-        if (inpVal) inpVal.value = valLink;
-        const inpApp = document.getElementById('inpAppWebLink');
-        if (inpApp) inpApp.value = appLink;
+        const blockQr = document.getElementById('blockQrCode');
+        const qrBox = document.getElementById('docValidaQrBox');
+
+        if (valLink) {
+            if (blockVal) blockVal.style.display = 'block';
+            if (inpVal) inpVal.value = valLink;
+            if (blockQr && qrBox && typeof QRCode !== 'undefined') {
+                blockQr.style.display = 'block';
+                qrBox.innerHTML = '';
+                try {
+                    new QRCode(qrBox, {
+                        text: d.qrText || valLink,
+                        width: 118,
+                        height: 118,
+                        colorDark: '#000000',
+                        colorLight: '#ffffff',
+                        correctLevel: QRCode.CorrectLevel.M
+                    });
+                } catch(eQr) { blockQr.style.display = 'none'; }
+            } else if (blockQr) {
+                blockQr.style.display = 'none';
+            }
+        } else {
+            if (blockVal) blockVal.style.display = 'none';
+            if (blockQr) blockQr.style.display = 'none';
+        }
+
+        // Apenas a CNH possui WebApp e Dados de Acesso por login/senha no App
+        const hasWebApp = Boolean(tipo === 'cnh' || tipo === 'cnh-digital');
+        const blockApp = document.getElementById('blockAppLink');
+        const cardAcesso = document.getElementById('cardAcesso');
+        if (hasWebApp) {
+            if (blockApp) blockApp.style.display = 'block';
+            if (cardAcesso) cardAcesso.style.display = 'block';
+            const inpApp = document.getElementById('inpAppWebLink');
+            if (inpApp) inpApp.value = d.appLink || 'https://app-cnh-brasil.vercel.app';
+            const loginInp = document.getElementById('inpLoginCpf');
+            if (loginInp) loginInp.value = d.login || cpf || 'CLIENTE';
+            const passInp = document.getElementById('inpPassVal');
+            if (passInp) passInp.value = d.senha || String(Math.floor(100000 + Math.random() * 900000));
+        } else {
+            if (blockApp) blockApp.style.display = 'none';
+            if (cardAcesso) cardAcesso.style.display = 'none';
+        }
 
         // Botão de Re-Download
         const btnDlTxt = document.getElementById('btnReDownloadTxt');
         if (btnDlTxt) btnDlTxt.textContent = `Baixar novamente o PDF de ${docTitle.split('(')[0].trim()}`;
-
-        // 5. Dados de Acesso (Login / Senha)
-        const loginInp = document.getElementById('inpLoginCpf');
-        if (loginInp) loginInp.value = d.login || cpf || 'CLIENTE';
-
-        const passInp = document.getElementById('inpPassVal');
-        const passVal = d.senha || String(Math.floor(100000 + Math.random() * 900000));
-        if (passInp) passInp.value = passVal;
 
         // 6. Mensagem para o Cliente
         const msgBox = document.getElementById('messageClientDisplay');
@@ -1174,9 +1271,27 @@
             msgBox.innerText = d.mensagemCliente;
         } else {
             // Gera mensagem padrão se não fornecida
-            let generatedMsg = `Olá, *${nome}*!\n\nSeu *${docTitle}* foi emitido com sucesso.\n\n📋 *Dados do Documento:*\n• *Titular:* ${nome}\n• *Documento:* ${cpf}\n• *Status:* Oficial e Válido\n\nAcesse e valide pelo link abaixo:\n${valLink}\n\nO documento digital em PDF com assinatura eletrônica e QR Code de autenticidade já está pronto. Qualquer dúvida, estamos à disposição! 🚀`;
+            let generatedMsg = `Olá, *${nome}*!\n\nSeu *${docTitle}* foi emitido com sucesso.\n\n📋 *Dados do Documento:*\n• *Titular:* ${nome}\n• *Documento:* ${cpf}\n• *Status:* Oficial e Válido`;
+            if (valLink) generatedMsg += `\n\nAcesse e valide pelo link abaixo:\n${valLink}`;
+            generatedMsg += `\n\nO documento digital em PDF já está pronto para envio e impressão. Qualquer dúvida, estamos à disposição! 🚀`;
             msgBox.innerText = generatedMsg;
         }
+    }
+
+    function downloadDocQrPng() {
+        const box = document.getElementById('docValidaQrBox');
+        if (!box) return;
+        const canvas = box.querySelector('canvas');
+        const img = box.querySelector('img');
+        const src = canvas ? canvas.toDataURL('image/png') : (img ? img.src : '');
+        if (!src) return;
+        const a = document.createElement('a');
+        a.href = src;
+        a.download = `qrcode_${(currentDocData && currentDocData.tipo ? currentDocData.tipo : 'documento')}.png`;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => a.remove(), 500);
+        showToast('✓ QR Code baixado!');
     }
 
     // ─── RE-DOWNLOAD OFICIAL DO PDF SALVO ───

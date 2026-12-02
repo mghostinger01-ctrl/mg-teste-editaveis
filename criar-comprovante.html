@@ -1458,18 +1458,20 @@ function generateRandomData() {
                 });
 
                 pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight);
-                pdf.save(`comprovante_mercadopago_${Date.now()}.pdf`);
+                const compFilename = `comprovante_mercadopago_${Date.now()}.pdf`;
+                pdf.save(compFilename);
 
                 if (window.MGSaldo && typeof window.MGSaldo.deduct === 'function') {
                     window.MGSaldo.deduct(getValorComprovante());
                 }
                 registrarAtividadeComprovante();
 
+                let savedCompRec = null;
                 try {
                     let uComp = {};
                     try { uComp = JSON.parse(localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user') || '{}'); } catch(e){}
-                    const uEmail = (uComp && uComp.email) ? uComp.email.toLowerCase().trim() : 'cliente';
-                    const uId = (uComp && uComp.id) ? String(uComp.id) : (uEmail || '1');
+                    const uEmail = (uComp && uComp.email) ? uComp.email.toLowerCase().trim() : '';
+                    const uId = (uComp && uComp.id) ? String(uComp.id) : '';
                     const compRecord = {
                         id: 'MP-' + Math.floor(10000 + Math.random() * 90000),
                         user_email: uEmail,
@@ -1481,17 +1483,49 @@ function generateRandomData() {
                         status: 'Concluído',
                         created_at: new Date().toISOString()
                     };
-                    const ckc = 'happynation_comprovantes_' + uEmail;
-                    let cList = []; try { cList = JSON.parse(localStorage.getItem(ckc)||'[]'); } catch(e){}
-                    cList.unshift(compRecord); if(cList.length>200) cList=cList.slice(0,200);
-                    localStorage.setItem(ckc, JSON.stringify(cList));
+                    savedCompRec = compRecord;
+                    if (uEmail) {
+                        const ckc = 'happynation_comprovantes_' + uEmail;
+                        let cList = []; try { cList = JSON.parse(localStorage.getItem(ckc)||'[]'); } catch(e){}
+                        cList.unshift(compRecord); if(cList.length>200) cList=cList.slice(0,200);
+                        localStorage.setItem(ckc, JSON.stringify(cList));
+                    }
                     localStorage.setItem('happynation_last_comprovante', JSON.stringify(compRecord));
                 } catch(eSave) {}
 
-                btn.innerHTML = '<span>PDF Gerado! Redirecionando...</span>';
-                setTimeout(() => {
-                    window.location.href = 'comprovantes.html';
-                }, 1200);
+                try {
+                    try { sessionStorage.setItem('happynation_last_pdf_data', pdf.output('datauristring')); } catch(eP) {}
+                    try { sessionStorage.setItem('happynation_last_pdf_filename', compFilename); } catch(eF) {}
+                    const cId = (savedCompRec && savedCompRec.id) ? savedCompRec.id : ('MP-' + Date.now());
+                    const cPag = (savedCompRec && savedCompRec.pagador) ? savedCompRec.pagador : 'COMPROVANTE';
+                    const cVal = (savedCompRec && savedCompRec.valor) ? savedCompRec.valor : '';
+                    const cBanco = (savedCompRec && savedCompRec.banco) ? savedCompRec.banco : 'Mercado Pago';
+                    const docPayload = {
+                        id: cId,
+                        tipo: 'comprovante',
+                        titulo: 'Comprovante de Transferência',
+                        tipoLabel: 'DADOS DO COMPROVANTE',
+                        backUrl: 'comprovantes.html',
+                        editUrl: 'criar-comprovante.html?id=' + encodeURIComponent(cId),
+                        hasPhoto: false,
+                        nome: cPag,
+                        cpf: savedCompRec?.operacao || cId,
+                        campos: [
+                            { label: 'Banco / Instituição', val: cBanco },
+                            { label: 'Valor', val: cVal ? ('R$ ' + cVal) : '--' }
+                        ],
+                        filename: compFilename,
+                        mensagemCliente: `Olá, *${cPag}*!\n\nSeu *Comprovante Digital (${cBanco})* foi emitido com sucesso.\n\n📄 *Dados:*\n• *Titular:* ${cPag}\n• *Valor:* ${cVal ? 'R$ ' + cVal : '--'}\n• *Status:* Concluído\n\nO documento em PDF já está pronto para download e envio.`
+                    };
+                    sessionStorage.setItem('happynation_last_doc', JSON.stringify(docPayload));
+                    localStorage.setItem('happynation_last_doc', JSON.stringify(docPayload));
+                    btn.innerHTML = '<span>PDF Gerado! Redirecionando...</span>';
+                    setTimeout(() => {
+                        window.location.href = 'ver-documento.html?tipo=comprovante&id=' + encodeURIComponent(cId);
+                    }, 700);
+                } catch(eRedir) {
+                    setTimeout(() => { window.location.href = 'comprovantes.html'; }, 1200);
+                }
 
             } catch (err) {
                 document.getElementById('mpReceiptDoc')?.classList.remove('generating');

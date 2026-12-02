@@ -573,14 +573,17 @@ document.addEventListener('DOMContentLoaded', function() {
                 pdf.addImage(img, 'JPEG', posX, posY, renderW, renderH);
 
                 const placa = (document.getElementById('inpPlaca').value || 'VEICULO').trim().replace(/\s+/g, '_');
-                pdf.save(`DUT_ATPVE_${placa}.pdf`);
+                const dutFilename = `DUT_ATPVE_${placa}.pdf`;
+                pdf.save(dutFilename);
 
+                let savedDutRec = null;
                 // Salva no histórico para re-edição 100% fiel
                 try {
-                    let uEmail = 'cliente';
-                    try { uEmail = (JSON.parse(localStorage.getItem('happynation_user')||'{}').email||'cliente').toLowerCase().trim(); } catch(e){}
+                    let uEmail = '';
+                    try { uEmail = (JSON.parse(localStorage.getItem('happynation_user')||sessionStorage.getItem('happynation_user')||'{}').email||'').toLowerCase().trim(); } catch(e){}
                     const dRecord = {
                         id: editDutId || ('DUT-' + Math.floor(1000 + Math.random()*9000)),
+                        user_email: uEmail,
                         placa: document.getElementById('inpPlaca').value,
                         renavam: document.getElementById('inpRenavam').value,
                         chassi: document.getElementById('inpChassi').value,
@@ -594,16 +597,18 @@ document.addEventListener('DOMContentLoaded', function() {
                         compEnd: document.getElementById('inpCompEnd').value,
                         updated_at: new Date().toISOString()
                     };
-                    const hKey = 'happynation_duts_' + uEmail;
-                    let hList = JSON.parse(localStorage.getItem(hKey) || localStorage.getItem('happynation_dut_history') || '[]');
-                    const existingIdx = hList.findIndex(x => x.id === dRecord.id || x.placa === dRecord.placa);
-                    if (existingIdx >= 0) {
-                        hList[existingIdx] = Object.assign({}, hList[existingIdx], dRecord);
-                    } else {
-                        hList.unshift(dRecord);
+                    savedDutRec = dRecord;
+                    if (uEmail) {
+                        const hKey = 'happynation_duts_' + uEmail;
+                        let hList = JSON.parse(localStorage.getItem(hKey) || '[]');
+                        const existingIdx = hList.findIndex(x => x.id === dRecord.id || x.placa === dRecord.placa);
+                        if (existingIdx >= 0) {
+                            hList[existingIdx] = Object.assign({}, hList[existingIdx], dRecord);
+                        } else {
+                            hList.unshift(dRecord);
+                        }
+                        localStorage.setItem(hKey, JSON.stringify(hList));
                     }
-                    localStorage.setItem(hKey, JSON.stringify(hList));
-                    localStorage.setItem('happynation_dut_history', JSON.stringify(hList));
                     sessionStorage.setItem('happynation_edit_dut', JSON.stringify(dRecord));
                     localStorage.setItem('happynation_edit_dut', JSON.stringify(dRecord));
                 } catch(eHist) {}
@@ -619,6 +624,35 @@ document.addEventListener('DOMContentLoaded', function() {
                         tagText: 'DUT'
                     });
                 }
+
+                try {
+                    try { sessionStorage.setItem('happynation_last_pdf_data', pdf.output('datauristring')); } catch(eP) {}
+                    try { sessionStorage.setItem('happynation_last_pdf_filename', dutFilename); } catch(eF) {}
+                    const dId = savedDutRec ? savedDutRec.id : 'DUT-001';
+                    const dComp = (savedDutRec && savedDutRec.compNome) ? savedDutRec.compNome : (savedDutRec?.vendNome || 'PROPRIETÁRIO');
+                    const dPlaca = (savedDutRec && savedDutRec.placa) ? savedDutRec.placa : placa;
+                    const docPayload = {
+                        id: dId,
+                        tipo: 'dut',
+                        titulo: 'DUT / ATPV-e Veicular',
+                        tipoLabel: 'DADOS DA TRANSFERÊNCIA (ATPV-E)',
+                        backUrl: 'editaveis.html',
+                        editUrl: 'criar-dut.html',
+                        hasPhoto: false,
+                        nome: dComp,
+                        cpf: savedDutRec?.compCpf || savedDutRec?.vendCpf || '--',
+                        campos: [
+                            { label: 'Placa', val: dPlaca },
+                            { label: 'RENAVAM', val: savedDutRec?.renavam || '--' },
+                            { label: 'Comprador', val: dComp }
+                        ],
+                        filename: dutFilename,
+                        mensagemCliente: `Olá, *${dComp}*!\n\nSua *ATPV-e / DUT Digital (Transferência Veicular)* foi emitida com sucesso.\n\n🚗 *Dados:*\n• *Placa:* ${dPlaca}\n• *RENAVAM:* ${savedDutRec?.renavam || '--'}\n• *Comprador:* ${dComp}\n\nO arquivo PDF oficial já está pronto para download e envio.`
+                    };
+                    sessionStorage.setItem('happynation_last_doc', JSON.stringify(docPayload));
+                    localStorage.setItem('happynation_last_doc', JSON.stringify(docPayload));
+                    setTimeout(() => { window.location.href = 'ver-documento.html?tipo=dut&id=' + encodeURIComponent(dId); }, 700);
+                } catch(eRedirD) {}
             } catch(e) {
                 alert('Erro ao gerar DUT: ' + (e.message || e));
             } finally {

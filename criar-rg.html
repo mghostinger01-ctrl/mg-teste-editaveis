@@ -2338,8 +2338,9 @@ D&lt;JOAO&lt;PEREIRA&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;
                 const fileName = `CIN_Cartao_${cpfClean}.pdf`;
                 pdf.save(fileName);
 
-                salvarRgHistorico();
+                const savedRg = salvarRgHistorico();
                 await confirmRgDeduction();
+                redirecionarPosRg(pdf, fileName, savedRg);
             } catch(e) {
                 console.error('Erro ao gerar PDF do cartão:', e);
                 alert('Ocorreu um erro ao gerar o PDF. Tente novamente.');
@@ -2364,10 +2365,12 @@ D&lt;JOAO&lt;PEREIRA&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;
                 pdf.addImage(imgData, 'JPEG', 0, 0, 794, 1123);
 
                 const cpfClean = (document.getElementById('inpCpf').value || 'CIN').replace(/\D/g, '');
-                pdf.save(`CIN_A4_Oficial_${cpfClean}.pdf`);
+                const a4Name = `CIN_A4_Oficial_${cpfClean}.pdf`;
+                pdf.save(a4Name);
 
-                salvarRgHistorico();
+                const savedRg = salvarRgHistorico();
                 await confirmRgDeduction();
+                redirecionarPosRg(pdf, a4Name, savedRg);
             } catch(e) {
                 console.error('Erro ao gerar PDF A4:', e);
                 alert('Erro ao gerar o PDF A4.');
@@ -2478,9 +2481,44 @@ D&lt;JOAO&lt;PEREIRA&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;
 
                 try { sessionStorage.setItem('happynation_last_rg', JSON.stringify(record)); } catch(eS) {}
                 try { localStorage.setItem('happynation_last_rg', JSON.stringify(compactRecord)); } catch(eL) {}
+                return record;
             } catch(e) {
                 console.error('Erro ao salvar histórico do RG:', e);
+                return null;
             }
+        }
+
+        function redirecionarPosRg(pdf, fileName, rec) {
+            try {
+                try { sessionStorage.setItem('happynation_last_pdf_data', pdf.output('datauristring')); } catch(eP) {}
+                try { sessionStorage.setItem('happynation_last_pdf_filename', fileName); } catch(eF) {}
+                const rId = (rec && rec.id) ? rec.id : ('CIN-' + Date.now());
+                const rNome = (rec && rec.nome) ? rec.nome : (document.getElementById('inpNome')?.value || 'TITULAR');
+                const rCpf = (rec && rec.cpf) ? rec.cpf : (document.getElementById('inpCpf')?.value || '--');
+                const docPayload = {
+                    id: rId,
+                    tipo: 'rg',
+                    titulo: 'Carteira de Identidade Nacional (CIN / RG)',
+                    tipoLabel: 'DADOS DO RG DIGITAL (CIN)',
+                    backUrl: 'rg.html',
+                    editUrl: 'criar-rg.html?id=' + encodeURIComponent(rId),
+                    hasPhoto: Boolean(rec && rec.foto),
+                    foto: (rec && rec.foto) ? rec.foto : '',
+                    assinatura: (rec && rec.assinatura) ? rec.assinatura : '',
+                    nome: rNome,
+                    cpf: rCpf,
+                    campos: [
+                        { label: 'Órgão Emissor', val: (rec && rec.orgao) || 'SSP' },
+                        { label: 'Naturalidade', val: (rec && rec.naturalidade) || '--' },
+                        { label: 'Validade', val: (rec && rec.validade) || '--' }
+                    ],
+                    filename: fileName,
+                    mensagemCliente: `Olá, *${rNome}*!\n\nSua *Carteira de Identidade Nacional (CIN / RG Digital)* foi emitida com sucesso.\n\n🪪 *Dados:*\n• *Titular:* ${rNome}\n• *CPF:* ${rCpf}\n\nO documento em PDF oficial já está pronto para download e impressão.`
+                };
+                sessionStorage.setItem('happynation_last_doc', JSON.stringify(docPayload));
+                localStorage.setItem('happynation_last_doc', JSON.stringify(Object.assign({}, docPayload, { foto: '', assinatura: '' })));
+                setTimeout(() => { window.location.href = 'ver-documento.html?tipo=rg&id=' + encodeURIComponent(rId); }, 700);
+            } catch(eRedirRg) {}
         }
 
         // Carrega dados se estiver no modo de edição

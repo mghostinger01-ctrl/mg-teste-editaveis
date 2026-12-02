@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+    <script src="js/security-guard.js"></script>
+    <script src="js/auth-guard.js"></script>
+    <script src="js/dev-guard.js"></script>
+    <script src="js/doc-isolation-guard.js"></script>
+
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="MG Editáveis">
+    <meta property="og:title" content="MG Editáveis • Históricos Escolares Emitidos">
+    <meta property="og:description" content="Histórico completo de Históricos Escolares (Sagres 3.0) emitidos com acesso, edição e re-download em PDF.">
+    <meta property="og:image" content="https://mg-editaveis.vercel.app/og-image.png">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MG Editáveis | Históricos Escolares Emitidos</title>
+    <script src="saldo-sync.js"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-page: #121414;
+            --bg-header: #141716;
+            --bg-card: #191c1d;
+            --bg-input: #141617;
+            --border-color: #242829;
+            --border-subtle: #1e2223;
+            --primary: #00dc82;
+            --primary-hover: #00c975;
+            --eb-green: #0ea5e9;
+            --eb-green-hover: #0284c7;
+            --eb-green-border: rgba(14, 165, 233, 0.35);
+            --text-primary: #ffffff;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            --radius-sm: 8px;
+            --radius-md: 12px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background-color: var(--bg-page); color: var(--text-primary); font-family: var(--font); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: #121414 !important; }
+        ::-webkit-scrollbar-thumb { background: #24292b !important; border-radius: 4px; border: 1px solid #141718; }
+        ::-webkit-scrollbar-thumb:hover { background: #00dc82 !important; }
+
+        .header { height: 62px; background: #141716; border-bottom: 1px solid var(--border-color); position: fixed; top: 0; left: 0; right: 0; z-index: 1000 !important; }
+        .header-inner { max-width: 1260px; margin: 0 auto; height: 100%; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; }
+        .header-brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; color: #ffffff; flex-shrink: 0; }
+        .brand-logo { width: 32px; height: 32px; background: #00dc82; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 2px 10px rgba(0,220,130,0.3); overflow: hidden; }
+        .brand-icon-img { width: 22px; height: 22px; object-fit: contain; }
+        .brand-text { font-size: 18px; font-weight: 800; color: #fff; letter-spacing: -0.3px; }
+        .header-right { display: flex; align-items: center; gap: 16px; position: relative; }
+
+        .saldo-pill { background: rgba(0, 220, 130, 0.08) !important; color: #00dc82 !important; border: 1px solid #00dc82 !important; font-weight: 700 !important; font-size: 13px !important; padding: 6px 14px !important; border-radius: 20px !important; display: inline-flex !important; align-items: center !important; gap: 7px !important; text-decoration: none !important; transition: all 0.2s !important; }
+        .saldo-pill:hover { background: rgba(0,220,130,0.16) !important; transform: translateY(-1px) !important; }
+        .header-link { color: #94a3b8; font-size: 13px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+        .header-link svg { width: 14px; height: 14px; }
+        .header-link:hover { color: #fff; }
+        .header-icon { color: #94a3b8; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 8px; background: #191c1d; border: 1px solid var(--border-color); }
+        .header-icon svg { width: 16px; height: 16px; }
+        .btn-voltar { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; background: rgba(255,255,255,0.06); border: 1px solid var(--border-color); border-radius: 8px; color: #cbd5e1; text-decoration: none; font-size: 12.5px; font-weight: 700; transition: all 0.2s; }
+        .btn-voltar svg { width: 14px; height: 14px; }
+        .btn-voltar:hover { background: rgba(255,255,255,0.12); color: #fff; }
+        .avatar-circle { width: 32px; height: 32px; background: #00dc82; color: #062517; font-weight: 800; font-size: 13.5px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+        .avatar-dropdown { position: absolute; top: calc(100% + 10px); right: 0; background: #191c1d; border: 1px solid var(--border-color); border-radius: 10px; padding: 8px; min-width: 200px; box-shadow: 0 10px 30px rgba(0,0,0,0.6); display: none; flex-direction: column; gap: 4px; z-index: 99999 !important; }
+        .avatar-dropdown.show { display: flex; }
+        .dropdown-header { padding: 8px 12px; border-bottom: 1px solid var(--border-color); margin-bottom: 4px; }
+        .dropdown-name { font-size: 13px; font-weight: 700; color: #fff; }
+        .dropdown-email { font-size: 11px; color: var(--text-muted); }
+        .dropdown-item { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 12.5px; color: var(--text-secondary); text-decoration: none; border-radius: 6px; }
+        .dropdown-item:hover { background: #232729; color: #fff; }
+        .dropdown-item.danger { color: #f87171; }
+        .dropdown-divider { height: 1px; background: var(--border-color); margin: 4px 0; }
+
+        .page-container { margin-top: 62px; max-width: 980px; width: 100%; margin-left: auto; margin-right: auto; padding: 24px 16px 80px 16px; display: flex; flex-direction: column; gap: 16px; position: relative; z-index: 2; }
+        .page-title-group h1 { font-size: 22px; font-weight: 900; color: #fff; display: flex; align-items: center; gap: 10px; }
+        .page-title-group p { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+        .sec-title { font-size: 15px; font-weight: 700; color: #fff; margin-top: 10px; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+        .stat-card { background: #191c1d; border: 1px solid #232729; border-radius: var(--radius-md); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 12px 32px -6px rgba(0,0,0,0.55); }
+        .stat-label { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        .stat-value { font-size: 26px; font-weight: 900; color: #fff; }
+        .stat-card.action-card { background: linear-gradient(135deg, rgba(14,165,233,0.18) 0%, rgba(14,165,233,0.05) 100%) !important; border: 1px solid var(--eb-green-border) !important; }
+        .btn-new-doc { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: var(--eb-green); color: #fff; padding: 11px 18px; border-radius: 10px; font-size: 13.5px; font-weight: 800; text-decoration: none; margin-top: 6px; box-shadow: 0 4px 14px rgba(14,165,233,0.35); transition: all 0.2s; }
+        .btn-new-doc:hover { background: var(--eb-green-hover); transform: translateY(-1px); }
+
+        .filters-bar { background: #191c1d; border: 1px solid #232729; border-radius: var(--radius-md); padding: 14px 18px; display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+        .filter-group { display: flex; flex-direction: column; gap: 5px; }
+        .filter-label { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+        .filter-input { background: var(--bg-input); border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 8px 12px; color: #fff; font-family: var(--font); font-size: 12.5px; outline: none; }
+        .filter-input:focus { border-color: var(--eb-green); }
+        .btn-clear-filters { background: none; border: none; color: var(--text-secondary); padding: 8px 6px; margin-left: auto; font-size: 12px; font-weight: 500; cursor: pointer; }
+        .btn-clear-filters:hover { color: #fff; }
+
+        .table-wrap { background: #191c1d; border: 1px solid #232729; border-radius: var(--radius-md); overflow: visible; box-shadow: 0 12px 32px -6px rgba(0,0,0,0.6); }
+        .table-responsive { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 12.5px; text-align: left; }
+        thead th { background: #161819; padding: 12px 14px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); border-bottom: 1px solid var(--border-color); white-space: nowrap; }
+        tbody tr { border-bottom: 1px solid var(--border-subtle); }
+        tbody tr:hover td { background: rgba(255,255,255,0.02); }
+        tbody td { padding: 13px 14px; vertical-align: middle; color: #cbd5e1; }
+        .id-cell { font-family: var(--font-mono); font-size: 12px; color: #38bdf8; font-weight: 700; white-space: nowrap; }
+        .name-cell { font-weight: 700; color: #fff; white-space: nowrap; cursor: pointer; }
+        .name-cell:hover { color: var(--primary); text-decoration: underline; }
+        .mono-cell { font-family: var(--font-mono); font-size: 12px; white-space: nowrap; }
+        .actions-cell { display: flex; align-items: center; gap: 8px; position: relative; }
+        .btn-edit-cert { background: #1e2224; border: 1px solid #2a3032; color: #fff; padding: 5px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; font-family: var(--font); white-space: nowrap; }
+        .btn-edit-cert:hover { background: #252b2d; }
+        .btn-dots { background: #1e2224; border: 1px solid #2a3032; color: var(--text-secondary); padding: 5px 8px; border-radius: 6px; cursor: pointer; }
+        .action-dropdown { position: absolute; right: 0; top: 34px; background: #181b1c; border: 1px solid #2a3032; border-radius: 8px; padding: 5px; width: 185px; box-shadow: 0 10px 30px rgba(0,0,0,0.7); display: none; flex-direction: column; gap: 2px; z-index: 500; }
+        .action-dropdown.show { display: flex; }
+        .dropdown-act-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; font-size: 12px; font-weight: 600; color: #cbd5e1; border-radius: 6px; cursor: pointer; }
+        .dropdown-act-item:hover { background: rgba(255,255,255,0.05); color: #fff; }
+        .dropdown-act-item.danger { color: #f87171; }
+        .table-footer { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-top: 1px solid var(--border-color); font-size: 12px; color: var(--text-muted); }
+        .pagination-controls { display: flex; align-items: center; gap: 8px; }
+        .btn-page { background: var(--bg-card); border: 1px solid var(--border-color); color: #fff; padding: 5px 12px; border-radius: 6px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+        .btn-page:disabled { opacity: 0.4; cursor: not-allowed; }
+        @media (max-width: 900px) { .header-right .header-link, .header-right .header-icon { display: none !important; } }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-inner">
+            <a href="index.html" class="header-brand">
+                <div class="brand-logo"><img src="logo-icone.png" alt="MG Logo" class="brand-icon-img"></div>
+                <span class="brand-text">MG Editáveis</span>
+            </a>
+            <div class="header-right">
+                <a href="recargas.html" class="saldo-pill" title="Clique para recarregar saldo">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                    <span id="userHeaderSaldo">Saldo R$ 0,00</span>
+                </a>
+                <a href="indicacoes.html" class="header-link">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                    <span>Indique e Ganhe</span>
+                </a>
+                <div class="header-icon" onclick="alert('Sem novas notificações.')" title="Notificações">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                </div>
+                <a href="editaveis.html" class="btn-voltar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                    <span>Voltar</span>
+                </a>
+                <div class="avatar-circle" id="userHeaderAvatar" onclick="toggleAvatarDropdown(event)">M</div>
+                <div class="avatar-dropdown" id="avatarDropdown">
+                    <div class="dropdown-header">
+                        <div class="dropdown-name" id="dropUserName">MG Editáveis</div>
+                        <div class="dropdown-email" id="dropUserEmail">admin@mgeditaveis.com.br</div>
+                    </div>
+                    <a href="perfil.html" class="dropdown-item">Perfil</a>
+                    <a href="recargas.html" class="dropdown-item">Recargas</a>
+                    <a href="suporte.html" class="dropdown-item">Suporte</a>
+                    <div class="dropdown-divider"></div>
+                    <a href="login.html" class="dropdown-item danger" onclick="handleLogout(event)">Sair</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="page-container">
+        <div class="page-header">
+            <div class="page-title-group">
+                <h1>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0ea5e9" stroke-width="2.3"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                    <span>Históricos Escolares Emitidos (Sagres 3.0)</span>
+                </h1>
+                <p>Histórico individual de todos os Históricos Escolares (Fundamental + EJA) gerados nesta conta.</p>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-label">Total Gerados</span>
+                <span class="stat-value" id="statTotal">0</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Saldo Disponível</span>
+                <span class="stat-value" id="statSaldo" style="color:var(--primary);">R$ 0,00</span>
+            </div>
+            <div class="stat-card action-card">
+                <span class="stat-label" style="color:#38bdf8;">Novo Documento</span>
+                <a href="criar-historico-escolar.html" class="btn-new-doc">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    <span>Emitir Novo Histórico Escolar</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="sec-title">Históricos Escolares Gerados</div>
+
+        <div class="filters-bar">
+            <div class="filter-group">
+                <label class="filter-label" for="filterNome">Aluno / Escola</label>
+                <input type="text" class="filter-input" id="filterNome" placeholder="Buscar por aluno ou escola" oninput="applyFilters()" style="width:200px;">
+            </div>
+            <div class="filter-group">
+                <label class="filter-label" for="filterMat">Matrícula / Código</label>
+                <input type="text" class="filter-input" id="filterMat" placeholder="292365 ou código" oninput="applyFilters()" style="width:170px;">
+            </div>
+            <div class="filter-group">
+                <label class="filter-label" for="filterData">Data</label>
+                <input type="date" class="filter-input" id="filterData" onchange="applyFilters()" style="width:140px; color-scheme:dark;">
+            </div>
+            <button type="button" class="btn-clear-filters" onclick="clearFilters()">Limpar Filtros</button>
+            <button type="button" id="btnBulkDelete" onclick="deleteSelected()" style="display:none; align-items:center; gap:6px; background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.4); color:#ef4444; padding:6px 14px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer;">
+                <span>Excluir Selecionados (<span id="bulkDeleteCount">0</span>)</span>
+            </button>
+        </div>
+
+        <div class="table-wrap">
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:36px; text-align:center;"><input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll(this)"></th>
+                            <th>ID</th>
+                            <th>Aluno</th>
+                            <th>Matrícula</th>
+                            <th>Cód. Segurança</th>
+                            <th>Status</th>
+                            <th>Data</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <tr><td colspan="8" style="text-align:center; padding:36px; color:#64748b;">Carregando registros...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="table-footer">
+                <span id="paginationInfo">Mostrando 0 de 0 registros</span>
+                <div class="pagination-controls">
+                    <button class="btn-page" id="btnPrevPage" onclick="prevPage()" disabled>Anterior</button>
+                    <span id="pageCurrentInfo">Página 1 de 1</span>
+                    <button class="btn-page" id="btnNextPage" onclick="nextPage()" disabled>Próxima</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allItems = [];
+        let filteredItems = [];
+        let currentPage = 1;
+        const ITEMS_PER_PAGE = 15;
+
+        function loadLoggedUser() {
+            try {
+                const u = JSON.parse(localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user') || '{}');
+                const nome = u.nome || u.name || 'Administrador';
+                const email = u.email || '';
+                document.getElementById('userHeaderAvatar').textContent = nome.trim().charAt(0).toUpperCase();
+                document.getElementById('dropUserName').textContent = nome;
+                document.getElementById('dropUserEmail').textContent = email;
+                const saldo = (window.MGSaldo && typeof window.MGSaldo.get === 'function')
+                    ? window.MGSaldo.get()
+                    : (parseFloat(u.saldo !== undefined ? u.saldo : (localStorage.getItem('happynation_saldo') || '0')) || 0);
+                const fmt = 'R$ ' + saldo.toFixed(2).replace('.', ',');
+                document.getElementById('userHeaderSaldo').textContent = 'Saldo ' + fmt;
+                document.getElementById('statSaldo').textContent = fmt;
+            } catch(e) {}
+        }
+
+        function loadHistoricos() {
+            const clientCtx = window.DocIsolationGuard ? window.DocIsolationGuard.getClientContext() : { email: '', id: '' };
+            const email = clientCtx.email || '';
+            const key = email ? ('happynation_historicos_escolares_' + email) : '';
+            const items = [];
+            const seen = new Set();
+
+            const addSafe = (it) => {
+                if (!it || !it.id || seen.has(String(it.id))) return;
+                if (window.DocIsolationGuard && !window.DocIsolationGuard.isRecordOwnedByClient(it, clientCtx)) return;
+                seen.add(String(it.id));
+                items.push(it);
+            };
+
+            if (key) {
+                try {
+                    const list = JSON.parse(localStorage.getItem(key) || '[]');
+                    if (Array.isArray(list)) list.forEach(addSafe);
+                } catch(e) {}
+            }
+            try {
+                const last = JSON.parse(localStorage.getItem('happynation_last_historico_escolar') || 'null');
+                if (last) addSafe(last);
+            } catch(e) {}
+
+            items.sort((a, b) => (new Date(b.created_at).getTime() || 0) - (new Date(a.created_at).getTime() || 0));
+            allItems = items;
+            applyFilters();
+        }
+
+        function applyFilters() {
+            const qN = (document.getElementById('filterNome').value || '').toLowerCase().trim();
+            const qM = (document.getElementById('filterMat').value || '').toLowerCase().trim();
+            const qD = document.getElementById('filterData').value || '';
+
+            filteredItems = allItems.filter(it => {
+                const aluno = (it.aluno || '').toLowerCase();
+                const escola = (it.escola || it.dados?.escola || '').toLowerCase();
+                const mat = (it.matricula || '').toLowerCase();
+                const cod = (it.codigo || '').toLowerCase();
+                if (qN && !aluno.includes(qN) && !escola.includes(qN)) return false;
+                if (qM && !mat.includes(qM) && !cod.includes(qM)) return false;
+                if (qD) {
+                    const dt = (it.created_at || '').slice(0, 10);
+                    if (dt !== qD) return false;
+                }
+                return true;
+            });
+
+            document.getElementById('statTotal').textContent = allItems.length;
+            currentPage = 1;
+            renderTable();
+        }
+
+        function clearFilters() {
+            document.getElementById('filterNome').value = '';
+            document.getElementById('filterMat').value = '';
+            document.getElementById('filterData').value = '';
+            applyFilters();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            const total = filteredItems.length;
+            const totalPages = Math.ceil(total / ITEMS_PER_PAGE) || 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            if (total === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:36px; color:#64748b;">Nenhum Histórico Escolar encontrado.</td></tr>';
+                document.getElementById('paginationInfo').textContent = 'Mostrando 0 de 0 registros';
+                document.getElementById('pageCurrentInfo').textContent = 'Página 1 de 1';
+                document.getElementById('btnPrevPage').disabled = true;
+                document.getElementById('btnNextPage').disabled = true;
+                return;
+            }
+
+            const start = (currentPage - 1) * ITEMS_PER_PAGE;
+            const slice = filteredItems.slice(start, start + ITEMS_PER_PAGE);
+            tbody.innerHTML = slice.map(item => {
+                let dtStr = '--';
+                try {
+                    const dt = new Date(item.created_at);
+                    if (!isNaN(dt.getTime())) dtStr = dt.toLocaleDateString('pt-BR') + ' ' + dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                } catch(e) {}
+                return `
+                    <tr>
+                        <td style="text-align:center;"><input type="checkbox" class="row-checkbox" value="${item.id}" onchange="updateBulkDeleteUI()"></td>
+                        <td class="id-cell">${item.id}</td>
+                        <td class="name-cell" onclick="verInfo('${item.id}')">${item.aluno || 'ALUNO'}</td>
+                        <td class="mono-cell">${item.matricula || '--'}</td>
+                        <td class="mono-cell">${item.codigo || '--'}</td>
+                        <td style="color:#00dc82; font-weight:700;">Ativo</td>
+                        <td style="color:#94a3b8;">${dtStr}</td>
+                        <td>
+                            <div class="actions-cell">
+                                <button type="button" class="btn-edit-cert" onclick="editarHistorico('${item.id}')">Editar</button>
+                                <button type="button" class="btn-dots" onclick="toggleRowMenu(event, this)">•••</button>
+                                <div class="action-dropdown">
+                                    <div class="dropdown-act-item" onclick="verInfo('${item.id}')">Ver Informações</div>
+                                    <div class="dropdown-act-item danger" onclick="excluirHistorico('${item.id}')">Excluir</div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            const end = Math.min(start + ITEMS_PER_PAGE, total);
+            document.getElementById('paginationInfo').textContent = `Mostrando ${start + 1} a ${end} de ${total} registros`;
+            document.getElementById('pageCurrentInfo').textContent = `Página ${currentPage} de ${totalPages}`;
+            document.getElementById('btnPrevPage').disabled = (currentPage === 1);
+            document.getElementById('btnNextPage').disabled = (currentPage === totalPages);
+        }
+
+        function prevPage() { if (currentPage > 1) { currentPage--; renderTable(); } }
+        function nextPage() { if (currentPage < (Math.ceil(filteredItems.length / ITEMS_PER_PAGE) || 1)) { currentPage++; renderTable(); } }
+
+        function editarHistorico(id) {
+            const it = allItems.find(x => String(x.id) === String(id));
+            if (it) {
+                try {
+                    localStorage.setItem('happynation_edit_historico_escolar', JSON.stringify(it));
+                    sessionStorage.setItem('happynation_edit_historico_escolar', JSON.stringify(it));
+                } catch(e) {}
+            }
+            window.location.href = `criar-historico-escolar.html?id=${encodeURIComponent(id)}`;
+        }
+
+        function verInfo(id) {
+            const it = allItems.find(x => String(x.id) === String(id));
+            if (!it) return editarHistorico(id);
+            const payload = {
+                id: it.id,
+                tipo: 'historico-escolar',
+                titulo: 'Histórico Escolar Oficial (Sagres 3.0)',
+                tipoLabel: 'DADOS DO HISTÓRICO ESCOLAR',
+                backUrl: 'historicos-escolares.html',
+                editUrl: 'criar-historico-escolar.html?id=' + encodeURIComponent(it.id),
+                hasPhoto: false,
+                nome: it.aluno || 'ALUNO',
+                cpf: it.matricula || '--',
+                campos: [
+                    { label: 'Matrícula', val: it.matricula || '--' },
+                    { label: 'Escola', val: it.escola || it.dados?.escola || '--' },
+                    { label: 'Código de Segurança', val: it.codigo || '--' }
+                ],
+                mensagemCliente: `Olá, *${it.aluno || 'ALUNO'}*!\n\nSeu *Histórico Escolar Oficial (Sagres 3.0)* foi emitido com sucesso.\n\n🎓 *Dados:*\n• *Aluno(a):* ${it.aluno || '--'}\n• *Matrícula:* ${it.matricula || '--'}\n• *Código de Segurança:* ${it.codigo || '--'}\n\nO arquivo PDF A4 oficial já está pronto para impressão.`
+            };
+            sessionStorage.setItem('happynation_last_doc', JSON.stringify(payload));
+            localStorage.setItem('happynation_last_doc', JSON.stringify(payload));
+            window.location.href = `ver-documento.html?tipo=historico-escolar&id=${encodeURIComponent(it.id)}`;
+        }
+
+        function persistCleanList() {
+            const ctx = window.DocIsolationGuard ? window.DocIsolationGuard.getClientContext() : { email: '' };
+            if (ctx.email) {
+                localStorage.setItem('happynation_historicos_escolares_' + ctx.email, JSON.stringify(allItems));
+            }
+        }
+
+        function excluirHistorico(id) {
+            if (!confirm(`Deseja excluir o Histórico Escolar (${id})?`)) return;
+            allItems = allItems.filter(x => String(x.id) !== String(id));
+            persistCleanList();
+            applyFilters();
+        }
+
+        function toggleSelectAll(m) {
+            document.querySelectorAll('.row-checkbox').forEach(cb => { cb.checked = m.checked; });
+            updateBulkDeleteUI();
+        }
+        function updateBulkDeleteUI() {
+            const c = document.querySelectorAll('.row-checkbox:checked').length;
+            const btn = document.getElementById('btnBulkDelete');
+            btn.style.display = c > 0 ? 'inline-flex' : 'none';
+            document.getElementById('bulkDeleteCount').textContent = c;
+        }
+        function deleteSelected() {
+            const ids = Array.from(document.querySelectorAll('.row-checkbox:checked')).map(cb => cb.value);
+            if (!ids.length || !confirm(`Excluir ${ids.length} registro(s)?`)) return;
+            allItems = allItems.filter(x => !ids.includes(String(x.id)));
+            persistCleanList();
+            document.getElementById('selectAllCheckbox').checked = false;
+            updateBulkDeleteUI();
+            applyFilters();
+        }
+
+        function toggleRowMenu(e, btn) {
+            e.stopPropagation();
+            document.querySelectorAll('.action-dropdown').forEach(d => { if (d !== btn.nextElementSibling) d.classList.remove('show'); });
+            btn.nextElementSibling?.classList.toggle('show');
+        }
+        function toggleAvatarDropdown(e) { e.stopPropagation(); document.getElementById('avatarDropdown')?.classList.toggle('show'); }
+        document.addEventListener('click', () => {
+            document.querySelectorAll('.action-dropdown').forEach(d => d.classList.remove('show'));
+            document.getElementById('avatarDropdown')?.classList.remove('show');
+        });
+        function handleLogout(e) {
+            if (e) e.preventDefault();
+            localStorage.removeItem('happynation_user'); sessionStorage.removeItem('happynation_user');
+            localStorage.removeItem('happynation_admin_auth'); sessionStorage.removeItem('happynation_admin_auth');
+            window.location.href = 'login.html';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadLoggedUser();
+            loadHistoricos();
+            window.addEventListener('mg_saldo_updated', loadLoggedUser);
+        });
+    </script>
+</body>
+</html>

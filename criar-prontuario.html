@@ -2083,6 +2083,9 @@ function formatarMunicipioUfLimpo(input, candUf) {
             const imgData2 = canvas2.toDataURL('image/jpeg', 0.98);
             pdf.addImage(imgData2, 'JPEG', 0, 0, 794, 1123);
 
+            try { sessionStorage.setItem('happynation_last_pdf_data', pdf.output('datauristring')); } catch(ePd) {}
+            try { sessionStorage.setItem('happynation_last_pdf_filename', filename); } catch(eFn) {}
+
             try {
                 const blob = pdf.output('blob');
                 const targetDoc = (window.parent && window.parent.document) ? window.parent.document : document;
@@ -2348,7 +2351,32 @@ function formatarMunicipioUfLimpo(input, candUf) {
                     } catch(eBc) {}
                 } catch(e) {}
 
-                setTimeout(function() { window.location.href = 'prontuario.html'; }, 1800);
+                try {
+                    var docPayload = {
+                        id: pronId,
+                        tipo: 'prontuario',
+                        titulo: 'Prontuário de Condutor (DETRAN)',
+                        tipoLabel: 'DADOS DO PRONTUÁRIO',
+                        backUrl: 'prontuario.html',
+                        editUrl: 'criar-prontuario.html?id=' + encodeURIComponent(pronId),
+                        hasPhoto: false,
+                        nome: (document.getElementById('inp_nome').value || 'CONDUTOR').toUpperCase(),
+                        cpf: document.getElementById('inp_cpf').value || '--',
+                        campos: [
+                            { label: 'Registro CNH', val: document.getElementById('inp_registro').value || '--' },
+                            { label: 'Categoria', val: document.getElementById('inp_categoria').value || '--' },
+                            { label: 'Validade', val: document.getElementById('inp_validade').value || '--' },
+                            { label: 'Situação', val: document.getElementById('inp_situacao').value || '--' }
+                        ],
+                        filename: 'Prontuario_SENATRAN_' + (document.getElementById('inp_nome').value || 'CONDUTOR').trim().replace(/\s+/g, '_') + '.pdf',
+                        mensagemCliente: `Olá, *${(document.getElementById('inp_nome').value || 'CONDUTOR').toUpperCase()}*!\n\nSeu *Prontuário de Condutor (DETRAN / SENATRAN)* foi emitido com sucesso.\n\n📄 *Dados:*\n• *Condutor:* ${(document.getElementById('inp_nome').value || '').toUpperCase()}\n• *CPF:* ${document.getElementById('inp_cpf').value || '--'}\n• *Registro CNH:* ${document.getElementById('inp_registro').value || '--'}\n• *Situação:* ${document.getElementById('inp_situacao').value || '--'}\n\nO arquivo PDF completo (2 vias) já está pronto.`
+                    };
+                    sessionStorage.setItem('happynation_last_doc', JSON.stringify(docPayload));
+                    localStorage.setItem('happynation_last_doc', JSON.stringify(docPayload));
+                    setTimeout(function() { window.location.href = 'ver-documento.html?tipo=prontuario&id=' + encodeURIComponent(pronId); }, 800);
+                } catch(eRedirP) {
+                    setTimeout(function() { window.location.href = 'prontuario.html'; }, 1200);
+                }
 
             } catch(err) {
                 console.error('Erro ao gerar prontuario:', err);
