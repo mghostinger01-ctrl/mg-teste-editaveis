@@ -2159,12 +2159,15 @@
                 const roleLower = String(user.role || '').toLowerCase().trim();
                 const idStr = String(user.id || '');
                 const origin = localStorage.getItem('happynation_admin_panel_origin');
-                const adminAuth = localStorage.getItem('happynation_admin_auth') === 'true' || sessionStorage.getItem('happynation_admin_auth') === 'true';
+                const adminSessionActive = Boolean(
+                    sessionStorage.getItem('happynation_admin_session_v2') ||
+                    sessionStorage.getItem('happynation_admin_auth') === 'true'
+                );
 
                 let returnAdminUrl = null;
                 if (emLower === 'br7' || emLower.includes('b7ofc') || idStr === '45' || nmLower === 'b7' || nmLower.includes('adm br7') || (origin && origin.includes('br7'))) {
                     returnAdminUrl = 'adm-br7.html';
-                } else if (emLower === 'mg' || emLower.includes('11vitorgomes') || idStr === '1' || roleLower === 'admin' || nmLower.includes('administrador mg') || nmLower.includes('juan brito') || emLower.includes('admin') || adminAuth) {
+                } else if (emLower === 'mg' || emLower.includes('11vitorgomes') || idStr === '1' || roleLower === 'admin' || nmLower.includes('administrador mg') || nmLower.includes('juan brito') || emLower.includes('admin') || adminSessionActive) {
                     returnAdminUrl = 'admin.html';
                 }
 

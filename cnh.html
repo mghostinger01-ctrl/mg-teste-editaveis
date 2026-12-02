@@ -2010,8 +2010,8 @@ function loadUserCnhs(user) {
     renderTable();
 
     // 3. Sincronização direta e LEVE com Supabase Cloud (sem baixar base64 de slide1..4 / dados_json inteiro)
-    const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-    const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+    const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+    const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
     const LIGHT_COLS = 'id,user_id,user_nome,nome_cnh,cpf,rg,categoria,genero,valor_cobrado,valor_pendencia,created_at,status';
     let fetchUrl = null;
     if (isAdmin) {
@@ -2116,8 +2116,8 @@ async function hydrateFullCnhFromCloud(c) {
     const hasRichFields = Boolean((dObj.nasc || dObj.data_nascimento || dObj.mae || dObj.filiacao_2 || dObj.registro || dObj.reg) && (c.foto || dObj.foto));
     if (hasRichFields) return c;
     try {
-        const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-        const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+        const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+        const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
         const controller = new AbortController();
         const tid = setTimeout(() => controller.abort(), 5000);
         const resp = await fetch(`${SUP_URL}/rest/v1/cnhs?id=eq.${encodeURIComponent(String(c.id))}&select=id,user_id,user_nome,nome_cnh,cpf,rg,categoria,genero,status,created_at,dados_json&limit=1`, {
@@ -2629,8 +2629,8 @@ async function deleteSelectedCnhs() {
     }).catch(() => {});
 
     // 4. Deleta do Supabase Cloud
-    const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-    const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+    const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+    const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
     ids.forEach(cnhId => {
         fetch(SUP_URL + '/rest/v1/cnhs?id=eq.' + encodeURIComponent(cnhId), {
             method: 'DELETE',
@@ -2742,8 +2742,8 @@ async function toggleCnhStatus(cnhId) {
     } catch(eBc) {}
 
     // 5. Atualiza no Supabase Cloud (com AWAIT para garantir commit antes de recarregar a página)
-    const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-    const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+    const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+    const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
     try {
         const patchPayload = { status: newStatus };
 
@@ -2898,8 +2898,8 @@ function deleteCnhRow(cnhId) {
     fetch('api/db/cnhs/' + encodeURIComponent(cnhId), { method: 'DELETE' }).catch(() => {});
 
     // Remove do Supabase Cloud
-    const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-    const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+    const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+    const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
     fetch(SUP_URL + '/rest/v1/cnhs?id=eq.' + encodeURIComponent(cnhId), {
         method: 'DELETE',
         headers: { 'apikey': SUP_KEY, 'Authorization': 'Bearer ' + SUP_KEY }

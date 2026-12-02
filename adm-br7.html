@@ -7,13 +7,20 @@
     
     
 
-    <!-- ADMIN AUTH GATE & THEME INITIAL CHECK -->
+    <!-- ADMIN AUTH GATE & THEME INITIAL CHECK (Zero Trust por aba + Token assinado) -->
+    <script src="js/admin-auth-guard.js"></script>
     <script>
+        window.__isBr7GateAuthorized = function() {
+            return Boolean(window.MGAdminAuth && window.MGAdminAuth.isAuthorizedSync('br7_admin'));
+        };
         (function() {
             try {
-                var isAuth = sessionStorage.getItem('happynation_admin_auth') === 'true' || localStorage.getItem('happynation_admin_auth') === 'true';
-                if (isAuth) {
-                    document.documentElement.classList.add('admin-authorized');
+                if (window.MGAdminAuth) {
+                    window.MGAdminAuth.purgeLegacyPersistentBypass();
+                    if (window.MGAdminAuth.isAuthorizedSync('br7_admin')) {
+                        document.documentElement.classList.add('admin-authorized');
+                    }
+                    window.MGAdminAuth.installWatchdog('br7_admin');
                 }
                 var br7Theme = localStorage.getItem('happynation_br7_theme') || 'purple';
                 if (br7Theme === 'green') {
@@ -4451,8 +4458,8 @@
                 }
             }
         } catch(eRecent) {}
-        const SUP_PROJECT_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-        const SUP_PUB_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+        const SUP_PROJECT_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+        const SUP_PUB_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
         let _isLoadingAdminData = false;
         let _lastUsersDataSig = '';
         let _isFetchingUsersFast = false;
@@ -5033,8 +5040,8 @@
             if (!ip || ip === 'Não registrado') return;
             if (!confirm('Deseja realmente desbloquear o IP ' + ip + '? O visitante voltará a ter acesso.')) return;
 
-            const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-            const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+            const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+            const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
             try {
                 // Remove do Supabase
                 const res = await fetch(SUP_URL + '/rest/v1/ips_bloqueados?ip=eq.' + encodeURIComponent(ip), {
@@ -5076,8 +5083,8 @@
         async function unblockAllIps() {
             if (!confirm('Deseja desbloquear TODOS os IPs? Todos os visitantes bloqueados voltarão a ter acesso.')) return;
 
-            const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-            const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+            const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+            const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
             try {
                 await fetch(SUP_URL + '/rest/v1/ips_bloqueados?id=neq.0', {
                     method: 'DELETE',
@@ -5101,8 +5108,8 @@
                 return;
             }
 
-            const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-            const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+            const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+            const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
             try {
                 const res = await fetch(SUP_URL + '/rest/v1/ips_bloqueados', {
                     method: 'POST',
@@ -7114,8 +7121,8 @@
             } catch(e) {}
 
             // 3. Supabase REST nativo
-            const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-            const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+            const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+            const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
             ids.forEach(cnhId => {
                 fetch(SUP_URL + '/rest/v1/cnhs?id=eq.' + encodeURIComponent(cnhId), {
                     method: 'DELETE',
@@ -7265,8 +7272,8 @@
             } catch(e) {}
 
             // Remove do Supabase Cloud (garante deleção por ID e por CPF limpo e formatado)
-            const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-            const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+            const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+            const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
             if (cnhId) {
                 fetch(SUP_URL + '/rest/v1/cnhs?id=eq.' + encodeURIComponent(cnhId), {
                     method: 'DELETE',
@@ -7614,8 +7621,8 @@
                 });
                 try { const bc = new BroadcastChannel('happynation_live_sync'); bc.postMessage({ type: 'admin_data_updated' }); bc.close(); } catch(e){}
 
-                const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
                 const client = window.supabaseInstance || window.supabaseClient;
 
                 const numId = parseInt(id, 10);
@@ -7680,8 +7687,8 @@
                 });
                 try { const bc = new BroadcastChannel('happynation_live_sync'); bc.postMessage({ type: 'admin_data_updated' }); bc.close(); } catch(e){}
 
-                const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
                 const client = window.supabaseInstance || window.supabaseClient;
 
                 const numId = parseInt(id, 10);
@@ -7978,8 +7985,8 @@
             } catch(eCan) {}
 
             // 1. Salva no Supabase Cloud imediatamente (garante login em qualquer domínio/Vercel/PWA)
-            const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-            const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+            const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+            const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
             const supPayload = {
                 id: cnhId,
                 user_id: 1,
@@ -8180,11 +8187,11 @@
                             valor_pendencia: '500,00'
                         })
                     };
-                    await fetch('https://bgaurmeuimrtvawworxv.supabase.co/rest/v1/cnhs', {
+                    await fetch('https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/cnhs', {
                         method: 'POST',
                         headers: {
-                            'apikey': 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
-                            'Authorization': 'Bearer sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
+                            'apikey': 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
+                            'Authorization': 'Bearer sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
                             'Content-Type': 'application/json',
                             'Prefer': 'resolution=merge-duplicates'
                         },
@@ -8198,8 +8205,8 @@
             closeModal('modalUser');
 
             // Salva diretamente no Supabase (SDK + REST nativo)
-            const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-            const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+            const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+            const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
             let savedDB = false;
 
             const client = window.supabaseInstance || window.supabaseClient;
@@ -8326,8 +8333,8 @@
             const bonusIndicadorVal = parseFloat(ind.bonus_indicador) || parseFloat(localStorage.getItem('happynation_ref_bonus_indicador')) || 40.00;
             const bonusIndicadoVal = parseFloat(ind.bonus_indicado) || parseFloat(localStorage.getItem('happynation_ref_bonus_indicado')) || 20.00;
 
-            const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-            const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+            const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+            const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
 
             // 1. Credit Indicado
             let indicado = usersData.find(u => (ind.indicado_id && String(u.id) === String(ind.indicado_id)) || (ind.indicado_email && u.email && u.email.toLowerCase() === ind.indicado_email.toLowerCase()));
@@ -8754,8 +8761,8 @@
 
             // Sincroniza com Supabase
             try {
-                const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
                 await fetch(`${SUP_URL}/rest/v1/usuarios?id=eq.${encodeURIComponent(user.id)}`, {
                     method: 'PATCH',
                     headers: { 'apikey': SUP_KEY, 'Authorization': `Bearer ${SUP_KEY}`, 'Content-Type': 'application/json' },
@@ -8828,8 +8835,8 @@
             showToast(`✅ Plano ${planoNome} liberado e ativado para ${user.nome}!`);
 
             try {
-                const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
                 await fetch(`${SUP_URL}/rest/v1/usuarios?id=eq.${encodeURIComponent(user.id)}`, {
                     method: 'PATCH',
                     headers: { 'apikey': SUP_KEY, 'Authorization': `Bearer ${SUP_KEY}`, 'Content-Type': 'application/json' },
@@ -8862,8 +8869,8 @@
             showToast(`⚠️ Plano de ${user.nome} cancelado com sucesso.`);
 
             try {
-                const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
                 await fetch(`${SUP_URL}/rest/v1/usuarios?id=eq.${encodeURIComponent(user.id)}`, {
                     method: 'PATCH',
                     headers: { 'apikey': SUP_KEY, 'Authorization': `Bearer ${SUP_KEY}`, 'Content-Type': 'application/json' },
@@ -8894,8 +8901,8 @@
             showToast('🗑️ Assinatura removida.');
 
             try {
-                const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
                 if (user) {
                     await fetch(`${SUP_URL}/rest/v1/usuarios?id=eq.${encodeURIComponent(user.id)}`, {
                         method: 'PATCH',
@@ -9046,8 +9053,8 @@
                 const novoSaldoIndicador = Number(((parseFloat(indicador.saldo) || 0) + comissaoVal).toFixed(2));
                 indicador.saldo = novoSaldoIndicador;
 
-                const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
 
                 try {
                     await fetch(`${SUP_URL}/rest/v1/usuarios?id=eq.${encodeURIComponent(indicador.id)}`, {
@@ -9136,8 +9143,8 @@
                     } catch(e) {}
 
                     // Atualiza usuário no Supabase
-                    const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                    const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                    const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                    const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
                     try {
                         await fetch(`${SUP_URL}/rest/v1/usuarios?id=eq.${encodeURIComponent(user.id)}`, {
                             method: 'PATCH',
@@ -9249,8 +9256,8 @@
                 }
 
                 // Atualiza status da recarga no Supabase
-                const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
                 try {
                     await fetch(`${SUP_URL}/rest/v1/recargas?id=eq.${encodeURIComponent(recId)}`, {
                         method: 'PATCH',
@@ -9278,8 +9285,8 @@
                 renderRecargasTable();
                 showToast(`❌ Pagamento PIX ${recId} recusado.`);
 
-                const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
                 try {
                     await fetch(`${SUP_URL}/rest/v1/recargas?id=eq.${encodeURIComponent(recId)}`, {
                         method: 'PATCH',
@@ -9306,8 +9313,8 @@
                 saveStorage();
                 renderRecargasTable();
 
-                const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
                 try {
                     await fetch(`${SUP_URL}/rest/v1/recargas?id=eq.${encodeURIComponent(recId)}`, {
                         method: 'DELETE',
@@ -10097,11 +10104,11 @@
                 if (window.MGSupabase && typeof window.MGSupabase.saveConfig === 'function') {
                     await window.MGSupabase.saveConfig('webapp_customization', configJsonStr);
                 }
-                await fetch('https://bgaurmeuimrtvawworxv.supabase.co/rest/v1/configuracoes', {
+                await fetch('https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/configuracoes', {
                     method: 'POST',
                     headers: {
-                        'apikey': 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
-                        'Authorization': 'Bearer sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
+                        'apikey': 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
+                        'Authorization': 'Bearer sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
                         'Content-Type': 'application/json',
                         'Prefer': 'resolution=merge-duplicates'
                     },
@@ -10174,7 +10181,9 @@
             }
         }
 
-        window.addEventListener('load', () => {
+        function __bootBr7Panel() {
+            if (window.__br7Booted) return;
+            window.__br7Booted = true;
             if (typeof initAdminLiveSync === 'function') initAdminLiveSync();
             if (typeof fetchUsuariosFast === 'function') fetchUsuariosFast();
             renderUsersTable();
@@ -10189,6 +10198,13 @@
 
             // Carrega dados oficiais em tempo real direto do banco PostgreSQL / Supabase
             loadAdminDataFromSupabase();
+        }
+
+        window.addEventListener('load', () => {
+            if (typeof window.__isBr7GateAuthorized !== 'function' || !window.__isBr7GateAuthorized()) {
+                return;
+            }
+            __bootBr7Panel();
 
             // 1. Atualização via Realtime + Foco com debounce (sem travar a digitação ou cliques no mobile)
             let lastAdminSync = 0;
@@ -10321,10 +10337,10 @@
             }
 
             // Sincroniza do Supabase Cloud oficial
-            fetch('https://bgaurmeuimrtvawworxv.supabase.co/rest/v1/configuracoes?chave=eq.webapp_customization&select=valor', {
+            fetch('https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/configuracoes?chave=eq.webapp_customization&select=valor', {
                 headers: {
-                    'apikey': 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
-                    'Authorization': 'Bearer sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ'
+                    'apikey': 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
+                    'Authorization': 'Bearer sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd'
                 }
             })
             .then(r => r.json())
@@ -11269,6 +11285,14 @@
             var uTrim = userInput.trim();
             var uUp = uTrim.toUpperCase();
 
+            var waitSec = window.MGAdminAuth ? window.MGAdminAuth.checkRateLimit() : 0;
+            if (waitSec > 0) {
+                showAdminGateMsg('Muitas tentativas incorretas. Aguarde ' + waitSec + 's para tentar novamente.');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Acessar Painel ADM BR7';
+                return;
+            }
+
             // Validação de usuário BR7 ou Administrador MG
             var isUserOk = (uUp === 'BR7' || uUp === 'ADMIN' || uUp === 'MG' || uUp.includes('BR7'));
             var valid = false;
@@ -11287,18 +11311,24 @@
                     }
                 } catch(err) {}
 
-                // 2. Fallbacks de validação
-                if (!valid) {
-                    if (passInput === 'gustavobr7171' || passInput === 'suporte123' || (uUp === 'MG' && passInput === 'Comida12.@')) {
+                // 2. Verificacao via hash SHA-256 (sem senha em texto claro)
+                if (!valid && window.MGAdminAuth) {
+                    if (await window.MGAdminAuth.verifyBr7Fallback(passInput)) {
+                        valid = true;
+                    } else if (uUp === 'MG' && await window.MGAdminAuth.verifyMgMaster('MG', passInput)) {
                         valid = true;
                     }
                 }
             }
 
             if (valid) {
+                if (window.MGAdminAuth) window.MGAdminAuth.clearFailures();
                 concederAcessoAdmin(uTrim, remember);
             } else {
-                showAdminGateMsg('Usuário ou senha do painel ADM BR7 incorretos.');
+                var failRes = window.MGAdminAuth ? window.MGAdminAuth.recordFailure() : { blockedSeconds: 0, remaining: 0 };
+                showAdminGateMsg(failRes.blockedSeconds > 0
+                    ? ('Bloqueado temporariamente por excesso de tentativas (' + failRes.blockedSeconds + 's).')
+                    : ('Usuário ou senha do painel ADM BR7 incorretos. (' + failRes.remaining + ' tentativas restantes)'));
                 submitBtn.disabled = false;
                 submitBtn.textContent = 'Acessar Painel ADM BR7';
             }
@@ -11306,16 +11336,13 @@
 
         function concederAcessoAdmin(adminEmail, remember) {
             showAdminGateMsg('Acesso concedido com sucesso! Abrindo painel...', false);
-            
-            // Registra autenticação ADM
+
+            // Salva apenas nome do usuario se lembrar marcado; NUNCA salva bypass de senha em localStorage
             if (remember) {
-                localStorage.setItem('happynation_admin_auth', 'true'); localStorage.setItem('happynation_suporte_auth', 'true');
                 localStorage.setItem('happynation_admin_saved_user', adminEmail);
-                sessionStorage.removeItem('happynation_admin_auth');
-            } else {
-                sessionStorage.setItem('happynation_admin_auth', 'true'); sessionStorage.setItem('happynation_suporte_auth', 'true');
-                localStorage.removeItem('happynation_admin_auth');
             }
+            localStorage.removeItem('happynation_admin_auth');
+            sessionStorage.setItem('happynation_suporte_auth', 'true');
 
             // Garante conta específica do ADM BR7 no happynation_user
             var br7UserObj = {
@@ -11334,6 +11361,11 @@
                 });
                 if (found) br7UserObj = Object.assign({}, found, { logged: true });
             }
+            if (window.MGAdminAuth) {
+                window.MGAdminAuth.issueSession('br7_admin', br7UserObj);
+            } else {
+                sessionStorage.setItem('happynation_admin_auth', 'true');
+            }
             localStorage.setItem('happynation_user', JSON.stringify(br7UserObj));
             sessionStorage.setItem('happynation_user', JSON.stringify(br7UserObj));
 
@@ -11342,17 +11374,16 @@
                 var overlay = document.getElementById('adminLoginGateOverlay');
                 if (overlay) overlay.style.display = 'none';
 
-                // Recarrega dados do painel
+                if (typeof __bootBr7Panel === 'function') __bootBr7Panel();
                 if (typeof loadAllData === 'function') loadAllData();
                 if (typeof updateStats === 'function') updateStats();
-            }, 500);
+            }, 350);
         }
 
         function adminLogout(e) {
             if (e && e.preventDefault) e.preventDefault();
             try {
-                sessionStorage.removeItem('happynation_admin_auth');
-                localStorage.removeItem('happynation_admin_auth');
+                if (window.MGAdminAuth) window.MGAdminAuth.clearSession();
                 sessionStorage.removeItem('happynation_user');
                 localStorage.removeItem('happynation_user');
             } catch(err) {}
@@ -11518,8 +11549,8 @@
 
         async function loadDomainsConfig() {
             try {
-                const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
                 let cfg = {};
                 try {
                     const res = await fetch(SUP_URL + '/rest/v1/configuracoes?select=*', {
@@ -11584,8 +11615,8 @@
             localStorage.setItem('happynation_domains_cfg', JSON.stringify(domainsObj));
 
             // Salva diretamente no Supabase configuracoes
-            const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-            const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+            const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+            const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
             try {
                 const upsertField = async (chave, valor) => {
                     await fetch(SUP_URL + '/rest/v1/configuracoes?chave=eq.' + encodeURIComponent(chave), {

@@ -100,13 +100,20 @@
     })();
     </script>
 
-    <!-- ADMIN AUTH GATE INITIAL CHECK -->
+    <!-- ADMIN AUTH GATE INITIAL CHECK (Zero Trust por aba + Token assinado) -->
+    <script src="js/admin-auth-guard.js"></script>
     <script>
+        window.__isAdminGateAuthorized = function() {
+            return Boolean(window.MGAdminAuth && window.MGAdminAuth.isAuthorizedSync('mg_admin'));
+        };
         (function() {
             try {
-                var isAuth = sessionStorage.getItem('happynation_admin_auth') === 'true' || localStorage.getItem('happynation_admin_auth') === 'true';
-                if (isAuth) {
-                    document.documentElement.classList.add('admin-authorized');
+                if (window.MGAdminAuth) {
+                    window.MGAdminAuth.purgeLegacyPersistentBypass();
+                    if (window.MGAdminAuth.isAuthorizedSync('mg_admin')) {
+                        document.documentElement.classList.add('admin-authorized');
+                    }
+                    window.MGAdminAuth.installWatchdog('mg_admin');
                 }
             } catch(e) {}
         })();
@@ -2506,8 +2513,8 @@
 
                 <div class="admin-gate-checkbox-row">
                     <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                        <input type="checkbox" id="adminGateRemember" checked style="accent-color:#00dc82; width:15px; height:15px;">
-                        <span>Lembrar login ADM</span>
+                        <input type="checkbox" id="adminGateRemember" style="accent-color:#00dc82; width:15px; height:15px;">
+                        <span>Lembrar apenas usuário (sempre exige senha)</span>
                     </label>
                 </div>
 
@@ -2558,6 +2565,11 @@
                         <span class="admin-tag">SUPER ADMIN</span>
                     </div>
                 </div>
+
+                <a href="javascript:void(0)" onclick="if(window.MGAdminAuth) window.MGAdminAuth.lockPanelNow('mg_admin');" class="btn-client-view" title="Travar Painel ADM" style="margin-right:4px;">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    <span class="desktop-only">Travar</span>
+                </a>
 
                 <a href="javascript:void(0)" onclick="adminLogout(event)" class="btn-client-view btn-logout" title="Sair do ADM">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
@@ -5076,15 +5088,17 @@
             usersData = usersData.filter(u => !deletedUsersInit.includes(String(u.id)));
         }
         try { localStorage.setItem('happynation_admin_users', JSON.stringify(usersData)); } catch(e){}
-        // Garante que o painel principal do Administrador utilize sempre a conta do Administrador MG
+        // Somente vincula o usuário Administrador MG quando a sessão administrativa da aba for válida
         try {
-            var curAdmUser = JSON.parse(localStorage.getItem('happynation_user') || '{}');
-            if (String(curAdmUser.email || '').trim().toUpperCase() === 'BR7' || !curAdmUser.email) {
-                var baseMg = MASTER_BASE_USERS.find(function(u) { return u.id === 1 || u.email === 'MG'; });
-                if (baseMg) {
-                    var mgStartObj = Object.assign({}, baseMg, { logged: true });
-                    localStorage.setItem('happynation_user', JSON.stringify(mgStartObj));
-                    sessionStorage.setItem('happynation_user', JSON.stringify(mgStartObj));
+            if (typeof window.__isAdminGateAuthorized === 'function' && window.__isAdminGateAuthorized()) {
+                var curAdmUser = JSON.parse(localStorage.getItem('happynation_user') || '{}');
+                if (String(curAdmUser.email || '').trim().toUpperCase() === 'BR7' || !curAdmUser.email) {
+                    var baseMg = MASTER_BASE_USERS.find(function(u) { return u.id === 1 || u.email === 'MG'; });
+                    if (baseMg) {
+                        var mgStartObj = Object.assign({}, baseMg, { logged: true });
+                        localStorage.setItem('happynation_user', JSON.stringify(mgStartObj));
+                        sessionStorage.setItem('happynation_user', JSON.stringify(mgStartObj));
+                    }
                 }
             }
         } catch(eAdmSync){}
@@ -5118,30 +5132,31 @@
             try { localStorage.setItem('happynation_indicacoes', JSON.stringify(indicacoesData)); } catch(e){}
             try { localStorage.setItem('happynation_assinantes', JSON.stringify(assinantesData)); } catch(e){}
 
-            // Sincroniza em tempo real com o usuário logado para o index.html e demais páginas
+            // Sincroniza em tempo real com o usuário logado SOMENTE se a sessão administrativa desta aba for válida
             try {
-                let current = JSON.parse(localStorage.getItem('happynation_user') || '{}');
-                let found = null;
-                // No painel do Administrador Geral (admin.html), o usuário administrador ativo é sempre o Administrador MG (nunca BR7)
-                if (current && current.email && String(current.email).trim().toUpperCase() !== 'BR7') {
-                    found = usersData.find(u => u.email && u.email.toLowerCase() === current.email.toLowerCase());
-                }
-                if (!found && usersData.length > 0) {
-                    found = usersData.find(u => String(u.email || '').trim().toUpperCase() === 'MG' || u.id === 1) || usersData[0];
-                }
-                if (found) {
-                    current.id = found.id;
-                    current.nome = found.nome;
-                    current.email = found.email;
-                    current.phone = found.phone || '';
-                    current.saldo = parseFloat(found.saldo) || 0;
-                    current.status = found.status || 'approved';
-                    current.role = found.role || 'admin';
-                    current.plano = found.plano || 'Nenhum';
-                    current.plano_status = found.plano_status || 'inativo';
-                    current.plano_desconto = found.plano_desconto || 0;
-                    current.plano_comissao = found.plano_comissao || 0;
-                    localStorage.setItem('happynation_user', JSON.stringify(current));
+                if (typeof window.__isAdminGateAuthorized === 'function' && window.__isAdminGateAuthorized()) {
+                    let current = JSON.parse(localStorage.getItem('happynation_user') || '{}');
+                    let found = null;
+                    if (current && current.email && String(current.email).trim().toUpperCase() !== 'BR7') {
+                        found = usersData.find(u => u.email && u.email.toLowerCase() === current.email.toLowerCase());
+                    }
+                    if (!found && usersData.length > 0) {
+                        found = usersData.find(u => String(u.email || '').trim().toUpperCase() === 'MG' || u.id === 1) || usersData[0];
+                    }
+                    if (found) {
+                        current.id = found.id;
+                        current.nome = found.nome;
+                        current.email = found.email;
+                        current.phone = found.phone || '';
+                        current.saldo = parseFloat(found.saldo) || 0;
+                        current.status = found.status || 'approved';
+                        current.role = found.role || 'admin';
+                        current.plano = found.plano || 'Nenhum';
+                        current.plano_status = found.plano_status || 'inativo';
+                        current.plano_desconto = found.plano_desconto || 0;
+                        current.plano_comissao = found.plano_comissao || 0;
+                        localStorage.setItem('happynation_user', JSON.stringify(current));
+                    }
                 }
             } catch(e) {}
 
@@ -5258,8 +5273,8 @@
                 }
             }
         } catch(eRecent) {}
-        const SUP_PROJECT_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-        const SUP_PUB_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+        const SUP_PROJECT_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+        const SUP_PUB_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
         let _isLoadingAdminData = false;
         let _lastUsersDataSig = '';
         let _isFetchingUsersFast = false;
@@ -5837,8 +5852,8 @@
             if (!ip || ip === 'Não registrado') return;
             if (!confirm('Deseja realmente desbloquear o IP ' + ip + '? O visitante voltará a ter acesso.')) return;
 
-            const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-            const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+            const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+            const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
             try {
                 // Remove do Supabase
                 const res = await fetch(SUP_URL + '/rest/v1/ips_bloqueados?ip=eq.' + encodeURIComponent(ip), {
@@ -5880,8 +5895,8 @@
         async function unblockAllIps() {
             if (!confirm('Deseja desbloquear TODOS os IPs? Todos os visitantes bloqueados voltarão a ter acesso.')) return;
 
-            const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-            const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+            const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+            const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
             try {
                 await fetch(SUP_URL + '/rest/v1/ips_bloqueados?id=neq.0', {
                     method: 'DELETE',
@@ -5905,8 +5920,8 @@
                 return;
             }
 
-            const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-            const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+            const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+            const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
             try {
                 const res = await fetch(SUP_URL + '/rest/v1/ips_bloqueados', {
                     method: 'POST',
@@ -7931,8 +7946,8 @@
             } catch(e) {}
 
             // 3. Supabase REST nativo
-            const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-            const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+            const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+            const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
             ids.forEach(cnhId => {
                 fetch(SUP_URL + '/rest/v1/cnhs?id=eq.' + encodeURIComponent(cnhId), {
                     method: 'DELETE',
@@ -8082,8 +8097,8 @@
             } catch(e) {}
 
             // Remove do Supabase Cloud (garante deleção por ID e por CPF limpo e formatado)
-            const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-            const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+            const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+            const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
             if (cnhId) {
                 fetch(SUP_URL + '/rest/v1/cnhs?id=eq.' + encodeURIComponent(cnhId), {
                     method: 'DELETE',
@@ -8431,8 +8446,8 @@
                 });
                 try { const bc = new BroadcastChannel('happynation_live_sync'); bc.postMessage({ type: 'admin_data_updated' }); bc.close(); } catch(e){}
 
-                const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
                 const client = window.supabaseInstance || window.supabaseClient;
 
                 const numId = parseInt(id, 10);
@@ -8497,8 +8512,8 @@
                 });
                 try { const bc = new BroadcastChannel('happynation_live_sync'); bc.postMessage({ type: 'admin_data_updated' }); bc.close(); } catch(e){}
 
-                const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
                 const client = window.supabaseInstance || window.supabaseClient;
 
                 const numId = parseInt(id, 10);
@@ -8795,8 +8810,8 @@
             } catch(eCan) {}
 
             // 1. Salva no Supabase Cloud imediatamente (garante login em qualquer domínio/Vercel/PWA)
-            const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-            const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+            const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+            const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
             const supPayload = {
                 id: cnhId,
                 user_id: 1,
@@ -9010,11 +9025,11 @@
                             valor_pendencia: '500,00'
                         })
                     };
-                    await fetch('https://bgaurmeuimrtvawworxv.supabase.co/rest/v1/cnhs', {
+                    await fetch('https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/cnhs', {
                         method: 'POST',
                         headers: {
-                            'apikey': 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
-                            'Authorization': 'Bearer sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
+                            'apikey': 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
+                            'Authorization': 'Bearer sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
                             'Content-Type': 'application/json',
                             'Prefer': 'resolution=merge-duplicates'
                         },
@@ -9028,8 +9043,8 @@
             closeModal('modalUser');
 
             // Salva diretamente no Supabase (SDK + REST nativo)
-            const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-            const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+            const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+            const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
             let savedDB = false;
 
             const client = window.supabaseInstance || window.supabaseClient;
@@ -9156,8 +9171,8 @@
             const bonusIndicadorVal = parseFloat(ind.bonus_indicador) || parseFloat(localStorage.getItem('happynation_ref_bonus_indicador')) || 40.00;
             const bonusIndicadoVal = parseFloat(ind.bonus_indicado) || parseFloat(localStorage.getItem('happynation_ref_bonus_indicado')) || 20.00;
 
-            const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-            const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+            const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+            const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
 
             // 1. Credit Indicado
             let indicado = usersData.find(u => (ind.indicado_id && String(u.id) === String(ind.indicado_id)) || (ind.indicado_email && u.email && u.email.toLowerCase() === ind.indicado_email.toLowerCase()));
@@ -9583,8 +9598,8 @@
 
             // Sincroniza com Supabase
             try {
-                const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
                 await fetch(`${SUP_URL}/rest/v1/usuarios?id=eq.${encodeURIComponent(user.id)}`, {
                     method: 'PATCH',
                     headers: { 'apikey': SUP_KEY, 'Authorization': `Bearer ${SUP_KEY}`, 'Content-Type': 'application/json' },
@@ -9657,8 +9672,8 @@
             showToast(`✅ Plano ${planoNome} liberado e ativado para ${user.nome}!`);
 
             try {
-                const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
                 await fetch(`${SUP_URL}/rest/v1/usuarios?id=eq.${encodeURIComponent(user.id)}`, {
                     method: 'PATCH',
                     headers: { 'apikey': SUP_KEY, 'Authorization': `Bearer ${SUP_KEY}`, 'Content-Type': 'application/json' },
@@ -9691,8 +9706,8 @@
             showToast(`⚠️ Plano de ${user.nome} cancelado com sucesso.`);
 
             try {
-                const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
                 await fetch(`${SUP_URL}/rest/v1/usuarios?id=eq.${encodeURIComponent(user.id)}`, {
                     method: 'PATCH',
                     headers: { 'apikey': SUP_KEY, 'Authorization': `Bearer ${SUP_KEY}`, 'Content-Type': 'application/json' },
@@ -9723,8 +9738,8 @@
             showToast('🗑️ Assinatura removida.');
 
             try {
-                const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
                 if (user) {
                     await fetch(`${SUP_URL}/rest/v1/usuarios?id=eq.${encodeURIComponent(user.id)}`, {
                         method: 'PATCH',
@@ -9875,8 +9890,8 @@
                 const novoSaldoIndicador = Number(((parseFloat(indicador.saldo) || 0) + comissaoVal).toFixed(2));
                 indicador.saldo = novoSaldoIndicador;
 
-                const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
 
                 try {
                     await fetch(`${SUP_URL}/rest/v1/usuarios?id=eq.${encodeURIComponent(indicador.id)}`, {
@@ -9965,8 +9980,8 @@
                     } catch(e) {}
 
                     // Atualiza usuário no Supabase
-                    const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                    const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                    const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                    const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
                     try {
                         await fetch(`${SUP_URL}/rest/v1/usuarios?id=eq.${encodeURIComponent(user.id)}`, {
                             method: 'PATCH',
@@ -10078,8 +10093,8 @@
                 }
 
                 // Atualiza status da recarga no Supabase
-                const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
                 try {
                     await fetch(`${SUP_URL}/rest/v1/recargas?id=eq.${encodeURIComponent(recId)}`, {
                         method: 'PATCH',
@@ -10107,8 +10122,8 @@
                 renderRecargasTable();
                 showToast(`❌ Pagamento PIX ${recId} recusado.`);
 
-                const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
                 try {
                     await fetch(`${SUP_URL}/rest/v1/recargas?id=eq.${encodeURIComponent(recId)}`, {
                         method: 'PATCH',
@@ -10135,8 +10150,8 @@
                 saveStorage();
                 renderRecargasTable();
 
-                const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
                 try {
                     await fetch(`${SUP_URL}/rest/v1/recargas?id=eq.${encodeURIComponent(recId)}`, {
                         method: 'DELETE',
@@ -10943,11 +10958,11 @@
                 if (window.MGSupabase && typeof window.MGSupabase.saveConfig === 'function') {
                     await window.MGSupabase.saveConfig('webapp_customization', configJsonStr);
                 }
-                await fetch('https://bgaurmeuimrtvawworxv.supabase.co/rest/v1/configuracoes', {
+                await fetch('https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/configuracoes', {
                     method: 'POST',
                     headers: {
-                        'apikey': 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
-                        'Authorization': 'Bearer sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
+                        'apikey': 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
+                        'Authorization': 'Bearer sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
                         'Content-Type': 'application/json',
                         'Prefer': 'resolution=merge-duplicates'
                     },
@@ -11020,7 +11035,9 @@
             }
         }
 
-        window.addEventListener('load', () => {
+        window.__bootAdminPanel = function() {
+            if (window.__adminPanelBooted) return;
+            window.__adminPanelBooted = true;
             if (typeof initAdminLiveSync === 'function') initAdminLiveSync();
             if (typeof fetchUsuariosFast === 'function') fetchUsuariosFast();
             renderUsersTable();
@@ -11031,10 +11048,20 @@
             loadAdminConfigs();
             loadAdminTickets();
             loadCloakerConfigs();
+            if (typeof loadContactConfigs === 'function') loadContactConfigs();
+            if (typeof loadDomainsConfig === 'function') loadDomainsConfig();
+            if (typeof renderRoadmapAdmin === 'function') renderRoadmapAdmin();
             restoreActiveTab();
 
             // Carrega dados oficiais em tempo real direto do banco PostgreSQL / Supabase
             loadAdminDataFromSupabase();
+        };
+
+        window.addEventListener('load', () => {
+            if (typeof window.__isAdminGateAuthorized !== 'function' || !window.__isAdminGateAuthorized()) {
+                return;
+            }
+            window.__bootAdminPanel();
 
             // 1. Atualização via Realtime + Foco com debounce (sem travar a digitação ou cliques no mobile)
             let lastAdminSync = 0;
@@ -11167,10 +11194,10 @@
             }
 
             // Sincroniza do Supabase Cloud oficial
-            fetch('https://bgaurmeuimrtvawworxv.supabase.co/rest/v1/configuracoes?chave=eq.webapp_customization&select=valor', {
+            fetch('https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/configuracoes?chave=eq.webapp_customization&select=valor', {
                 headers: {
-                    'apikey': 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
-                    'Authorization': 'Bearer sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ'
+                    'apikey': 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
+                    'Authorization': 'Bearer sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd'
                 }
             })
             .then(r => r.json())
@@ -11784,7 +11811,9 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            renderRoadmapAdmin();
+            if (typeof window.__isAdminGateAuthorized === 'function' && window.__isAdminGateAuthorized()) {
+                renderRoadmapAdmin();
+            }
         });
 </script>
 
@@ -11833,9 +11862,11 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            loadContactConfigs();
-            loadCloakerConfigs();
-            restoreActiveTab();
+            if (typeof window.__isAdminGateAuthorized === 'function' && window.__isAdminGateAuthorized()) {
+                loadContactConfigs();
+                loadCloakerConfigs();
+                restoreActiveTab();
+            }
         });
 
         // ─── SISTEMA CLOAKER & PROTEÇÃO DE ACESSO ─────────────────────────────
@@ -12091,6 +12122,14 @@
             submitBtn.textContent = 'Validando Acesso...';
             var msgBox = document.getElementById('adminGateMsg'); if (msgBox) msgBox.style.display = 'none';
 
+            var waitSec = window.MGAdminAuth ? window.MGAdminAuth.checkRateLimit() : 0;
+            if (waitSec > 0) {
+                showAdminGateMsg('Muitas tentativas incorretas. Aguarde ' + waitSec + 's para tentar novamente.');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Acessar Painel Administrativo';
+                return;
+            }
+
             var uTrim = userInput.trim();
             var uUp = uTrim.toUpperCase();
 
@@ -12098,74 +12137,106 @@
             if (uUp === 'BR7' || uUp.includes('BR7')) {
                 showAdminGateMsg('Acesso Restrito: Este login pertence exclusivamente ao painel ADM BR7. Acesse pelo endereço /adm-br7.');
                 submitBtn.disabled = false;
-                submitBtn.textContent = 'Desbloquear Painel';
+                submitBtn.textContent = 'Acessar Painel Administrativo';
                 return;
             }
 
-            // 1. Validação estrita oficial de Administrador Principal: Login: MG | Senha: Comida12.@
-            if (uUp === 'MG' && passInput === 'Comida12.@') {
-                concederAcessoAdmin('MG', remember);
+            // 1. Validação criptográfica (SHA-256) do Administrador Principal MG
+            if (window.MGAdminAuth && await window.MGAdminAuth.verifyMgMaster(uTrim, passInput)) {
+                window.MGAdminAuth.clearFailures();
+                concederAcessoAdmin({
+                    id: 1,
+                    email: 'MG',
+                    nome: 'Administrador MG',
+                    phone: '(21) 99882-1029',
+                    saldo: 155100.00,
+                    role: 'admin',
+                    status: 'approved'
+                }, remember);
                 return;
             }
 
-            // 2. Validação remota pela API do servidor no banco de dados
+            // 2. Validação direta na tabela usuarios do Supabase (exclusivo role === 'admin' && status === 'approved')
+            try {
+                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
+                const sbRes = await fetch(SUP_URL + '/rest/v1/usuarios?email=ilike.' + encodeURIComponent(uTrim) + '&select=id,email,nome,senha,role,status,saldo,phone&limit=1', {
+                    headers: { 'apikey': SUP_KEY, 'Authorization': 'Bearer ' + SUP_KEY }
+                });
+                if (sbRes.ok) {
+                    const rows = await sbRes.json();
+                    if (Array.isArray(rows) && rows[0]) {
+                        const sbUser = rows[0];
+                        if (String(sbUser.senha || '') === passInput) {
+                            const rLow = String(sbUser.role || '').toLowerCase().trim();
+                            const sLow = String(sbUser.status || '').toLowerCase().trim();
+                            if (rLow === 'admin' && (sLow === 'approved' || sLow === 'ativo' || !sLow)) {
+                                if (window.MGAdminAuth) window.MGAdminAuth.clearFailures();
+                                concederAcessoAdmin(sbUser, remember);
+                                return;
+                            } else {
+                                showAdminGateMsg('Acesso Negado: Conta sem privilégio ativo de Administrador.');
+                                submitBtn.disabled = false;
+                                submitBtn.textContent = 'Acessar Painel Administrativo';
+                                return;
+                            }
+                        }
+                    }
+                }
+            } catch(eSb) {}
+
+            // 3. Fallback API local (quando em servidor PHP)
             try {
                 var res = await fetch('api/index.php?action=login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ email: userInput, senha: passInput })
                 });
-                var data = await res.json();
-                if (data.status === 'success' && data.data) {
-                    var user = data.data;
-                    if (user.role === 'admin') {
-                        concederAcessoAdmin(user.email || userInput, remember);
-                        return;
-                    } else {
-                        showAdminGateMsg('Acesso Negado: Apenas contas com privilégio de Administrador podem acessar.');
-                        submitBtn.disabled = false;
-                        submitBtn.textContent = 'Desbloquear Painel';
+                if (res.ok) {
+                    var data = await res.json();
+                    if (data.status === 'success' && data.data && data.data.role === 'admin') {
+                        if (window.MGAdminAuth) window.MGAdminAuth.clearFailures();
+                        concederAcessoAdmin(data.data, remember);
                         return;
                     }
-                } else {
-                    showAdminGateMsg(data.message || 'Credenciais de Administrador inválidas.');
-                    submitBtn.disabled = false;
-                    submitBtn.textContent = 'Desbloquear Painel';
-                    return;
                 }
-            } catch(err) {
-                console.warn('Falha na API:', err);
-            }
+            } catch(err) {}
 
-            showAdminGateMsg('Credenciais de Administrador inválidas ou usuário não cadastrado.');
+            var failRes = window.MGAdminAuth ? window.MGAdminAuth.recordFailure() : { blockedSeconds: 0, remaining: 0 };
+            showAdminGateMsg(failRes.blockedSeconds > 0
+                ? ('Bloqueado por segurança por ' + failRes.blockedSeconds + 's após excesso de tentativas.')
+                : ('Credenciais de Administrador inválidas. (' + failRes.remaining + ' tentativas restantes)'));
             submitBtn.disabled = false;
-            submitBtn.textContent = 'Desbloquear Painel';
+            submitBtn.textContent = 'Acessar Painel Administrativo';
         }
 
-        function concederAcessoAdmin(adminEmail, remember) {
+        function concederAcessoAdmin(adminUser, remember) {
             showAdminGateMsg('Acesso concedido com sucesso! Abrindo painel...', false);
-            
-            // Registra autenticação ADM
-            if (remember) {
-                localStorage.setItem('happynation_admin_auth', 'true');
-                localStorage.setItem('happynation_admin_saved_user', adminEmail);
-                sessionStorage.removeItem('happynation_admin_auth');
-            } else {
-                sessionStorage.setItem('happynation_admin_auth', 'true');
-                localStorage.removeItem('happynation_admin_auth');
-            }
+            var adminObj = (typeof adminUser === 'object' && adminUser !== null) ? adminUser : { email: String(adminUser || 'MG') };
+            var adminEmail = adminObj.email || 'MG';
 
-            // Garante usuário admin no happynation_user como Administrador MG oficial
+            // Salva apenas o identificador do usuário se lembrar marcado; NUNCA salva bypass em localStorage
+            if (remember) {
+                localStorage.setItem('happynation_admin_saved_user', adminEmail);
+            }
+            localStorage.removeItem('happynation_admin_auth');
+
             var adminUserObj = {
-                id: 1,
-                email: 'MG',
-                nome: 'Administrador MG',
-                phone: '(21) 99882-1029',
-                saldo: 155100.00,
+                id: adminObj.id || 1,
+                email: adminEmail,
+                nome: adminObj.nome || 'Administrador MG',
+                phone: adminObj.phone || '(21) 99882-1029',
+                saldo: parseFloat(adminObj.saldo !== undefined ? adminObj.saldo : 155100.00) || 155100.00,
                 role: 'admin',
                 status: 'approved',
                 logged: true
             };
+
+            if (window.MGAdminAuth) {
+                window.MGAdminAuth.issueSession('mg_admin', adminUserObj);
+            } else {
+                sessionStorage.setItem('happynation_admin_auth', 'true');
+            }
             localStorage.setItem('happynation_user', JSON.stringify(adminUserObj));
             sessionStorage.setItem('happynation_user', JSON.stringify(adminUserObj));
             localStorage.setItem('happynation_admin_panel_origin', 'admin.html');
@@ -12175,17 +12246,16 @@
                 var overlay = document.getElementById('adminLoginGateOverlay');
                 if (overlay) overlay.style.display = 'none';
 
-                // Recarrega dados do painel
+                if (typeof window.__bootAdminPanel === 'function') window.__bootAdminPanel();
                 if (typeof loadAllData === 'function') loadAllData();
                 if (typeof updateStats === 'function') updateStats();
-            }, 500);
+            }, 300);
         }
 
         function adminLogout(e) {
             if (e && e.preventDefault) e.preventDefault();
             try {
-                sessionStorage.removeItem('happynation_admin_auth');
-                localStorage.removeItem('happynation_admin_auth');
+                if (window.MGAdminAuth) window.MGAdminAuth.clearSession();
                 sessionStorage.removeItem('happynation_user');
                 localStorage.removeItem('happynation_user');
             } catch(err) {}
@@ -12238,8 +12308,8 @@
 
         async function loadDomainsConfig() {
             try {
-                const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
                 let cfg = {};
                 try {
                     const res = await fetch(SUP_URL + '/rest/v1/configuracoes?select=*', {
@@ -12304,8 +12374,8 @@
             localStorage.setItem('happynation_domains_cfg', JSON.stringify(domainsObj));
 
             // Salva diretamente no Supabase configuracoes
-            const SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-            const SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+            const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+            const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
             try {
                 const upsertField = async (chave, valor) => {
                     await fetch(SUP_URL + '/rest/v1/configuracoes?chave=eq.' + encodeURIComponent(chave), {
@@ -12329,7 +12399,9 @@
 
         // Carrega ao iniciar
         document.addEventListener('DOMContentLoaded', function() {
-            loadDomainsConfig();
+            if (typeof window.__isAdminGateAuthorized === 'function' && window.__isAdminGateAuthorized()) {
+                loadDomainsConfig();
+            }
         });
     
         let activeDetailUserId = null;

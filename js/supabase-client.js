@@ -6,8 +6,8 @@
 (function () {
     'use strict';
 
-    const SUPABASE_PROJECT_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+    const SUPABASE_PROJECT_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
 
     let _instance = null;
 
@@ -203,11 +203,11 @@
                 if (client) {
                     await client.from('atividades').insert([dbPayload]);
                 } else {
-                    await fetch('https://bgaurmeuimrtvawworxv.supabase.co/rest/v1/atividades', {
+                    await fetch('https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/atividades', {
                         method: 'POST',
                         headers: {
-                            'apikey': 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
-                            'Authorization': 'Bearer sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
+                            'apikey': 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
+                            'Authorization': 'Bearer sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
                             'Content-Type': 'application/json'
                         },
                         body: JSON.stringify(dbPayload)
@@ -451,10 +451,10 @@
             const client = getClient();
             if (!client) {
                 try {
-                    const r = await fetch('https://bgaurmeuimrtvawworxv.supabase.co/rest/v1/indicacoes?select=*&order=created_at.desc', {
+                    const r = await fetch('https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/indicacoes?select=*&order=created_at.desc', {
                         headers: {
-                            'apikey': 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
-                            'Authorization': 'Bearer sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ'
+                            'apikey': 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
+                            'Authorization': 'Bearer sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd'
                         }
                     });
                     const d = await r.json();
@@ -478,7 +478,7 @@
             const client = getClient();
             if (!client) {
                 try {
-                    let url = 'https://bgaurmeuimrtvawworxv.supabase.co/rest/v1/indicacoes?select=*';
+                    let url = 'https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/indicacoes?select=*';
                     if (indicadorId && email) {
                         url += '&or=(indicador_id.eq.' + encodeURIComponent(indicadorId) + ',indicador_email.eq.' + encodeURIComponent(email.toLowerCase()) + ')';
                     } else if (indicadorId) {
@@ -489,8 +489,8 @@
                     url += '&order=created_at.desc';
                     const r = await fetch(url, {
                         headers: {
-                            'apikey': 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
-                            'Authorization': 'Bearer sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ'
+                            'apikey': 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
+                            'Authorization': 'Bearer sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd'
                         }
                     });
                     const d = await r.json();
@@ -519,11 +519,11 @@
             const client = getClient();
             if (!client) {
                 try {
-                    const r = await fetch('https://bgaurmeuimrtvawworxv.supabase.co/rest/v1/indicacoes?id=eq.' + encodeURIComponent(id), {
+                    const r = await fetch('https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/indicacoes?id=eq.' + encodeURIComponent(id), {
                         method: 'PATCH',
                         headers: {
-                            'apikey': 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
-                            'Authorization': 'Bearer sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
+                            'apikey': 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
+                            'Authorization': 'Bearer sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
                             'Content-Type': 'application/json'
                         },
                         body: JSON.stringify(updateFields)
@@ -559,10 +559,10 @@
             const client = getClient();
             if (!client) {
                 try {
-                    const r = await fetch('https://bgaurmeuimrtvawworxv.supabase.co/rest/v1/configuracoes?select=*', {
+                    const r = await fetch('https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/configuracoes?select=*', {
                         headers: {
-                            'apikey': 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
-                            'Authorization': 'Bearer sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ'
+                            'apikey': 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
+                            'Authorization': 'Bearer sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd'
                         }
                     });
                     const d = await r.json();
@@ -601,11 +601,11 @@
 
             if (!ok) {
                 try {
-                    const res = await fetch('https://bgaurmeuimrtvawworxv.supabase.co/rest/v1/configuracoes', {
+                    const res = await fetch('https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/configuracoes', {
                         method: 'POST',
                         headers: {
-                            'apikey': 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
-                            'Authorization': 'Bearer sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ',
+                            'apikey': 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
+                            'Authorization': 'Bearer sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
                             'Content-Type': 'application/json',
                             'Prefer': 'resolution=merge-duplicates'
                         },

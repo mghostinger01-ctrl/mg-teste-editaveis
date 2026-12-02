@@ -53,6 +53,9 @@
         try {
             localStorage.removeItem('happynation_user');
             sessionStorage.removeItem('happynation_user');
+            localStorage.removeItem('happynation_admin_auth');
+            sessionStorage.removeItem('happynation_admin_auth');
+            sessionStorage.removeItem('happynation_admin_session_v2');
         } catch(err) {}
         var isSubdir = window.location.pathname.includes('/app/');
         window.location.replace((isSubdir ? '../' : '') + 'login.html?logged_out=1');
@@ -125,8 +128,8 @@
         // ── REGISTRO GLOBAL DE PRESENÇA EM TEMPO REAL (ONLINE) PARA TODOS OS USUÁRIOS ──
         if (user && (user.id || user.email)) {
             (function startRealtimePresence() {
-                var SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                var SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                var SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                var SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
                 var uid = user.id ? String(user.id).trim() : '';
                 var uemail = user.email ? String(user.email).toLowerCase().trim() : '';
                 var lastPing = 0;
@@ -233,8 +236,8 @@
         }
         if (user && !isAdmExempt(user)) {
             (async function verifySessionAndSecurity() {
-                var SUP_URL = 'https://bgaurmeuimrtvawworxv.supabase.co';
-                var SUP_KEY = 'sb_publishable__62sJuMowJahz2gl4YFdEQ_QItjTWsQ';
+                var SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                var SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
                 var isSub = window.location.pathname.includes('/app/');
 
                 // 1. Verifica se a conta do cliente foi excluída ou bloqueada no Supabase
