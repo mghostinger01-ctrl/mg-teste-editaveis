@@ -1,0 +1,1863 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+    <script src="js/security-guard.js"></script>
+    <script src="js/auth-guard.js"></script>
+    <script src="js/dev-guard.js"></script>
+
+    <!-- Open Graph / Meta -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="MG Editáveis">
+    <meta property="og:title" content="MG Editáveis • Histórico Escolar Oficial (Sagres 3.0)">
+    <meta property="og:description" content="Editor completo de Histórico Escolar (Ensino Fundamental + EJA) modelo oficial Sagres 3.0 em folha A4.">
+    <meta property="og:image" content="https://mg-editaveis.vercel.app/og-image.png">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MG Editáveis | Histórico Escolar Oficial (Sagres 3.0)</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- CDNs essenciais: html2canvas, jsPDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="saldo-sync.js"></script>
+
+    <style>
+        :root {
+            --bg: #0c0e0f;
+            --surface: #141718;
+            --surface-card: #191c1d;
+            --surface-hover: #1f2325;
+            --surface-input: #111314;
+            --border: #232729;
+            --border-focus: #0ea5e9;
+
+            --primary: #00dc82;
+            --primary-hover: #00c975;
+            --accent: #0ea5e9;
+            --text-main: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --danger: #ef4444;
+
+            --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-mono: 'Roboto Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-sans);
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding-top: 62px;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* ─── HEADER OFICIAL (62px) ─── */
+        .header {
+            height: 62px;
+            background: #141716;
+            border-bottom: 1px solid #242829;
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+        }
+        .header-inner {
+            max-width: 1600px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            flex-shrink: 0;
+        }
+        .brand-logo {
+            width: 32px;
+            height: 32px;
+            background: var(--primary, #00dc82);
+            border-radius: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #062517;
+            box-shadow: 0 2px 10px rgba(0, 220, 130, 0.3);
+        }
+        .brand-text {
+            font-size: 16px;
+            font-weight: 800;
+            color: #ffffff;
+            letter-spacing: -0.3px;
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .badge-dev-admin {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 99px;
+            background: rgba(245, 158, 11, 0.14);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            color: #fbbf24;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+        }
+        .saldo-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: #142b22;
+            border: 1px solid #1e4233;
+            color: var(--primary, #00dc82);
+            padding: 6px 14px;
+            border-radius: 99px;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .saldo-pill:hover {
+            background: #18362a;
+            border-color: var(--primary, #00dc82);
+        }
+        .btn-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #a1a1aa;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            padding: 7px 14px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid #27272a;
+            transition: all 0.2s;
+        }
+        .btn-back:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.08);
+        }
+        .avatar-wrapper { position: relative; }
+        .avatar-btn {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #00dc82;
+            color: #062517;
+            font-weight: 800;
+            font-size: 14px;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .avatar-dropdown {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            width: 220px;
+            background: #1a1d1e;
+            border: 1px solid #282c2d;
+            border-radius: 12px;
+            padding: 8px;
+            display: none;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+            z-index: 1005;
+        }
+        .avatar-dropdown.show { display: block; }
+        .dropdown-header { padding: 8px 10px; border-bottom: 1px solid #282c2d; margin-bottom: 4px; }
+        .dropdown-name { font-size: 13px; font-weight: 700; color: #fff; }
+        .dropdown-email { font-size: 11px; color: #94a3b8; word-break: break-all; }
+        .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            color: #cbd5e1;
+            text-decoration: none;
+            font-size: 12.5px;
+            font-weight: 600;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+        .dropdown-item:hover { background: #262b2c; color: #fff; }
+        .dropdown-item.danger { color: #ef4444; }
+
+        /* ─── LAYOUT EDITOR + PRÉVIA ─── */
+        .workspace {
+            display: grid;
+            grid-template-columns: 440px 1fr;
+            gap: 0;
+            flex: 1;
+            min-height: calc(100vh - 62px);
+        }
+        @media (max-width: 1120px) {
+            .workspace { grid-template-columns: 1fr; }
+        }
+
+        .sidebar {
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            height: calc(100vh - 62px);
+            overflow-y: auto;
+        }
+        @media (max-width: 1120px) {
+            .sidebar { height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+        }
+
+        .sidebar::-webkit-scrollbar { width: 6px; }
+        .sidebar::-webkit-scrollbar-track { background: #0f1213; }
+        .sidebar::-webkit-scrollbar-thumb { background: #262b2e; border-radius: 4px; }
+
+        .sidebar-top-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .sidebar-top-title h1 {
+            font-size: 16px;
+            font-weight: 800;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .price-chip {
+            font-size: 11.5px;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 99px;
+            background: rgba(14, 165, 233, 0.14);
+            border: 1px solid rgba(14, 165, 233, 0.35);
+            color: #38bdf8;
+        }
+
+        /* Abas de edição */
+        .tab-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            background: #0d1011;
+            padding: 5px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 8px 4px;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        .tab-btn.active {
+            background: #0ea5e9;
+            color: #ffffff;
+            box-shadow: 0 2px 8px rgba(14, 165, 233, 0.35);
+        }
+        .tab-pane { display: none; flex-direction: column; gap: 12px; }
+        .tab-pane.active { display: flex; }
+
+        .section-card {
+            background: #111415;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .section-lbl {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            color: #38bdf8;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+        .field { display: flex; flex-direction: column; gap: 4px; }
+        .field label {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .field input, .field textarea, .field select {
+            width: 100%;
+            background: #0b0d0e;
+            border: 1px solid #262b2d;
+            border-radius: 8px;
+            padding: 8px 10px;
+            color: #f8fafc;
+            font-size: 12px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .field input:focus, .field textarea:focus, .field select:focus {
+            border-color: #0ea5e9;
+        }
+        .field textarea { resize: vertical; min-height: 52px; line-height: 1.35; }
+
+        .mini-btn {
+            background: rgba(14, 165, 233, 0.14);
+            border: 1px solid rgba(14, 165, 233, 0.35);
+            color: #38bdf8;
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 4px 9px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.18s;
+        }
+        .mini-btn:hover { background: rgba(14, 165, 233, 0.26); color: #fff; }
+        .mini-btn.green {
+            background: rgba(0, 220, 130, 0.12);
+            border-color: rgba(0, 220, 130, 0.35);
+            color: #00dc82;
+        }
+
+        /* Tabelas compactas de edição na sidebar */
+        .grade-editor-scroll {
+            max-height: 410px;
+            overflow: auto;
+            border: 1px solid #24282b;
+            border-radius: 8px;
+            background: #0a0c0d;
+        }
+        .grade-editor-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+        .grade-editor-table th {
+            position: sticky;
+            top: 0;
+            background: #161a1d;
+            color: #cbd5e1;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 6px 4px;
+            border-bottom: 1px solid #272c30;
+            border-right: 1px solid #202428;
+            text-align: center;
+            z-index: 2;
+        }
+        .grade-editor-table td {
+            padding: 3px 3px;
+            border-bottom: 1px solid #1c2023;
+            border-right: 1px solid #1c2023;
+            vertical-align: middle;
+        }
+        .grade-editor-table td:first-child {
+            font-size: 10px;
+            font-weight: 700;
+            color: #e2e8f0;
+            padding: 4px 6px;
+            min-width: 120px;
+            background: #111417;
+            position: sticky;
+            left: 0;
+            z-index: 1;
+        }
+        .grade-cell-inp {
+            width: 44px;
+            background: #0b0d0e;
+            border: 1px solid #262b2d;
+            border-radius: 4px;
+            color: #fff;
+            font-size: 10.5px;
+            padding: 3px 4px;
+            text-align: center;
+            outline: none;
+        }
+        .grade-cell-inp:focus { border-color: #0ea5e9; background: #0e1620; }
+
+        .sidebar-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: auto;
+            padding-top: 8px;
+        }
+        .btn-generate {
+            width: 100%;
+            background: linear-gradient(135deg, #00dc82 0%, #059669 100%);
+            color: #042416;
+            border: none;
+            border-radius: 10px;
+            padding: 13px 16px;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 6px 20px rgba(0, 220, 130, 0.25);
+            transition: all 0.2s;
+        }
+        .btn-generate:hover { transform: translateY(-1px); filter: brightness(1.06); }
+        .btn-generate:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .btn-secondary {
+            width: 100%;
+            background: #191d1f;
+            color: #e2e8f0;
+            border: 1px solid #2d3336;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+        .btn-secondary:hover { background: #23282b; color: #fff; }
+
+        /* ─── ÁREA DE PRÉVIA ─── */
+        .preview-stage {
+            background: #0a0c0d;
+            background-image: radial-gradient(rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 20px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 16px 24px 36px;
+            overflow: auto;
+            height: calc(100vh - 62px);
+        }
+        @media (max-width: 1120px) { .preview-stage { height: auto; } }
+
+        .preview-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            max-width: 820px;
+            background: #141718;
+            border: 1px solid #242829;
+            border-radius: 12px;
+            padding: 8px 14px;
+            margin-bottom: 16px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .zoom-controls {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .zoom-btn {
+            background: #1d2224;
+            border: 1px solid #2b3134;
+            color: #e2e8f0;
+            width: 28px;
+            height: 28px;
+            border-radius: 7px;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .zoom-btn:hover { background: #272d30; color: #fff; }
+        .zoom-label { font-size: 12px; font-weight: 700; color: #cbd5e1; min-width: 46px; text-align: center; }
+
+        .preview-frame {
+            display: flex;
+            justify-content: center;
+            width: 100%;
+        }
+        #docZoomWrapper {
+            transform-origin: top center;
+            transition: transform 0.15s ease;
+        }
+
+        /* ══════════════════════════════════════════════════════════════════
+           FOLHA A4 OFICIAL — MODELO SAGRES 3.0 (FIDELIDADE DE PIXEL)
+           ══════════════════════════════════════════════════════════════════ */
+        .hist-a4-sheet {
+            width: 794px;
+            min-height: 1123px;
+            background: #ffffff;
+            color: #000000;
+            padding: 15px 14px 18px 14px;
+            position: relative;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+            font-family: Arial, Helvetica, sans-serif;
+            display: flex;
+            flex-direction: column;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        .hist-a4-sheet, .hist-a4-sheet * {
+            font-family: Arial, Helvetica, sans-serif;
+            color: #000000;
+        }
+
+        /* Marca d'água de prévia (removida ao gerar PDF e pagar) */
+        .preview-watermark-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 40;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            align-items: center;
+        }
+        .wm-row {
+            display: flex;
+            gap: 90px;
+            transform: rotate(-28deg);
+            opacity: 0.11;
+            user-select: none;
+        }
+        .wm-text {
+            font-size: 28px;
+            font-weight: 900;
+            letter-spacing: 3px;
+            color: #0284c7 !important;
+            white-space: nowrap;
+        }
+
+        /* 1. CABEÇALHO SUPERIOR */
+        .sagres-header-table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1px solid #000;
+            table-layout: fixed;
+        }
+        .sagres-header-table td {
+            border: 1px solid #000;
+            vertical-align: middle;
+        }
+        .hdr-left-logo {
+            width: 19.2%;
+            text-align: center;
+            padding: 6px 4px;
+        }
+        .hdr-left-logo img {
+            width: 68px;
+            height: 68px;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto;
+        }
+        .hdr-center-info {
+            width: 61.6%;
+            text-align: center;
+            padding: 3px 6px 4px;
+            line-height: 1.24;
+        }
+        .hdr-inst-line1 {
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.1px;
+        }
+        .hdr-inst-line2 {
+            font-size: 10.5px;
+            font-weight: 400;
+            margin-top: 1px;
+        }
+        .hdr-inst-line3 {
+            font-size: 12.5px;
+            font-weight: 700;
+            margin-top: 2px;
+        }
+        .hdr-inst-small {
+            font-size: 9.5px;
+            font-weight: 400;
+            line-height: 1.28;
+        }
+        .hdr-right-logo {
+            width: 19.2%;
+            text-align: center;
+            padding: 4px;
+        }
+        .hdr-title-row td {
+            text-align: center;
+            font-size: 14px;
+            font-weight: 700;
+            padding: 2px 4px;
+            letter-spacing: 0.2px;
+        }
+
+        /* 2. DADOS DO ALUNO */
+        .student-info-table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1px solid #000;
+            margin-top: 16px;
+            table-layout: fixed;
+        }
+        .student-info-table td {
+            border-bottom: 1px solid #000;
+            padding: 1.5px 4px;
+            font-size: 10.5px;
+            line-height: 1.25;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+        .student-info-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* 3. TABELAS DE NOTAS (ENSINO FUNDAMENTAL & EJA) */
+        .grades-table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1px solid #000;
+            margin-top: 16px;
+            table-layout: fixed;
+        }
+        .grades-table th, .grades-table td {
+            border: 1px solid #000;
+            padding: 0;
+            font-size: 9px;
+            line-height: 1.15;
+            vertical-align: middle;
+        }
+        .disc-header-cell {
+            width: 15.6%;
+            font-size: 12px !important;
+            font-weight: 700;
+            text-align: center;
+            letter-spacing: 1.6px;
+            line-height: 1.3 !important;
+            padding: 4px 2px !important;
+        }
+        .ef-banner-th {
+            font-size: 10.5px !important;
+            font-weight: 700;
+            text-align: center;
+            padding: 2px 0 !important;
+        }
+        .ef-grade-th {
+            font-size: 10px !important;
+            font-weight: 700;
+            text-align: center;
+            padding: 2px 1px !important;
+            line-height: 1.12 !important;
+        }
+        .sub-nc-th {
+            font-size: 9px !important;
+            font-weight: 700;
+            text-align: center;
+            padding: 1.5px 0 !important;
+        }
+        .disc-name-td {
+            text-align: left;
+            padding: 1.5px 3px !important;
+            font-size: 8.7px !important;
+            line-height: 1.08 !important;
+        }
+        .val-nota-td, .val-ch-td {
+            text-align: right;
+            padding: 1.5px 3px 1.5px 1px !important;
+            font-size: 9px !important;
+        }
+        .val-dash-td {
+            text-align: center !important;
+            padding: 1.5px 0 !important;
+            font-size: 9px !important;
+        }
+        .total-label-td {
+            font-size: 10px !important;
+            font-weight: 700;
+            text-align: right;
+            padding: 2px 4px !important;
+            line-height: 1.1 !important;
+        }
+        .total-val-td {
+            font-size: 10px !important;
+            font-weight: 400;
+            text-align: right;
+            padding: 2px 3px 2px 1px !important;
+        }
+
+        /* 4. BLOCO EJA + EQUIVALÊNCIA */
+        .eja-row-wrap {
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+            margin-top: 16px;
+            width: 100%;
+        }
+        .eja-table-wrap {
+            width: 84%;
+            flex-shrink: 0;
+        }
+        .eja-table-wrap .grades-table {
+            margin-top: 0;
+        }
+        .eja-equiv-box {
+            flex: 1;
+            text-align: center;
+            font-size: 8.6px;
+            line-height: 1.24;
+            padding-top: 18px;
+        }
+        .eja-equiv-title {
+            font-size: 8.5px;
+            font-weight: 400;
+            margin-bottom: 3px;
+        }
+
+        /* 5. ESTUDOS REALIZADOS NO ENSINO FUNDAMENTAL */
+        .studies-table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1px solid #000;
+            margin-top: 16px;
+            table-layout: fixed;
+        }
+        .studies-table th {
+            border: 1px solid #000;
+            font-size: 9.2px;
+            font-weight: 400;
+            text-align: center;
+            padding: 1.5px 2px;
+        }
+        .studies-body-box {
+            border: 1px solid #000;
+            border-top: none;
+            width: 100%;
+            min-height: 66px;
+            padding: 3px 0 4px;
+        }
+        .studies-row {
+            display: grid;
+            grid-template-columns: 10.5% 10.5% 53.5% 18% 7.5%;
+            font-size: 9.5px;
+            line-height: 1.28;
+            align-items: center;
+        }
+        .studies-row .st-per,
+        .studies-row .st-ano,
+        .studies-row .st-cid,
+        .studies-row .st-uf {
+            text-align: center;
+        }
+        .studies-row .st-est {
+            text-align: left;
+            padding-left: 4px;
+        }
+
+        /* 6. OBSERVAÇÕES & DEFINIÇÕES DE CONCEITOS */
+        .obs-table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1px solid #000;
+            margin-top: 16px;
+            table-layout: fixed;
+        }
+        .obs-table td {
+            border: 1px solid #000;
+            vertical-align: top;
+            padding: 3px 5px;
+        }
+        .obs-left-td {
+            width: 77%;
+            height: 68px;
+        }
+        .obs-left-inner {
+            height: 100%;
+            min-height: 60px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .obs-top-txt {
+            font-size: 8.6px;
+            line-height: 1.25;
+        }
+        .obs-sec-code {
+            font-size: 9.2px;
+            font-weight: 700;
+            padding-top: 6px;
+        }
+        .obs-right-td {
+            width: 23%;
+            font-size: 8.6px;
+            line-height: 1.25;
+        }
+
+        /* 7. ASSINATURAS E RODAPÉ SAGRES 3.0 */
+        .signatures-row {
+            margin-top: 32px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            padding: 0 2px;
+        }
+        .sig-col {
+            text-align: center;
+            position: relative;
+        }
+        .sig-col-left { width: 23%; }
+        .sig-col-center { width: 32%; }
+        .sig-col-right { width: 23%; }
+        .sig-top-val {
+            font-size: 10.5px;
+            min-height: 14px;
+            margin-bottom: 1px;
+        }
+        .sig-line {
+            border-top: 1px solid #000;
+            width: 100%;
+            margin-bottom: 3px;
+        }
+        .sig-name {
+            font-size: 11.5px;
+            font-weight: 400;
+            line-height: 1.2;
+        }
+        .sig-role {
+            font-size: 10px;
+            font-weight: 700;
+            line-height: 1.2;
+            margin-top: 1px;
+        }
+
+        .bottom-footer-row {
+            margin-top: auto;
+            padding-top: 20px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            position: relative;
+            padding-bottom: 4px;
+        }
+        .footer-email-center {
+            position: absolute;
+            left: 50%;
+            bottom: 4px;
+            transform: translateX(-50%);
+            font-size: 10.5px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER OFICIAL -->
+    <header class="header">
+        <div class="header-inner">
+            <a href="editaveis.html" class="header-brand">
+                <div class="brand-logo">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <line x1="16" y1="13" x2="8" y2="13"/>
+                        <line x1="16" y1="17" x2="8" y2="17"/>
+                    </svg>
+                </div>
+                <span class="brand-text">MG Editáveis</span>
+            </a>
+
+            <div class="header-right">
+                <span class="badge-dev-admin">👑 ACESSO ADMIN (DEV)</span>
+                <a href="recarregar.html" class="saldo-pill" title="Seu Saldo Disponível">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                        <rect x="2" y="5" width="20" height="14" rx="2"/>
+                        <line x1="2" y1="10" x2="22" y2="10"/>
+                    </svg>
+                    <span>Saldo: <span id="headerSaldoVal">R$ 0,00</span></span>
+                </a>
+                <a href="editaveis.html" class="btn-back">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                        <line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/>
+                    </svg>
+                    Voltar
+                </a>
+                <div class="avatar-wrapper">
+                    <button class="avatar-btn" id="userHeaderAvatar" onclick="toggleAvatarDropdown(event)">M</button>
+                    <div class="avatar-dropdown" id="avatarDropdown">
+                        <div class="dropdown-header">
+                            <div class="dropdown-name" id="dropUserName">Administrador</div>
+                            <div class="dropdown-email" id="dropUserEmail">admin@mgeditaveis.com.br</div>
+                        </div>
+                        <a href="editaveis.html" class="dropdown-item">Catálogo de Editáveis</a>
+                        <div class="dropdown-item danger" onclick="logoutUser()">Sair da conta</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ÁREA PRINCIPAL -->
+    <main class="workspace">
+        <!-- SIDEBAR DE EDIÇÃO -->
+        <aside class="sidebar">
+            <div class="sidebar-top-title">
+                <h1>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.4">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                    </svg>
+                    Histórico Escolar (Sagres)
+                </h1>
+                <span class="price-chip" id="sidebarPriceBadge">R$ 25,00</span>
+            </div>
+
+            <!-- Abas -->
+            <div class="tab-bar">
+                <button type="button" class="tab-btn active" onclick="switchTab('escola', this)">Escola/Aluno</button>
+                <button type="button" class="tab-btn" onclick="switchTab('ef', this)">Fundamental</button>
+                <button type="button" class="tab-btn" onclick="switchTab('eja', this)">EJA Estágios</button>
+                <button type="button" class="tab-btn" onclick="switchTab('estudos', this)">Estudos/Fim</button>
+            </div>
+
+            <!-- ABA 1: ESCOLA & ALUNO -->
+            <div class="tab-pane active" id="tab-escola">
+                <div class="section-card">
+                    <div class="section-lbl">
+                        <span>Cabeçalho da Instituição</span>
+                        <label class="mini-btn" style="cursor:pointer;">
+                            Trocar Brasão
+                            <input type="file" accept="image/*" style="display:none;" onchange="handleCustomLogo(event)">
+                        </label>
+                    </div>
+                    <div class="field">
+                        <label>Prefeitura / Instituição (Linha 1)</label>
+                        <input type="text" id="inpPrefeitura" value="PREFEITURA MUNICIPAL TECNOTRENDS" oninput="syncPreview()">
+                    </div>
+                    <div class="field">
+                        <label>Secretaria / Órgão (Linha 2)</label>
+                        <input type="text" id="inpSecretaria" value="SECRETARIA MUNICIPAL DE EDUCAÇÃO" oninput="syncPreview()">
+                    </div>
+                    <div class="field">
+                        <label>Nome da Escola / Centro de Estudos</label>
+                        <input type="text" id="inpEscola" value="Centro de Estudos Tecnotrends" oninput="syncPreview()">
+                    </div>
+                    <div class="form-row">
+                        <div class="field">
+                            <label>INEP da Escola</label>
+                            <input type="text" id="inpInepEscola" value="INEP – 29099535" oninput="syncPreview()">
+                        </div>
+                        <div class="field">
+                            <label>E-mail do Cabeçalho</label>
+                            <input type="text" id="inpEmailCabecalho" value="EMAIL – tecnotrends@tecnotrends.com" oninput="syncPreview()">
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label>Autorização / Diário Oficial</label>
+                        <input type="text" id="inpAutorizacao" value="AUTORIZAÇÃO –Registro de Autorização 555/55 – Diário Oficial – 25/03/2019" oninput="syncPreview()">
+                    </div>
+                    <div class="field">
+                        <label>Entidade Mantenedora (Linha 1)</label>
+                        <input type="text" id="inpMantenedora1" value="Entidade Mantenedora – PREFEITURA MUNICIPAL DE TECNOTRENDS –" oninput="syncPreview()">
+                    </div>
+                    <div class="field">
+                        <label>Entidade Mantenedora (Linha 2)</label>
+                        <input type="text" id="inpMantenedora2" value="SECRETARIA MUNICIPAL DE EDUCAÇÃO" oninput="syncPreview()">
+                    </div>
+                    <div class="field">
+                        <label>Título do Documento</label>
+                        <input type="text" id="inpDocTitle" value="HISTÓRICO ESCOLAR" oninput="syncPreview()">
+                    </div>
+                </div>
+
+                <div class="section-card">
+                    <div class="section-lbl"><span>Identificação do Aluno</span></div>
+                    <div class="field">
+                        <label>Nome Completo do Aluno</label>
+                        <input type="text" id="inpAlunoNome" value="João Bernardo Estones Gornir" oninput="syncPreview()">
+                    </div>
+                    <div class="form-row">
+                        <div class="field">
+                            <label>INEP do Aluno</label>
+                            <input type="text" id="inpAlunoInep" value="" oninput="syncPreview()">
+                        </div>
+                        <div class="field">
+                            <label>Matrícula</label>
+                            <input type="text" id="inpMatricula" value="292365" oninput="syncPreview()">
+                        </div>
+                    </div>
+                    <div class="form-row-3">
+                        <div class="field">
+                            <label>Naturalidade</label>
+                            <input type="text" id="inpNaturalidade" value="SALVADOR-BA" oninput="syncPreview()">
+                        </div>
+                        <div class="field">
+                            <label>Nacionalidade</label>
+                            <input type="text" id="inpNacionalidade" value="Brasileiro" oninput="syncPreview()">
+                        </div>
+                        <div class="field">
+                            <label>Nascimento</label>
+                            <input type="text" id="inpNascimento" value="23/06/1995" oninput="syncPreview()">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="field">
+                            <label>Filiação (Pai e Mãe)</label>
+                            <input type="text" id="inpFiliacao" value="Jorge Silva Gornir e Andressa Souza Estones" oninput="syncPreview()">
+                        </div>
+                        <div class="field">
+                            <label>NIS</label>
+                            <input type="text" id="inpNis" value="Não informado" oninput="syncPreview()">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ABA 2: ENSINO FUNDAMENTAL -->
+            <div class="tab-pane" id="tab-ef">
+                <div class="section-card">
+                    <div class="section-lbl">
+                        <span>Notas &amp; Carga Horária (1º ao 8º Ano)</span>
+                        <button type="button" class="mini-btn green" onclick="recalcTotalEF()">Somar CH</button>
+                    </div>
+                    <p style="font-size:11px; color:#94a3b8; line-height:1.35;">Deixe "---" para colunas sem notas cursadas. Clique em "Somar CH" para atualizar a Carga Horária Total automaticamente.</p>
+                    <div class="grade-editor-scroll">
+                        <table class="grade-editor-table" id="efEditorTable"></table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ABA 3: EJA ESTÁGIOS -->
+            <div class="tab-pane" id="tab-eja">
+                <div class="section-card">
+                    <div class="section-lbl">
+                        <span>Educação de Jovens e Adultos (Estágios 1 a 5)</span>
+                        <button type="button" class="mini-btn green" onclick="recalcTotalEJA()">Somar CH</button>
+                    </div>
+                    <div class="grade-editor-scroll">
+                        <table class="grade-editor-table" id="ejaEditorTable"></table>
+                    </div>
+                </div>
+                <div class="section-card">
+                    <div class="section-lbl"><span>Tabela Lateral de Equivalência</span></div>
+                    <div class="field">
+                        <label>Linhas de Equivalência (1 por linha)</label>
+                        <textarea id="inpEquivalencia" rows="6" oninput="syncPreview()">Estágio I – 1°ano
+Estágio II – 2° e 3°ano
+Estágio III – 4° e 5°ano
+Estágio IV – 6° e 7°ano
+Estágio V – 8° e 9°ano</textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ABA 4: ESTUDOS REALIZADOS, OBS & ASSINATURAS -->
+            <div class="tab-pane" id="tab-estudos">
+                <div class="section-card">
+                    <div class="section-lbl">
+                        <span>Estudos Realizados no Ensino Fundamental</span>
+                        <button type="button" class="mini-btn" onclick="addStudyRow()">+ Série</button>
+                    </div>
+                    <div id="studiesEditorList" style="display:flex; flex-direction:column; gap:6px;"></div>
+                </div>
+
+                <div class="section-card">
+                    <div class="section-lbl">
+                        <span>Observações, Código &amp; Assinaturas</span>
+                        <button type="button" class="mini-btn" onclick="gerarNovoCodigo()">Novo Código</button>
+                    </div>
+                    <div class="field">
+                        <label>Observações</label>
+                        <textarea id="inpObs" rows="2" oninput="syncPreview()">A MÉDIA DE APROVAÇÃO NA ESCOLA TECNOTRENDS É DE 6.0 (SEIS)</textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="field">
+                            <label>Código de Segurança</label>
+                            <input type="text" id="inpCodSeguranca" value="5986332JBEG95BA" oninput="syncPreview()">
+                        </div>
+                        <div class="field">
+                            <label>Definições de Conceitos</label>
+                            <input type="text" id="inpDefinicoes" value="" placeholder="Opcional" oninput="syncPreview()">
+                        </div>
+                    </div>
+                    <div class="form-row-3">
+                        <div class="field">
+                            <label>Data (Acima da Linha)</label>
+                            <input type="text" id="inpDataTexto" value="" placeholder="Em branco ou data" oninput="syncPreview()">
+                        </div>
+                        <div class="field">
+                            <label>Nome do Diretor</label>
+                            <input type="text" id="inpDiretorNome" value="Marcio Andrade Silva" oninput="syncPreview()">
+                        </div>
+                        <div class="field">
+                            <label>Nome Secretário(a)</label>
+                            <input type="text" id="inpSecretarioNome" value="" placeholder="Opcional" oninput="syncPreview()">
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label>E-mail do Rodapé Inferior</label>
+                        <input type="text" id="inpEmailRodape" value="tecnotrends@escola.edu.br" oninput="syncPreview()">
+                    </div>
+                </div>
+            </div>
+
+            <!-- BOTÕES DE EMISSÃO -->
+            <div class="sidebar-actions">
+                <button type="button" class="btn-generate" id="btnGerarPdf" onclick="gerarPdfHistorico()">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                    <span id="btnGerarTxt">Gerar PDF — Histórico Escolar</span>
+                </button>
+                <button type="button" class="btn-secondary" onclick="baixarImagemPng()">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/>
+                        <polyline points="21 15 16 10 5 21"/>
+                    </svg>
+                    Baixar Imagem PNG (Alta Definição)
+                </button>
+            </div>
+        </aside>
+
+        <!-- PALCO DA PRÉVIA A4 -->
+        <section class="preview-stage">
+            <div class="preview-toolbar">
+                <span style="font-size:12px; font-weight:700; color:#94a3b8;">Prévia Oficial em Tempo Real (A4 Sagres 3.0)</span>
+                <div class="zoom-controls">
+                    <button type="button" class="zoom-btn" onclick="changeZoom(-0.08)">−</button>
+                    <span class="zoom-label" id="zoomValLabel">86%</span>
+                    <button type="button" class="zoom-btn" onclick="changeZoom(0.08)">+</button>
+                    <button type="button" class="mini-btn" onclick="resetZoom()">Ajustar</button>
+                </div>
+            </div>
+
+            <div class="preview-frame">
+                <div id="docZoomWrapper" style="transform: scale(0.86);">
+                    <div class="hist-a4-sheet" id="histSheet">
+
+                        <!-- Marca d'água de Prévia (sai ao gerar PDF oficial) -->
+                        <div class="preview-watermark-overlay" id="previewWatermarkOverlay">
+                            <div class="wm-row"><span class="wm-text">PRÉVIA MG EDITÁVEIS</span><span class="wm-text">PRÉVIA MG EDITÁVEIS</span></div>
+                            <div class="wm-row"><span class="wm-text">PRÉVIA MG EDITÁVEIS</span><span class="wm-text">PRÉVIA MG EDITÁVEIS</span></div>
+                            <div class="wm-row"><span class="wm-text">PRÉVIA MG EDITÁVEIS</span><span class="wm-text">PRÉVIA MG EDITÁVEIS</span></div>
+                            <div class="wm-row"><span class="wm-text">PRÉVIA MG EDITÁVEIS</span><span class="wm-text">PRÉVIA MG EDITÁVEIS</span></div>
+                        </div>
+
+                        <!-- 1. CABEÇALHO -->
+                        <table class="sagres-header-table">
+                            <tr>
+                                <td class="hdr-left-logo">
+                                    <img id="prevBrasaoImg" src="assets/brasao_republica.svg" alt="Brasão da República">
+                                </td>
+                                <td class="hdr-center-info">
+                                    <div class="hdr-inst-line1" id="prevPrefeitura">PREFEITURA MUNICIPAL TECNOTRENDS</div>
+                                    <div class="hdr-inst-line2" id="prevSecretaria">SECRETARIA MUNICIPAL DE EDUCAÇÃO</div>
+                                    <div class="hdr-inst-line3" id="prevEscola">Centro de Estudos Tecnotrends</div>
+                                    <div class="hdr-inst-small" id="prevInepEscola">INEP – 29099535</div>
+                                    <div class="hdr-inst-small" id="prevEmailCabecalho">EMAIL – tecnotrends@tecnotrends.com</div>
+                                    <div class="hdr-inst-small" id="prevAutorizacao">AUTORIZAÇÃO –Registro de Autorização 555/55 – Diário Oficial – 25/03/2019</div>
+                                    <div class="hdr-inst-small" id="prevMantenedora1">Entidade Mantenedora – PREFEITURA MUNICIPAL DE TECNOTRENDS –</div>
+                                    <div class="hdr-inst-small" id="prevMantenedora2">SECRETARIA MUNICIPAL DE EDUCAÇÃO</div>
+                                </td>
+                                <td class="hdr-right-logo">
+                                    <!-- Logo Sagres 3.0 horizontal fiel -->
+                                    <svg width="128" height="34" viewBox="0 0 128 34" xmlns="http://www.w3.org/2000/svg" style="display:block; margin:0 auto;">
+                                        <defs>
+                                            <filter id="sagresShadowTop" x="-15%" y="-15%" width="140%" height="140%">
+                                                <feDropShadow dx="1.5" dy="1.8" stdDeviation="1.2" flood-color="#000000" flood-opacity="0.38"/>
+                                            </filter>
+                                        </defs>
+                                        <text x="8" y="24" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="800" fill="#2c6fa8" letter-spacing="-0.5" filter="url(#sagresShadowTop)">Sagres</text>
+                                        <text x="90" y="24" font-family="Arial, Helvetica, sans-serif" font-size="13.5" font-weight="800" fill="#6b7280" letter-spacing="-0.2" filter="url(#sagresShadowTop)">3.0</text>
+                                    </svg>
+                                </td>
+                            </tr>
+                            <tr class="hdr-title-row">
+                                <td colspan="3" id="prevDocTitle">HISTÓRICO ESCOLAR</td>
+                            </tr>
+                        </table>
+
+                        <!-- 2. IDENTIFICAÇÃO DO ALUNO -->
+                        <table class="student-info-table">
+                            <tr>
+                                <td style="width:45%;">ALUNO: <span id="prevAlunoNome">João Bernardo Estones Gornir</span></td>
+                                <td style="width:32%; text-align:left;">INEP: <span id="prevAlunoInep"></span></td>
+                                <td style="width:23%; text-align:right;">MATRÍCULA:<span id="prevMatricula">292365</span></td>
+                            </tr>
+                            <tr>
+                                <td>NATURALIDADE: <span id="prevNaturalidade">SALVADOR-BA</span></td>
+                                <td style="text-align:left;">NACIONALIDADE: <span id="prevNacionalidade">Brasileiro</span></td>
+                                <td style="text-align:right;">NASCIMENTO:<span id="prevNascimento">23/06/1995</span></td>
+                            </tr>
+                            <tr>
+                                <td colspan="2">FILIAÇÃO(PAI E MÃE): <span id="prevFiliacao">Jorge Silva Gornir e Andressa Souza Estones</span></td>
+                                <td style="text-align:right;">NIS: <span id="prevNis">Não informado</span></td>
+                            </tr>
+                        </table>
+
+                        <!-- 3. ENSINO FUNDAMENTAL -->
+                        <table class="grades-table" id="prevEfTable">
+                            <colgroup>
+                                <col style="width:15.6%;">
+                                <col span="16" style="width:5.275%;">
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th rowspan="3" class="disc-header-cell">D I S C I P L I N<br>A(S)</th>
+                                    <th colspan="16" class="ef-banner-th">ENSINO FUNDAMENTAL</th>
+                                </tr>
+                                <tr>
+                                    <th colspan="2" class="ef-grade-th">1° ANO</th>
+                                    <th colspan="2" class="ef-grade-th">2°ANO/<br>1ªSÉRIE</th>
+                                    <th colspan="2" class="ef-grade-th">3°ANO/<br>2ªSÉRIE</th>
+                                    <th colspan="2" class="ef-grade-th">4°ANO/<br>3ªSÉRIE</th>
+                                    <th colspan="2" class="ef-grade-th">5°ANO/<br>4ªSÉRIE</th>
+                                    <th colspan="2" class="ef-grade-th">6°ANO/<br>5ªSÉRIE</th>
+                                    <th colspan="2" class="ef-grade-th">7°ANO/<br>6ªSÉRIE</th>
+                                    <th colspan="2" class="ef-grade-th">8°ANO/<br>7ªSÉRIE</th>
+                                </tr>
+                                <tr>
+                                    <th class="sub-nc-th">NOTA</th><th class="sub-nc-th">CH</th>
+                                    <th class="sub-nc-th">NOTA</th><th class="sub-nc-th">CH</th>
+                                    <th class="sub-nc-th">NOTA</th><th class="sub-nc-th">CH</th>
+                                    <th class="sub-nc-th">NOTA</th><th class="sub-nc-th">CH</th>
+                                    <th class="sub-nc-th">NOTA</th><th class="sub-nc-th">CH</th>
+                                    <th class="sub-nc-th">NOTA</th><th class="sub-nc-th">CH</th>
+                                    <th class="sub-nc-th">NOTA</th><th class="sub-nc-th">CH</th>
+                                    <th class="sub-nc-th">NOTA</th><th class="sub-nc-th">CH</th>
+                                </tr>
+                            </thead>
+                            <tbody id="prevEfBody"></tbody>
+                        </table>
+
+                        <!-- 4. EJA + EQUIVALÊNCIA -->
+                        <div class="eja-row-wrap">
+                            <div class="eja-table-wrap">
+                                <table class="grades-table" id="prevEjaTable">
+                                    <colgroup>
+                                        <col style="width:18.5%;">
+                                        <col span="10" style="width:8.15%;">
+                                    </colgroup>
+                                    <thead>
+                                        <tr>
+                                            <th rowspan="3" class="disc-header-cell">D I S C I P L I<br>N A(S)</th>
+                                            <th colspan="10" class="ef-banner-th">EDUCAÇÃO DE JOVENS E ADULTOS</th>
+                                        </tr>
+                                        <tr>
+                                            <th colspan="2" class="ef-grade-th">Estágio 1</th>
+                                            <th colspan="2" class="ef-grade-th">Estágio 2</th>
+                                            <th colspan="2" class="ef-grade-th">Estágio 3</th>
+                                            <th colspan="2" class="ef-grade-th">Estágio 4</th>
+                                            <th colspan="2" class="ef-grade-th">Estágio 5</th>
+                                        </tr>
+                                        <tr>
+                                            <th class="sub-nc-th">NOTA</th><th class="sub-nc-th">CH</th>
+                                            <th class="sub-nc-th">NOTA</th><th class="sub-nc-th">CH</th>
+                                            <th class="sub-nc-th">NOTA</th><th class="sub-nc-th">CH</th>
+                                            <th class="sub-nc-th">NOTA</th><th class="sub-nc-th">CH</th>
+                                            <th class="sub-nc-th">NOTA</th><th class="sub-nc-th">CH</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="prevEjaBody"></tbody>
+                                </table>
+                            </div>
+                            <div class="eja-equiv-box">
+                                <div class="eja-equiv-title">EQUIVALÊNCIA COM O<br>ENSINO FUNDAMENTAL<br>REGULAR</div>
+                                <div id="prevEquivalencia">Estágio I – 1°ano<br>Estágio II – 2° e 3°ano<br>Estágio III – 4° e 5°ano<br>Estágio IV – 6° e 7°ano<br>Estágio V – 8° e 9°ano</div>
+                            </div>
+                        </div>
+
+                        <!-- 5. ESTUDOS REALIZADOS NO ENSINO FUNDAMENTAL -->
+                        <table class="studies-table">
+                            <colgroup>
+                                <col style="width:10.5%;">
+                                <col style="width:10.5%;">
+                                <col style="width:53.5%;">
+                                <col style="width:18%;">
+                                <col style="width:7.5%;">
+                            </colgroup>
+                            <thead>
+                                <tr><th colspan="5">ESTUDOS REALIZADOS NO ENSINO FUNDAMENTAL</th></tr>
+                                <tr>
+                                    <th>PERÍODO</th>
+                                    <th>ANO LETIVO</th>
+                                    <th>ESTABELECIMENTO</th>
+                                    <th>CIDADE</th>
+                                    <th>U.F.</th>
+                                </tr>
+                            </thead>
+                        </table>
+                        <div class="studies-body-box" id="prevStudiesBody"></div>
+
+                        <!-- 6. OBSERVAÇÕES & DEFINIÇÕES -->
+                        <table class="obs-table">
+                            <tr>
+                                <td class="obs-left-td">
+                                    <div class="obs-left-inner">
+                                        <div class="obs-top-txt">OBSERVAÇÕES: <span id="prevObs">A MÉDIA DE APROVAÇÃO NA ESCOLA TECNOTRENDS É DE 6.0 (SEIS)</span></div>
+                                        <div class="obs-sec-code">CÓDIGO DE SEGURANÇA: <span id="prevCodSeguranca">5986332JBEG95BA</span></div>
+                                    </div>
+                                </td>
+                                <td class="obs-right-td">
+                                    <div>DEFINIÇÕES DE CONCEITOS:</div>
+                                    <div id="prevDefinicoes" style="margin-top:3px;"></div>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <!-- 7. ASSINATURAS -->
+                        <div class="signatures-row">
+                            <div class="sig-col sig-col-left">
+                                <div class="sig-top-val" id="prevDataTexto"></div>
+                                <div class="sig-line"></div>
+                                <div class="sig-role" style="font-size:11px;">Data</div>
+                            </div>
+                            <div class="sig-col sig-col-center">
+                                <div class="sig-top-val"></div>
+                                <div class="sig-line"></div>
+                                <div class="sig-name" id="prevDiretorNome">Marcio Andrade Silva</div>
+                                <div class="sig-role">DIRETOR</div>
+                            </div>
+                            <div class="sig-col sig-col-right">
+                                <div class="sig-top-val" id="prevSecretarioNome"></div>
+                                <div class="sig-line"></div>
+                                <div class="sig-role" style="font-size:11px;">Secretário Escolar</div>
+                            </div>
+                        </div>
+
+                        <!-- 8. RODAPÉ SAGRES 3.0 EMPILHADO + EMAIL -->
+                        <div class="bottom-footer-row">
+                            <svg width="96" height="44" viewBox="0 0 96 44" xmlns="http://www.w3.org/2000/svg" style="display:block;">
+                                <defs>
+                                    <filter id="sagresShadowBot" x="-15%" y="-15%" width="140%" height="140%">
+                                        <feDropShadow dx="1.5" dy="1.8" stdDeviation="1.3" flood-color="#000000" flood-opacity="0.38"/>
+                                    </filter>
+                                </defs>
+                                <text x="48" y="23" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="800" fill="#2c6fa8" letter-spacing="-0.6" filter="url(#sagresShadowBot)">Sagres</text>
+                                <text x="48" y="40" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14.5" font-weight="800" fill="#6b7280" letter-spacing="-0.3" filter="url(#sagresShadowBot)">3.0</text>
+                            </svg>
+                            <div class="footer-email-center" id="prevEmailRodape">tecnotrends@escola.edu.br</div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        let currentZoom = 0.86;
+        let documentAlreadyEmitted = false;
+        let docCost = 25.00;
+
+        // Dados iniciais idênticos ao espelho oficial Sagres 3.0
+        const efSubjects = [
+            { name: 'LÍNGUA PORTUGUESA', html: 'LÍNGUA PORTUGUESA', vals: [['10','200'],['10','200'],['10','200'],['---','---'],['---','---'],['---','---'],['---','---'],['---','---']] },
+            { name: 'MATEMÁTICA', html: 'MATEMÁTICA', vals: [['9,5','200'],['9,5','200'],['9,5','200'],['---','---'],['---','---'],['---','---'],['---','---'],['---','---']] },
+            { name: 'CIÊNCIAS', html: 'CIÊNCIAS', vals: [['8,0','80'],['7,5','80'],['8,0','80'],['---','---'],['---','---'],['---','---'],['---','---'],['---','---']] },
+            { name: 'GEOGRAFIA', html: 'GEOGRAFIA', vals: [['7,5','80'],['9,8','80'],['7,5','80'],['---','---'],['---','---'],['---','---'],['---','---'],['---','---']] },
+            { name: 'HISTÓRIA', html: 'HISTÓRIA', vals: [['9,8','80'],['10,0','80'],['9,8','80'],['---','---'],['---','---'],['---','---'],['---','---'],['---','---']] },
+            { name: 'L. ESTRANGEIRA MODERNA', html: 'L. ESTRANGEIRA<br>MODERNA', vals: [['10,0','70'],['8,0','70'],['10,0','70'],['---','---'],['---','---'],['---','---'],['---','---'],['---','---']] },
+            { name: 'ARTE', html: 'ARTE', vals: [['8,0','70'],['10,0','70'],['8,0','70'],['---','---'],['---','---'],['---','---'],['---','---'],['---','---']] },
+            { name: 'EDUCAÇÃO FÍSICA', html: 'EDUCAÇÃO FÍSICA', vals: [['8,0','70'],['10,0','70'],['8,0','70'],['---','---'],['---','---'],['---','---'],['---','---'],['---','---']] },
+            { name: 'DESENHO', html: 'DESENHO', vals: [['7,0','70'],['7,0','70'],['7,0','70'],['---','---'],['---','---'],['---','---'],['---','---'],['---','---']] },
+            { name: 'GEOMETRIA', html: 'GEOMETRIA', vals: [['8,5','70'],['8,5','70'],['8,5','70'],['---','---'],['---','---'],['---','---'],['---','---'],['---','---']] }
+        ];
+        const efTotals = [['---','990'],['---','990'],['---','990'],['---','---'],['---','---'],['---','---'],['---','---'],['---','---']];
+
+        const ejaSubjects = [
+            { name: 'LÍNGUA PORTUGUESA', html: 'LÍNGUA<br>PORTUGUESA', vals: [['8,0','800'],['8,0','800'],['8,0','800'],['8,0','800'],['8,0','800']] },
+            { name: 'MATEMÁTICA', html: 'MATEMÁTICA', vals: [['10','200'],['10','200'],['10','200'],['10','200'],['10','200']] },
+            { name: 'CIÊNCIAS', html: 'CIÊNCIAS', vals: [['9,5','200'],['9,5','200'],['9,5','200'],['9,5','200'],['9,5','200']] },
+            { name: 'GEOGRAFIA', html: 'GEOGRAFIA', vals: [['9,8','80'],['9,8','80'],['10,0','80'],['10,0','80'],['8,0','80']] },
+            { name: 'HISTÓRIA', html: 'HISTÓRIA', vals: [['10,0','80'],['10,0','80'],['8,0','80'],['8,0','80'],['7,5','80']] },
+            { name: 'L. ESTRANGEIRA INGLÊS OU ESPANHOL', html: 'L. ESTRANGEIRA<br>INGLÊS OU<br>ESPANHOL', vals: [['8,0','80'],['8,0','80'],['8,0','80'],['7,5','80'],['9,8','80']] },
+            { name: 'ARTE', html: 'ARTE', vals: [['9,8','70'],['8,0','70'],['7,5','70'],['9,8','70'],['10,0','70']] },
+            { name: 'EDUCAÇÃO FÍSICA', html: 'EDUCAÇÃO FÍSICA', vals: [['10,0','70'],['7,5','70'],['9,8','70'],['10,0','70'],['8,0','70']] }
+        ];
+        const ejaTotals = [['---','1580'],['---','1580'],['---','1580'],['---','1580'],['---','1580']];
+
+        const studiesRows = [
+            { periodo: '1°', ano: '2008', estabelecimento: 'EDUCANDÁRIO TECNOTRENDS', cidade: 'Tecnotrends', uf: 'BA' },
+            { periodo: '2°', ano: '2009', estabelecimento: 'EDUCANDÁRIO TECNOTRENDS', cidade: 'Tecnotrends', uf: 'BA' },
+            { periodo: '3°', ano: '2010', estabelecimento: 'EDUCANDÁRIO TECNOTRENDS', cidade: 'Tecnotrends', uf: 'BA' },
+            { periodo: '4°', ano: '2011', estabelecimento: 'EDUCANDÁRIO TECNOTRENDS', cidade: 'Tecnotrends', uf: 'BA' },
+            { periodo: '5°', ano: '2012', estabelecimento: 'EDUCANDÁRIO TECNOTRENDS', cidade: 'Tecnotrends', uf: 'BA' }
+        ];
+
+        function switchTab(name, btn) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            const pane = document.getElementById('tab-' + name);
+            if (pane) pane.classList.add('active');
+        }
+
+        function changeZoom(delta) {
+            currentZoom = Math.min(1.25, Math.max(0.45, currentZoom + delta));
+            applyZoom();
+        }
+        function resetZoom() {
+            currentZoom = window.innerWidth < 1300 ? 0.68 : 0.86;
+            applyZoom();
+        }
+        function applyZoom() {
+            const w = document.getElementById('docZoomWrapper');
+            const lbl = document.getElementById('zoomValLabel');
+            if (w) w.style.transform = `scale(${currentZoom.toFixed(2)})`;
+            if (lbl) lbl.textContent = Math.round(currentZoom * 100) + '%';
+        }
+
+        function handleCustomLogo(e) {
+            const f = e.target.files && e.target.files[0];
+            if (!f) return;
+            const r = new FileReader();
+            r.onload = () => {
+                const img = document.getElementById('prevBrasaoImg');
+                if (img) img.src = r.result;
+            };
+            r.readAsDataURL(f);
+        }
+
+        function gerarNovoCodigo() {
+            const chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            let code = '';
+            for (let i = 0; i < 7; i++) code += Math.floor(Math.random() * 10);
+            for (let i = 0; i < 4; i++) code += chars[10 + Math.floor(Math.random() * 26)];
+            code += String(Math.floor(10 + Math.random() * 89)) + 'BA';
+            document.getElementById('inpCodSeguranca').value = code;
+            syncPreview();
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function renderCellTd(val, isTotalRow) {
+            const clean = String(val || '').trim();
+            if (!clean || clean === '---') {
+                return `<td class="val-dash-td"${isTotalRow ? ' style="padding:2px 0 !important;"' : ''}>---</td>`;
+            }
+            return `<td class="${isTotalRow ? 'total-val-td' : 'val-nota-td'}">${escapeHtml(clean)}</td>`;
+        }
+
+        function renderEfPreview() {
+            const tbody = document.getElementById('prevEfBody');
+            if (!tbody) return;
+            let html = '';
+            efSubjects.forEach(subj => {
+                html += `<tr><td class="disc-name-td">${subj.html}</td>`;
+                subj.vals.forEach(pair => {
+                    html += renderCellTd(pair[0], false) + renderCellTd(pair[1], false);
+                });
+                html += `</tr>`;
+            });
+            html += `<tr><td class="total-label-td">Carga Horária Total</td>`;
+            efTotals.forEach(pair => {
+                html += renderCellTd(pair[0], true) + renderCellTd(pair[1], true);
+            });
+            html += `</tr>`;
+            tbody.innerHTML = html;
+        }
+
+        function renderEjaPreview() {
+            const tbody = document.getElementById('prevEjaBody');
+            if (!tbody) return;
+            let html = '';
+            ejaSubjects.forEach(subj => {
+                html += `<tr><td class="disc-name-td">${subj.html}</td>`;
+                subj.vals.forEach(pair => {
+                    html += renderCellTd(pair[0], false) + renderCellTd(pair[1], false);
+                });
+                html += `</tr>`;
+            });
+            html += `<tr><td class="total-label-td">Carga Horária<br>Total</td>`;
+            ejaTotals.forEach(pair => {
+                html += renderCellTd(pair[0], true) + renderCellTd(pair[1], true);
+            });
+            html += `</tr>`;
+            tbody.innerHTML = html;
+        }
+
+        function renderStudiesPreview() {
+            const body = document.getElementById('prevStudiesBody');
+            if (!body) return;
+            body.innerHTML = studiesRows.map(r => `
+                <div class="studies-row">
+                    <div class="st-per">${escapeHtml(r.periodo)}</div>
+                    <div class="st-ano">${escapeHtml(r.ano)}</div>
+                    <div class="st-est">${escapeHtml(r.estabelecimento)}</div>
+                    <div class="st-cid">${escapeHtml(r.cidade)}</div>
+                    <div class="st-uf">${escapeHtml(r.uf)}</div>
+                </div>
+            `).join('');
+        }
+
+        function buildEfEditor() {
+            const tbl = document.getElementById('efEditorTable');
+            if (!tbl) return;
+            const cols = ['1ºA','2ºA','3ºA','4ºA','5ºA','6ºA','7ºA','8ºA'];
+            let html = '<thead><tr><th>Disciplina</th>';
+            cols.forEach(c => { html += `<th>${c} Nota</th><th>${c} CH</th>`; });
+            html += '</tr></thead><tbody>';
+            efSubjects.forEach((subj, rIdx) => {
+                html += `<tr><td>${escapeHtml(subj.name)}</td>`;
+                subj.vals.forEach((pair, cIdx) => {
+                    html += `<td><input class="grade-cell-inp" value="${escapeHtml(pair[0])}" oninput="updateEfVal(${rIdx},${cIdx},0,this.value)"></td>`;
+                    html += `<td><input class="grade-cell-inp" value="${escapeHtml(pair[1])}" oninput="updateEfVal(${rIdx},${cIdx},1,this.value)"></td>`;
+                });
+                html += '</tr>';
+            });
+            html += '<tr><td><b>Carga Horária Total</b></td>';
+            efTotals.forEach((pair, cIdx) => {
+                html += `<td><input class="grade-cell-inp" value="${escapeHtml(pair[0])}" oninput="updateEfTotal(${cIdx},0,this.value)"></td>`;
+                html += `<td><input class="grade-cell-inp" id="efTotalCh_${cIdx}" value="${escapeHtml(pair[1])}" oninput="updateEfTotal(${cIdx},1,this.value)"></td>`;
+            });
+            html += '</tr></tbody>';
+            tbl.innerHTML = html;
+        }
+
+        function buildEjaEditor() {
+            const tbl = document.getElementById('ejaEditorTable');
+            if (!tbl) return;
+            const cols = ['Est.1','Est.2','Est.3','Est.4','Est.5'];
+            let html = '<thead><tr><th>Disciplina</th>';
+            cols.forEach(c => { html += `<th>${c} Nota</th><th>${c} CH</th>`; });
+            html += '</tr></thead><tbody>';
+            ejaSubjects.forEach((subj, rIdx) => {
+                html += `<tr><td>${escapeHtml(subj.name)}</td>`;
+                subj.vals.forEach((pair, cIdx) => {
+                    html += `<td><input class="grade-cell-inp" value="${escapeHtml(pair[0])}" oninput="updateEjaVal(${rIdx},${cIdx},0,this.value)"></td>`;
+                    html += `<td><input class="grade-cell-inp" value="${escapeHtml(pair[1])}" oninput="updateEjaVal(${rIdx},${cIdx},1,this.value)"></td>`;
+                });
+                html += '</tr>';
+            });
+            html += '<tr><td><b>Carga Horária Total</b></td>';
+            ejaTotals.forEach((pair, cIdx) => {
+                html += `<td><input class="grade-cell-inp" value="${escapeHtml(pair[0])}" oninput="updateEjaTotal(${cIdx},0,this.value)"></td>`;
+                html += `<td><input class="grade-cell-inp" id="ejaTotalCh_${cIdx}" value="${escapeHtml(pair[1])}" oninput="updateEjaTotal(${cIdx},1,this.value)"></td>`;
+            });
+            html += '</tr></tbody>';
+            tbl.innerHTML = html;
+        }
+
+        function buildStudiesEditor() {
+            const list = document.getElementById('studiesEditorList');
+            if (!list) return;
+            list.innerHTML = studiesRows.map((r, i) => `
+                <div style="display:grid; grid-template-columns:46px 58px 1fr 84px 38px 24px; gap:4px; align-items:center;">
+                    <input class="grade-cell-inp" style="width:100%;" value="${escapeHtml(r.periodo)}" oninput="studiesRows[${i}].periodo=this.value; renderStudiesPreview();" title="Período">
+                    <input class="grade-cell-inp" style="width:100%;" value="${escapeHtml(r.ano)}" oninput="studiesRows[${i}].ano=this.value; renderStudiesPreview();" title="Ano Letivo">
+                    <input class="grade-cell-inp" style="width:100%; text-align:left;" value="${escapeHtml(r.estabelecimento)}" oninput="studiesRows[${i}].estabelecimento=this.value; renderStudiesPreview();" title="Estabelecimento">
+                    <input class="grade-cell-inp" style="width:100%;" value="${escapeHtml(r.cidade)}" oninput="studiesRows[${i}].cidade=this.value; renderStudiesPreview();" title="Cidade">
+                    <input class="grade-cell-inp" style="width:100%;" value="${escapeHtml(r.uf)}" oninput="studiesRows[${i}].uf=this.value; renderStudiesPreview();" title="UF">
+                    <button type="button" onclick="removeStudyRow(${i})" style="background:transparent;border:none;color:#ef4444;cursor:pointer;font-weight:800;" title="Remover">×</button>
+                </div>
+            `).join('');
+        }
+
+        function addStudyRow() {
+            studiesRows.push({ periodo: (studiesRows.length + 1) + '°', ano: '2013', estabelecimento: 'EDUCANDÁRIO TECNOTRENDS', cidade: 'Tecnotrends', uf: 'BA' });
+            buildStudiesEditor();
+            renderStudiesPreview();
+        }
+        function removeStudyRow(idx) {
+            studiesRows.splice(idx, 1);
+            buildStudiesEditor();
+            renderStudiesPreview();
+        }
+
+        function updateEfVal(r, c, p, val) { efSubjects[r].vals[c][p] = val; renderEfPreview(); }
+        function updateEfTotal(c, p, val) { efTotals[c][p] = val; renderEfPreview(); }
+        function updateEjaVal(r, c, p, val) { ejaSubjects[r].vals[c][p] = val; renderEjaPreview(); }
+        function updateEjaTotal(c, p, val) { ejaTotals[c][p] = val; renderEjaPreview(); }
+
+        function recalcTotalEF() {
+            for (let c = 0; c < 8; c++) {
+                let sum = 0, hasNum = false;
+                efSubjects.forEach(s => {
+                    const n = parseInt(String(s.vals[c][1] || '').replace(/\D/g, ''), 10);
+                    if (!isNaN(n) && n > 0) { sum += n; hasNum = true; }
+                });
+                efTotals[c][1] = hasNum ? String(sum) : '---';
+                const el = document.getElementById('efTotalCh_' + c);
+                if (el) el.value = efTotals[c][1];
+            }
+            renderEfPreview();
+        }
+
+        function recalcTotalEJA() {
+            for (let c = 0; c < 5; c++) {
+                let sum = 0, hasNum = false;
+                ejaSubjects.forEach(s => {
+                    const n = parseInt(String(s.vals[c][1] || '').replace(/\D/g, ''), 10);
+                    if (!isNaN(n) && n > 0) { sum += n; hasNum = true; }
+                });
+                ejaTotals[c][1] = hasNum ? String(sum) : '---';
+                const el = document.getElementById('ejaTotalCh_' + c);
+                if (el) el.value = ejaTotals[c][1];
+            }
+            renderEjaPreview();
+        }
+
+        function syncPreview() {
+            const setTxt = (inpId, prevId) => {
+                const inp = document.getElementById(inpId);
+                const prev = document.getElementById(prevId);
+                if (inp && prev) prev.textContent = inp.value;
+            };
+            setTxt('inpPrefeitura', 'prevPrefeitura');
+            setTxt('inpSecretaria', 'prevSecretaria');
+            setTxt('inpEscola', 'prevEscola');
+            setTxt('inpInepEscola', 'prevInepEscola');
+            setTxt('inpEmailCabecalho', 'prevEmailCabecalho');
+            setTxt('inpAutorizacao', 'prevAutorizacao');
+            setTxt('inpMantenedora1', 'prevMantenedora1');
+            setTxt('inpMantenedora2', 'prevMantenedora2');
+            setTxt('inpDocTitle', 'prevDocTitle');
+
+            setTxt('inpAlunoNome', 'prevAlunoNome');
+            setTxt('inpAlunoInep', 'prevAlunoInep');
+            setTxt('inpMatricula', 'prevMatricula');
+            setTxt('inpNaturalidade', 'prevNaturalidade');
+            setTxt('inpNacionalidade', 'prevNacionalidade');
+            setTxt('inpNascimento', 'prevNascimento');
+            setTxt('inpFiliacao', 'prevFiliacao');
+            setTxt('inpNis', 'prevNis');
+
+            setTxt('inpObs', 'prevObs');
+            setTxt('inpCodSeguranca', 'prevCodSeguranca');
+            setTxt('inpDefinicoes', 'prevDefinicoes');
+            setTxt('inpDataTexto', 'prevDataTexto');
+            setTxt('inpDiretorNome', 'prevDiretorNome');
+            setTxt('inpSecretarioNome', 'prevSecretarioNome');
+            setTxt('inpEmailRodape', 'prevEmailRodape');
+
+            const eqInp = document.getElementById('inpEquivalencia');
+            const eqPrev = document.getElementById('prevEquivalencia');
+            if (eqInp && eqPrev) {
+                eqPrev.innerHTML = escapeHtml(eqInp.value).replace(/\n/g, '<br>');
+            }
+        }
+
+        async function gerarPdfHistorico() {
+            const sheet = document.getElementById('histSheet');
+            const btn = document.getElementById('btnGerarPdf');
+            const txt = document.getElementById('btnGerarTxt');
+            const watermark = document.getElementById('previewWatermarkOverlay');
+            const wrapper = document.getElementById('docZoomWrapper');
+
+            const currentSaldo = (window.MGSaldo && typeof window.MGSaldo.get === 'function')
+                ? window.MGSaldo.get()
+                : (parseFloat(localStorage.getItem('happynation_saldo') || '0') || 0);
+
+            if (!documentAlreadyEmitted && currentSaldo < docCost) {
+                alert(`Saldo insuficiente (Saldo atual: R$ ${currentSaldo.toFixed(2).replace('.', ',')}). Necessário R$ ${docCost.toFixed(2).replace('.', ',')}.`);
+                return;
+            }
+
+            if (btn) btn.disabled = true;
+            if (txt) txt.textContent = 'Gerando PDF Oficial...';
+
+            const prevTransform = wrapper.style.transform;
+            const prevTrans = wrapper.style.transition;
+            wrapper.style.transition = 'none';
+            wrapper.style.transform = 'scale(1)';
+            if (watermark) watermark.style.display = 'none';
+
+            try {
+                await new Promise(r => setTimeout(r, 120));
+                const canvas = await html2canvas(sheet, {
+                    scale: 2.5,
+                    useCORS: true,
+                    allowTaint: true,
+                    backgroundColor: '#ffffff'
+                });
+
+                if (!documentAlreadyEmitted) {
+                    if (window.MGSaldo && typeof window.MGSaldo.deduct === 'function') {
+                        await window.MGSaldo.deduct(docCost, 'historico_escolar');
+                    } else {
+                        localStorage.setItem('happynation_saldo', Math.max(0, currentSaldo - docCost).toFixed(2));
+                    }
+                    documentAlreadyEmitted = true;
+                    updateUserHeader();
+                }
+
+                salvarHistoricoLocal();
+
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+                const pdfW = pdf.internal.pageSize.getWidth();
+                const pdfH = pdf.internal.pageSize.getHeight();
+                pdf.addImage(canvas.toDataURL('image/jpeg', 0.98), 'JPEG', 0, 0, pdfW, pdfH, '', 'FAST');
+
+                const alunoSlug = (document.getElementById('inpAlunoNome').value || 'aluno').replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
+                pdf.save(`historico_escolar_${alunoSlug}.pdf`);
+                showToast('Histórico Escolar PDF gerado com sucesso!');
+            } catch (err) {
+                console.error('Erro ao gerar PDF:', err);
+                if (watermark && !documentAlreadyEmitted) watermark.style.display = 'flex';
+                alert('Erro ao gerar o PDF. Tente novamente.');
+            } finally {
+                wrapper.style.transform = prevTransform;
+                wrapper.style.transition = prevTrans;
+                if (btn) btn.disabled = false;
+                if (txt) txt.textContent = 'Gerar PDF — Histórico Escolar';
+            }
+        }
+
+        async function baixarImagemPng() {
+            const sheet = document.getElementById('histSheet');
+            const watermark = document.getElementById('previewWatermarkOverlay');
+            const wrapper = document.getElementById('docZoomWrapper');
+            const prevTransform = wrapper.style.transform;
+            const prevTrans = wrapper.style.transition;
+            wrapper.style.transition = 'none';
+            wrapper.style.transform = 'scale(1)';
+            const prevWm = watermark ? watermark.style.display : '';
+            if (watermark && documentAlreadyEmitted) watermark.style.display = 'none';
+
+            try {
+                const canvas = await html2canvas(sheet, { scale: 2.2, useCORS: true, allowTaint: true, backgroundColor: '#ffffff' });
+                const link = document.createElement('a');
+                const alunoSlug = (document.getElementById('inpAlunoNome').value || 'aluno').replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
+                link.download = `historico_escolar_${alunoSlug}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+            } finally {
+                wrapper.style.transform = prevTransform;
+                wrapper.style.transition = prevTrans;
+                if (watermark) watermark.style.display = prevWm;
+            }
+        }
+
+        function salvarHistoricoLocal() {
+            try {
+                let u = {};
+                try { u = JSON.parse(localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user') || '{}'); } catch(e) {}
+                const uEmail = (u && u.email) ? String(u.email).toLowerCase().trim() : '';
+                if (!uEmail) return;
+                const rec = {
+                    id: 'HIST-' + Math.floor(100000 + Math.random() * 900000),
+                    user_email: uEmail,
+                    user_id: u.id ? String(u.id) : '',
+                    aluno: (document.getElementById('inpAlunoNome').value || '').trim(),
+                    matricula: (document.getElementById('inpMatricula').value || '').trim(),
+                    codigo: (document.getElementById('inpCodSeguranca').value || '').trim(),
+                    created_at: new Date().toISOString()
+                };
+                const key = 'happynation_historicos_escolares_' + uEmail;
+                const list = JSON.parse(localStorage.getItem(key) || '[]');
+                list.unshift(rec);
+                localStorage.setItem(key, JSON.stringify(list));
+            } catch(e) {}
+        }
+
+        function showToast(msg) {
+            let c = document.getElementById('toast-container');
+            if (!c) {
+                c = document.createElement('div');
+                c.id = 'toast-container';
+                c.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:9999;';
+                document.body.appendChild(c);
+            }
+            const t = document.createElement('div');
+            t.style.cssText = 'background:#1a1d1e;border:1px solid #2a2f32;border-radius:10px;padding:12px 16px;color:#00dc82;font-size:12.5px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,0.6);';
+            t.textContent = msg;
+            c.appendChild(t);
+            setTimeout(() => t.remove(), 3400);
+        }
+
+        function toggleAvatarDropdown(e) {
+            e.stopPropagation();
+            const d = document.getElementById('avatarDropdown');
+            if (d) d.classList.toggle('show');
+        }
+        document.addEventListener('click', () => {
+            const d = document.getElementById('avatarDropdown');
+            if (d) d.classList.remove('show');
+        });
+        function logoutUser() {
+            try {
+                localStorage.removeItem('happynation_token');
+                localStorage.removeItem('happynation_admin_auth');
+                sessionStorage.clear();
+            } catch(e) {}
+            window.location.href = 'login.html';
+        }
+        function updateUserHeader() {
+            try {
+                const u = JSON.parse(localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user') || '{}');
+                const name = u.nome || u.name || 'Administrador';
+                const email = u.email || '';
+                document.getElementById('dropUserName').textContent = name;
+                document.getElementById('dropUserEmail').textContent = email;
+                document.getElementById('userHeaderAvatar').textContent = name.trim().charAt(0).toUpperCase();
+
+                const saldo = (window.MGSaldo && typeof window.MGSaldo.get === 'function')
+                    ? window.MGSaldo.get()
+                    : (parseFloat(localStorage.getItem('happynation_saldo') || '0') || 0);
+                document.getElementById('headerSaldoVal').textContent = 'R$ ' + saldo.toFixed(2).replace('.', ',');
+
+                const pSaved = parseFloat(localStorage.getItem('happynation_historico_escolar_price') || '25');
+                if (!isNaN(pSaved) && pSaved > 0) docCost = pSaved;
+                document.getElementById('sidebarPriceBadge').textContent = 'R$ ' + docCost.toFixed(2).replace('.', ',');
+            } catch(e) {}
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            updateUserHeader();
+            buildEfEditor();
+            buildEjaEditor();
+            buildStudiesEditor();
+            renderEfPreview();
+            renderEjaPreview();
+            renderStudiesPreview();
+            syncPreview();
+            resetZoom();
+        });
+    </script>
+</body>
+</html>
