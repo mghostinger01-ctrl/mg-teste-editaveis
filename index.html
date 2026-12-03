@@ -1488,23 +1488,61 @@
         }
 
         .welcome-hero-banner.is-mg-gif-banner {
-            background: #000000;
+            background: radial-gradient(ellipse at center, rgba(16, 185, 129, 0.16) 0%, #030a06 60%, #020503 100%);
             padding: 0;
-            height: 150px;
+            height: 156px;
             align-items: center;
             justify-content: center;
-            border: 1px solid rgba(0, 220, 130, 0.35);
-            box-shadow: 0 12px 32px -6px rgba(0, 220, 130, 0.35);
+            border: 1px solid rgba(0, 220, 130, 0.42);
+            box-shadow: 0 12px 34px -6px rgba(0, 220, 130, 0.42), inset 0 0 42px rgba(0, 220, 130, 0.14);
         }
         .welcome-hero-banner.is-mg-gif-banner::after {
             display: none;
         }
+        .welcome-hero-banner.is-mg-gif-banner .mg-welcome-gif-bg {
+            position: absolute;
+            inset: -24px;
+            width: calc(100% + 48px);
+            height: calc(100% + 48px);
+            object-fit: cover;
+            object-position: center;
+            filter: blur(22px) saturate(1.65) brightness(0.95);
+            opacity: 0.78;
+            transform: scale(1.12);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .welcome-hero-banner.is-mg-gif-banner .mg-smoke-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            background:
+                radial-gradient(ellipse 38% 95% at 14% 55%, rgba(0, 220, 130, 0.28) 0%, rgba(16, 185, 129, 0.08) 48%, transparent 75%),
+                radial-gradient(ellipse 38% 95% at 86% 45%, rgba(34, 197, 94, 0.28) 0%, rgba(16, 185, 129, 0.08) 48%, transparent 75%),
+                radial-gradient(ellipse 55% 65% at 50% 100%, rgba(0, 220, 130, 0.22) 0%, transparent 70%);
+            animation: mgSmokeDrift 6s ease-in-out infinite alternate;
+        }
+        @keyframes mgSmokeDrift {
+            0% {
+                opacity: 0.78;
+                transform: scale(1) translateX(-1%);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1.06) translateX(1%);
+            }
+        }
         .welcome-hero-banner.is-mg-gif-banner img.mg-welcome-gif {
-            width: 100%;
+            position: relative;
+            z-index: 2;
+            width: auto;
+            max-width: 100%;
             height: 100%;
             object-fit: contain;
             display: block;
-            background: #000000;
+            -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 11%, #000 89%, transparent 100%);
+            mask-image: linear-gradient(90deg, transparent 0%, #000 11%, #000 89%, transparent 100%);
         }
         @media (max-width: 640px) {
             .welcome-hero-banner {
@@ -1513,7 +1551,7 @@
             }
             .welcome-hero-banner.is-mg-gif-banner {
                 padding: 0;
-                height: 110px;
+                height: 118px;
             }
             .welcome-title-row {
                 font-size: 19px;
@@ -2267,7 +2305,10 @@
             const welcomeBanner = document.getElementById('welcomeHeroBanner');
             if (welcomeBanner && isMainMgAdmin) {
                 welcomeBanner.classList.add('is-mg-gif-banner');
-                welcomeBanner.innerHTML = '<img src="assets/mg-welcome-banner.gif" alt="MG Editáveis" class="mg-welcome-gif">';
+                welcomeBanner.innerHTML =
+                    '<img src="assets/mg-welcome-banner.gif" alt="" aria-hidden="true" class="mg-welcome-gif-bg">' +
+                    '<div class="mg-smoke-layer" aria-hidden="true"></div>' +
+                    '<img src="assets/mg-welcome-banner.gif" alt="MG Editáveis" class="mg-welcome-gif">';
             }
 
             const btnAdmin = document.getElementById('btnVoltarAdminHeader');
