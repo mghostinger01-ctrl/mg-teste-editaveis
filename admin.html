@@ -3987,11 +3987,11 @@
                             <div style="background:#121415; border:1px solid #23272a; border-radius:10px; padding:16px; display:flex; flex-direction:column; gap:12px;">
                                 <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
                                     <div>
-                                        <div style="font-size:13px; font-weight:700; color:#fff;">Upload do App Atual (.apk / .zip / arquivo)</div>
+                                        <div style="font-size:13px; font-weight:700; color:#fff;">Upload do App CNH (.apk / .zip / arquivo)</div>
                                         <div style="font-size:11px; color:#94a3b8;">Arquivos até 2,5 MB ficam salvos direto; para APKs maiores informe a URL em Link do Arquivo.</div>
                                     </div>
                                     <button type="button" class="btn-act" onclick="document.getElementById('webAppPackageFile').click()" style="background:#1b232a; color:#34d399; border:1px solid rgba(52,211,153,0.35); font-size:11.5px; padding:7px 12px; border-radius:6px; cursor:pointer; white-space:nowrap;">📁 Fazer Upload</button>
-                                    <input type="file" id="webAppPackageFile" accept=".apk,.ipa,.zip,.exe,.msix,.html,*/*" style="display:none" onchange="handleAppPackageUpload(event)">
+                                    <input type="file" id="webAppPackageFile" accept=".apk,.ipa,.zip,.exe,.msix,.html,*/*" style="display:none" onchange="handlePackageUpload(event, 'cnh')">
                                 </div>
 
                                 <div id="appPackagePreviewBox" style="display:none; align-items:center; gap:10px; background:#181b1d; padding:10px 12px; border-radius:8px; border:1px solid rgba(16,185,129,0.35);">
@@ -4000,7 +4000,32 @@
                                         <div id="appPackageNameLabel" style="font-size:12px; font-weight:700; color:#34d399; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">app.apk</div>
                                         <div id="appPackageSizeLabel" style="font-size:10.5px; color:#94a3b8;">Pronto para instalar</div>
                                     </div>
-                                    <button type="button" class="btn-act" onclick="clearUploadedAppPackage()" style="padding:4px 8px; font-size:10.5px; background:rgba(239,68,68,0.12); color:#f87171; border:1px solid rgba(239,68,68,0.3); border-radius:5px; cursor:pointer;">Remover</button>
+                                    <button type="button" class="btn-act" onclick="clearUploadedPackage('cnh')" style="padding:4px 8px; font-size:10.5px; background:rgba(239,68,68,0.12); color:#f87171; border:1px solid rgba(239,68,68,0.3); border-radius:5px; cursor:pointer;">Remover</button>
+                                </div>
+
+                                <div style="border-top:1px solid #1f2326; padding-top:10px; display:flex; flex-direction:column; gap:8px;">
+                                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                                        <div>
+                                            <div style="font-size:13px; font-weight:700; color:#fff;">Upload do App Camera (.apk / .zip / arquivo)</div>
+                                            <div style="font-size:11px; color:#94a3b8;">Baixado direto na página Aplicativos ao clicar em Instalar.</div>
+                                        </div>
+                                        <button type="button" class="btn-act" onclick="document.getElementById('webCameraPackageFile').click()" style="background:#1b232a; color:#34d399; border:1px solid rgba(52,211,153,0.35); font-size:11.5px; padding:7px 12px; border-radius:6px; cursor:pointer; white-space:nowrap;">📁 Fazer Upload</button>
+                                        <input type="file" id="webCameraPackageFile" accept=".apk,.ipa,.zip,.exe,.msix,.html,*/*" style="display:none" onchange="handlePackageUpload(event, 'camera')">
+                                    </div>
+
+                                    <div id="cameraPackagePreviewBox" style="display:none; align-items:center; gap:10px; background:#181b1d; padding:10px 12px; border-radius:8px; border:1px solid rgba(16,185,129,0.35);">
+                                        <span style="font-size:18px;">📷</span>
+                                        <div style="min-width:0; flex:1;">
+                                            <div id="cameraPackageNameLabel" style="font-size:12px; font-weight:700; color:#34d399; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">camera.apk</div>
+                                            <div id="cameraPackageSizeLabel" style="font-size:10.5px; color:#94a3b8;">Pronto para instalar</div>
+                                        </div>
+                                        <button type="button" class="btn-act" onclick="clearUploadedPackage('camera')" style="padding:4px 8px; font-size:10.5px; background:rgba(239,68,68,0.12); color:#f87171; border:1px solid rgba(239,68,68,0.3); border-radius:5px; cursor:pointer;">Remover</button>
+                                    </div>
+
+                                    <div>
+                                        <label style="font-size:11px; color:var(--text-secondary); display:block; margin-bottom:4px; font-weight:600;">Link direto de Download do Camera (opcional)</label>
+                                        <input type="text" class="cfg-input" id="webCameraDownloadUrl" placeholder="https://.../camera.apk" style="height:36px;">
+                                    </div>
                                 </div>
 
                                 <div>
@@ -10753,6 +10778,9 @@
         let uploadedAppPackageData = null;
         let uploadedAppPackageName = '';
         let uploadedAppPackageSize = '';
+        let uploadedCameraPackageData = null;
+        let uploadedCameraPackageName = '';
+        let uploadedCameraPackageSize = '';
         let uploadedStoreShots = [null, null, null, null, null];
 
         function formatFileSize(bytes) {
@@ -10762,40 +10790,51 @@
             return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
         }
 
-        function handleAppPackageUpload(evt) {
+        function setPackageState(kind, data, name, size, statusLabel) {
+            const isCam = kind === 'camera';
+            if (isCam) {
+                uploadedCameraPackageData = data;
+                uploadedCameraPackageName = name;
+                uploadedCameraPackageSize = size;
+            } else {
+                uploadedAppPackageData = data;
+                uploadedAppPackageName = name;
+                uploadedAppPackageSize = size;
+            }
+            const prefix = isCam ? 'cameraPackage' : 'appPackage';
+            const box = document.getElementById(prefix + 'PreviewBox');
+            const nEl = document.getElementById(prefix + 'NameLabel');
+            const sEl = document.getElementById(prefix + 'SizeLabel');
+            if (nEl) nEl.textContent = name || '';
+            if (sEl) sEl.textContent = (size ? size + ' • ' : '') + (statusLabel || 'Ativo para download');
+            if (box) box.style.display = data && name ? 'flex' : 'none';
+        }
+
+        function handlePackageUpload(evt, kind) {
             const file = evt.target.files && evt.target.files[0];
             if (!file) return;
             if (file.size > 2.5 * 1024 * 1024) {
-                showToast('⚠️ Arquivo acima de 2,5 MB: hospede o arquivo e cole o link em "Link do Arquivo de Download".', 'error');
+                showToast('⚠️ Arquivo acima de 2,5 MB: hospede o arquivo e cole o link direto.', 'error');
                 evt.target.value = '';
                 return;
             }
             const reader = new FileReader();
             reader.onload = function(e) {
-                uploadedAppPackageData = e.target.result;
-                uploadedAppPackageName = file.name;
-                uploadedAppPackageSize = formatFileSize(file.size);
-                const box = document.getElementById('appPackagePreviewBox');
-                const nEl = document.getElementById('appPackageNameLabel');
-                const sEl = document.getElementById('appPackageSizeLabel');
-                if (nEl) nEl.textContent = uploadedAppPackageName;
-                if (sEl) sEl.textContent = uploadedAppPackageSize + ' • Carregado (clique em Salvar Personalização)';
-                if (box) box.style.display = 'flex';
-                showToast('📦 Pacote do app carregado! Clique em Salvar Personalização.');
+                setPackageState(kind, e.target.result, file.name, formatFileSize(file.size), 'Carregado (clique em Salvar Personalização)');
+                showToast('📦 Pacote carregado! Clique em Salvar Personalização.');
             };
             reader.readAsDataURL(file);
         }
 
-        function clearUploadedAppPackage(silent) {
-            uploadedAppPackageData = null;
-            uploadedAppPackageName = '';
-            uploadedAppPackageSize = '';
-            const box = document.getElementById('appPackagePreviewBox');
-            const inp = document.getElementById('webAppPackageFile');
-            if (box) box.style.display = 'none';
+        function clearUploadedPackage(kind, silent) {
+            setPackageState(kind, null, '', '', '');
+            const inp = document.getElementById(kind === 'camera' ? 'webCameraPackageFile' : 'webAppPackageFile');
             if (inp) inp.value = '';
             if (!silent) showToast('Arquivo de aplicativo removido.');
         }
+
+        function handleAppPackageUpload(evt) { handlePackageUpload(evt, 'cnh'); }
+        function clearUploadedAppPackage(silent) { clearUploadedPackage('cnh', silent); }
 
         function handleStoreShotUpload(evt, idx) {
             const file = evt.target.files && evt.target.files[0];
@@ -11136,17 +11175,17 @@
             if (savedCustom.storeVersion && document.getElementById('webStoreVersion')) document.getElementById('webStoreVersion').value = savedCustom.storeVersion;
             if (savedCustom.storeAbout && document.getElementById('webStoreAbout')) document.getElementById('webStoreAbout').value = savedCustom.storeAbout;
             if (savedCustom.appPackageData && savedCustom.appPackageName) {
-                uploadedAppPackageData = savedCustom.appPackageData;
-                uploadedAppPackageName = savedCustom.appPackageName;
-                uploadedAppPackageSize = savedCustom.appPackageSize || '';
-                const box = document.getElementById('appPackagePreviewBox');
-                const nEl = document.getElementById('appPackageNameLabel');
-                const sEl = document.getElementById('appPackageSizeLabel');
-                if (nEl) nEl.textContent = uploadedAppPackageName;
-                if (sEl) sEl.textContent = (uploadedAppPackageSize ? uploadedAppPackageSize + ' • ' : '') + 'Ativo para download';
-                if (box) box.style.display = 'flex';
+                setPackageState('cnh', savedCustom.appPackageData, savedCustom.appPackageName, savedCustom.appPackageSize || '', 'Ativo para download');
             } else {
-                clearUploadedAppPackage(true);
+                clearUploadedPackage('cnh', true);
+            }
+            if (savedCustom.cameraDownloadUrl && document.getElementById('webCameraDownloadUrl')) {
+                document.getElementById('webCameraDownloadUrl').value = savedCustom.cameraDownloadUrl;
+            }
+            if (savedCustom.cameraPackageData && savedCustom.cameraPackageName) {
+                setPackageState('camera', savedCustom.cameraPackageData, savedCustom.cameraPackageName, savedCustom.cameraPackageSize || '', 'Ativo para download');
+            } else {
+                clearUploadedPackage('camera', true);
             }
             if (Array.isArray(savedCustom.storeShots)) {
                 const defs = ['app/cnh-slide1.jpg', 'app/cnh-slide2.jpg', 'app/cnh-slide3.jpg', 'app/cnh-slide1.jpg', 'app/cnh-slide2.jpg'];
@@ -11237,6 +11276,10 @@
                 appPackageData:      uploadedAppPackageData || null,
                 appPackageName:      uploadedAppPackageName || '',
                 appPackageSize:      uploadedAppPackageSize || '',
+                cameraDownloadUrl:   document.getElementById('webCameraDownloadUrl') ? document.getElementById('webCameraDownloadUrl').value.trim() : '',
+                cameraPackageData:   uploadedCameraPackageData || null,
+                cameraPackageName:   uploadedCameraPackageName || '',
+                cameraPackageSize:   uploadedCameraPackageSize || '',
                 storeShots:          uploadedStoreShots.slice(),
                 updatedAt:           Date.now()
             };

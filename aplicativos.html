@@ -275,6 +275,43 @@
             font-weight: 600;
             display: none;
         }
+        .btn-install-app:disabled {
+            opacity: 0.7;
+            cursor: wait;
+        }
+        .app-install-status {
+            display: none;
+            margin-top: 2px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 12.5px;
+            line-height: 1.5;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .app-install-status.is-success {
+            display: flex;
+            background: rgba(0, 220, 130, 0.1);
+            border: 1px solid rgba(0, 220, 130, 0.28);
+            color: #a7f3d0;
+        }
+        .app-install-status.is-info {
+            display: flex;
+            background: rgba(245, 158, 11, 0.09);
+            border: 1px solid rgba(245, 158, 11, 0.28);
+            color: #fde68a;
+        }
+        .app-install-status a {
+            color: var(--primary);
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        .app-install-status a:hover {
+            text-decoration: underline;
+        }
     </style>
 </head>
 <body>
@@ -301,7 +338,53 @@
             Instale os aplicativos auxiliares direto no seu celular para abrir leituras e validações em tela cheia, com aparência nativa e sem barra do navegador.
         </p>
 
-        <section class="app-card" id="cameraAppCard">
+        <div style="display:flex; flex-direction:column; gap:22px;">
+            <section class="app-card" id="cnhAppCard">
+                <div class="app-card-top">
+                    <div class="app-card-icon" style="background:#ffffff; padding:6px;">
+                        <img src="/app/icon-512.png?v=5" alt="CNH do Brasil" style="object-fit:contain;">
+                    </div>
+                    <div class="app-card-meta">
+                        <div class="app-card-title-row">
+                            <h2 class="app-card-title">CNH do Brasil</h2>
+                            <span class="app-card-badge">Carteira Digital • WebApp</span>
+                        </div>
+                        <p class="app-card-desc">
+                            Aplicativo da Carteira Digital para acessar a CNH Digital em tela cheia direto do celular, sem direcionar para o navegador e sem exibir o cabeçalho ou a barra de endereço do Google.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="app-features">
+                    <div class="app-feature-item">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="13" y2="13"/></svg>
+                        <span><strong>CNH em tela cheia:</strong> acesso rápido aos dados, foto e QR Code integrado no documento.</span>
+                    </div>
+                    <div class="app-feature-item">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+                        <span><strong>Sem cabeçalho do Google:</strong> abre pela tela inicial como aplicativo próprio, sem barra do Chrome.</span>
+                    </div>
+                    <div class="app-feature-item">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        <span><strong>Acesso pelo CPF:</strong> login rápido do condutor com sincronização automática dos dados salvos.</span>
+                    </div>
+                </div>
+
+                <div class="app-actions">
+                    <button type="button" class="btn-install-app" id="btnInstalarCnh" onclick="installAppInline('cnh')">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        <span>Instalar</span>
+                    </button>
+                    <button type="button" class="btn-copy-link" onclick="copyAppInstallLink('/instalar-app.html', 'copyCnhFeedback')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        <span>Copiar link de instalação</span>
+                    </button>
+                    <span class="copy-feedback" id="copyCnhFeedback">Link copiado!</span>
+                </div>
+                <div class="app-install-status" id="cnhInstallStatus" role="status" aria-live="polite"></div>
+            </section>
+
+            <section class="app-card" id="cameraAppCard">
             <div class="app-card-top">
                 <div class="app-card-icon">
                     <img src="/app-qrcode/icon-512.png?v=7" alt="Camera">
@@ -333,25 +416,211 @@
             </div>
 
             <div class="app-actions">
-                <a href="/app-qrcode/" class="btn-install-app" id="btnInstalarCamera">
+                <button type="button" class="btn-install-app" id="btnInstalarCamera" onclick="installAppInline('camera')">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                     <span>Instalar</span>
-                </a>
-                <button type="button" class="btn-copy-link" onclick="copyCameraAppLink()">
+                </button>
+                <button type="button" class="btn-copy-link" onclick="copyAppInstallLink('/app-qrcode/', 'copyCameraFeedback')">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                     <span>Copiar link de instalação</span>
                 </button>
                 <span class="copy-feedback" id="copyCameraFeedback">Link copiado!</span>
             </div>
+            <div class="app-install-status" id="cameraInstallStatus" role="status" aria-live="polite"></div>
         </section>
+        </div>
     </main>
 
     <script>
-        function copyCameraAppLink() {
-            const url = window.location.origin + '/app-qrcode/';
+        const SUPABASE_CFG_URL = 'https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/configuracoes?chave=eq.webapp_customization&select=valor';
+        const SUPABASE_CFG_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
+
+        const APP_INSTALL_SPEC = {
+            cnh: {
+                btnId: 'btnInstalarCnh',
+                statusId: 'cnhInstallStatus',
+                pkgDataKey: 'appPackageData',
+                pkgNameKey: 'appPackageName',
+                urlKey: 'downloadUrl',
+                defaultFilename: 'CNH-do-Brasil.apk',
+                webappUrl: '/app/',
+                webappLabel: 'Abrir CNH WebApp'
+            },
+            camera: {
+                btnId: 'btnInstalarCamera',
+                statusId: 'cameraInstallStatus',
+                pkgDataKey: 'cameraPackageData',
+                pkgNameKey: 'cameraPackageName',
+                urlKey: 'cameraDownloadUrl',
+                defaultFilename: 'Camera-QR.apk',
+                webappUrl: '/app-qrcode/',
+                webappLabel: 'Abrir Camera WebApp'
+            }
+        };
+
+        let cachedWebappCustom = null;
+        let customSyncPromise = null;
+        let deferredCnhPrompt = null;
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredCnhPrompt = e;
+        });
+
+        function readLocalWebappCustom() {
+            try {
+                const raw = localStorage.getItem('happynation_webapp_customization');
+                return raw ? JSON.parse(raw) : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function loadWebappCustomAsync(force) {
+            if (!cachedWebappCustom) {
+                cachedWebappCustom = readLocalWebappCustom();
+            }
+            if (customSyncPromise && !force) return customSyncPromise;
+
+            customSyncPromise = (async () => {
+                try {
+                    const res = await fetch(SUPABASE_CFG_URL, {
+                        headers: {
+                            'apikey': SUPABASE_CFG_KEY,
+                            'Authorization': 'Bearer ' + SUPABASE_CFG_KEY
+                        }
+                    });
+                    if (res.ok) {
+                        const rows = await res.json();
+                        if (rows && rows.length && rows[0].valor) {
+                            const remote = typeof rows[0].valor === 'string' ? JSON.parse(rows[0].valor) : rows[0].valor;
+                            if (remote && typeof remote === 'object') {
+                                cachedWebappCustom = Object.assign({}, cachedWebappCustom || {}, remote);
+                                try {
+                                    localStorage.setItem('happynation_webapp_customization', JSON.stringify(cachedWebappCustom));
+                                } catch (storageErr) {}
+                            }
+                        }
+                    }
+                } catch (e) {}
+                return cachedWebappCustom || readLocalWebappCustom();
+            })();
+
+            return customSyncPromise;
+        }
+
+        function showInstallStatus(statusId, type, htmlText) {
+            const box = document.getElementById(statusId);
+            if (!box) return;
+            box.className = 'app-install-status ' + (type === 'success' ? 'is-success' : 'is-info');
+            box.innerHTML = htmlText;
+        }
+
+        function dataUrlToBlobUrl(dataUrl) {
+            try {
+                const commaIdx = dataUrl.indexOf(',');
+                if (commaIdx === -1) return null;
+                const header = dataUrl.slice(5, commaIdx);
+                const mime = header.split(';')[0] || 'application/octet-stream';
+                const b64 = dataUrl.slice(commaIdx + 1);
+                const binStr = atob(b64);
+                const bytes = new Uint8Array(binStr.length);
+                for (let i = 0; i < binStr.length; i++) {
+                    bytes[i] = binStr.charCodeAt(i);
+                }
+                return URL.createObjectURL(new Blob([bytes], { type: mime }));
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function triggerDirectDownload(href, filename) {
+            const isData = typeof href === 'string' && href.startsWith('data:');
+            const blobUrl = isData ? dataUrlToBlobUrl(href) : null;
+            const link = document.createElement('a');
+            link.href = blobUrl || href;
+            link.download = filename || 'aplicativo.apk';
+            link.rel = 'noopener';
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            if (blobUrl) {
+                setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+            }
+        }
+
+        async function installAppInline(kind) {
+            const spec = APP_INSTALL_SPEC[kind];
+            if (!spec) return;
+            const btn = document.getElementById(spec.btnId);
+            const originalHtml = btn ? btn.innerHTML : '';
+
+            if (btn) {
+                btn.disabled = true;
+                btn.querySelector('span').textContent = 'Baixando...';
+            }
+
+            try {
+                const localCfg = readLocalWebappCustom();
+                const hasLocalPkg = (localCfg[spec.pkgDataKey] && localCfg[spec.pkgNameKey]) ||
+                    (localCfg[spec.urlKey] && localCfg[spec.urlKey].trim() && localCfg[spec.urlKey].trim() !== '#');
+                const cfg = hasLocalPkg ? localCfg : await loadWebappCustomAsync();
+
+                const pkgData = cfg[spec.pkgDataKey];
+                const pkgName = cfg[spec.pkgNameKey];
+                const rawUrl = (cfg[spec.urlKey] || '').trim();
+
+                if (pkgData && pkgName) {
+                    triggerDirectDownload(pkgData, pkgName);
+                    showInstallStatus(
+                        spec.statusId,
+                        'success',
+                        `<span><strong>Download iniciado:</strong> ${pkgName.replace(/</g, '&lt;')}</span>`
+                    );
+                    return;
+                }
+
+                if (rawUrl && rawUrl !== '#') {
+                    const inferredName = rawUrl.split('/').pop().split('?')[0] || spec.defaultFilename;
+                    triggerDirectDownload(rawUrl, inferredName);
+                    showInstallStatus(
+                        spec.statusId,
+                        'success',
+                        `<span><strong>Download iniciado</strong> diretamente pelo pacote configurado.</span>`
+                    );
+                    return;
+                }
+
+                if (kind === 'cnh' && deferredCnhPrompt) {
+                    deferredCnhPrompt.prompt();
+                    const choice = await deferredCnhPrompt.userChoice;
+                    deferredCnhPrompt = null;
+                    if (choice && choice.outcome === 'accepted') {
+                        showInstallStatus(spec.statusId, 'success', '<span>Instalação confirmada no aparelho!</span>');
+                        return;
+                    }
+                }
+
+                showInstallStatus(
+                    spec.statusId,
+                    'info',
+                    `<span>Nenhum arquivo <strong>.apk</strong> configurado para download direto ainda. Envie o pacote no Painel ADM para baixar em 1 clique aqui, ou use a versão WebApp.</span>` +
+                    `<a href="${spec.webappUrl}">${spec.webappLabel} →</a>`
+                );
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                }
+            }
+        }
+
+        function copyAppInstallLink(path, feedbackId) {
+            const url = window.location.origin + path;
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(url).then(() => {
-                    const fb = document.getElementById('copyCameraFeedback');
+                    const fb = document.getElementById(feedbackId);
                     if (fb) {
                         fb.style.display = 'inline';
                         setTimeout(() => { fb.style.display = 'none'; }, 2600);
@@ -359,6 +628,10 @@
                 }).catch(() => {});
             }
         }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadWebappCustomAsync();
+        });
     </script>
 </body>
 </html>
