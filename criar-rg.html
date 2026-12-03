@@ -3,6 +3,7 @@
 <head>
     <script src="js/security-guard.js"></script>
     <script src="js/auth-guard.js"></script>
+    <script src="js/supabase-client.js"></script>
     <script src="js/dev-guard.js"></script>
     <script src="saldo-sync.js"></script>
 
@@ -2603,13 +2604,26 @@ D&lt;JOAO&lt;PEREIRA&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;
         }
 
         // Inicialização
-        window.addEventListener('DOMContentLoaded', function() {
-            // Preço
+        function updateRgPriceDisplay() {
             try {
                 const cEl = document.getElementById('custoRgDisplay');
-                const custo = parseFloat(localStorage.getItem('happynation_rg_price')) || 20.00;
+                const raw = parseFloat(localStorage.getItem('happynation_rg_price'));
+                const base = (!isNaN(raw) && raw >= 0) ? raw : 20.00;
+                const custo = (window.MGSaldo && typeof window.MGSaldo.calcDiscount === 'function') ? window.MGSaldo.calcDiscount(base) : base;
                 if (cEl) cEl.textContent = 'R$ ' + custo.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             } catch(e) {}
+        }
+
+        window.addEventListener('DOMContentLoaded', function() {
+            updateRgPriceDisplay();
+            window.addEventListener('mg_prices_synced', updateRgPriceDisplay);
+            window.addEventListener('storage', (e) => { if (!e || !e.key || e.key.includes('price')) updateRgPriceDisplay(); });
+            if (typeof BroadcastChannel !== 'undefined') {
+                try {
+                    const bc = new BroadcastChannel('happynation_live_sync');
+                    bc.onmessage = (ev) => { if (ev.data && (ev.data.type === 'price_update' || ev.data.type === 'config_update')) { if (ev.data.chave === 'rg_price') localStorage.setItem('happynation_rg_price', ev.data.valor); updateRgPriceDisplay(); } };
+                } catch(e) {}
+            }
 
             loadEditModeData();
             switchPreviewTab('a4');

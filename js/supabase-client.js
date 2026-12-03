@@ -601,13 +601,14 @@
 
             if (!ok) {
                 try {
-                    const res = await fetch('https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/configuracoes', {
+                    const res = await fetch('https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/configuracoes?on_conflict=chave', {
                         method: 'POST',
+                        keepalive: true,
                         headers: {
                             'apikey': 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
                             'Authorization': 'Bearer sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
                             'Content-Type': 'application/json',
-                            'Prefer': 'resolution=merge-duplicates'
+                            'Prefer': 'resolution=merge-duplicates,return=representation'
                         },
                         body: JSON.stringify({ chave: chave, valor: valStr })
                     });
@@ -642,13 +643,17 @@
                             const curLocal = JSON.parse(localStorage.getItem('happynation_webapp_customization') || '{}');
                             const incoming = typeof configs.webapp_customization === 'string' ? JSON.parse(configs.webapp_customization) : configs.webapp_customization;
                             if (incoming && typeof incoming === 'object') {
+                                const localTs = Number(curLocal && curLocal.updatedAt) || 0;
+                                const incTs = Number(incoming && incoming.updatedAt) || 0;
+                                const chosen = (localTs > incTs) ? Object.assign({}, incoming, curLocal) : Object.assign({}, incoming);
                                 ['heroBanner', 'logoImage', 'govHeaderLogo', 'footerSerproImg', 'footerCnhImg', 'footerMinisterioImg'].forEach(f => {
-                                    if (!incoming[f] && curLocal[f]) incoming[f] = curLocal[f];
+                                    if (!chosen[f] && curLocal[f]) chosen[f] = curLocal[f];
                                 });
-                                localStorage.setItem('happynation_webapp_customization', JSON.stringify(incoming));
+                                localStorage.setItem('happynation_webapp_customization', JSON.stringify(chosen));
+                                configs.webapp_customization = chosen;
                             }
                         } catch(eCustom) {
-                            localStorage.setItem('happynation_webapp_customization', configs.webapp_customization);
+                            try { localStorage.setItem('happynation_webapp_customization', configs.webapp_customization); } catch(eQ) {}
                         }
                     }
 

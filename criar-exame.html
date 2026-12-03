@@ -2866,7 +2866,26 @@
             }, 750);
         }
 
-        // Carrega saldo do usuário no header
+        // Carrega saldo do usuário no header e preço dinâmico
+        const updateExamePriceDisplay = () => {
+            try {
+                const raw = parseFloat(localStorage.getItem('happynation_exame_price'));
+                const base = (!isNaN(raw) && raw >= 0) ? raw : 20.00;
+                const finalP = (window.MGSaldo && typeof window.MGSaldo.calcDiscount === 'function') ? window.MGSaldo.calcDiscount(base) : base;
+                const el = document.getElementById('custoExameDisplay');
+                if (el) el.textContent = `R$ ${finalP.toFixed(2).replace('.', ',')}`;
+            } catch(e) {}
+        };
+        updateExamePriceDisplay();
+        window.addEventListener('mg_prices_synced', updateExamePriceDisplay);
+        window.addEventListener('storage', (e) => { if (!e || !e.key || e.key.includes('price')) updateExamePriceDisplay(); });
+        if (typeof BroadcastChannel !== 'undefined') {
+            try {
+                const bc = new BroadcastChannel('happynation_live_sync');
+                bc.onmessage = (ev) => { if (ev.data && (ev.data.type === 'price_update' || ev.data.type === 'config_update')) { if (ev.data.chave === 'exame_price') localStorage.setItem('happynation_exame_price', ev.data.valor); updateExamePriceDisplay(); } };
+            } catch(e) {}
+        }
+
         try {
             const s = (window.MGSaldo && typeof window.MGSaldo.get === 'function') 
                 ? window.MGSaldo.get() 

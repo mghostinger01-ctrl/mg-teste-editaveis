@@ -230,7 +230,8 @@
       try {
         if (sessionStorage.getItem(USER_KEY)) {
           sessionStorage.setItem(USER_KEY, JSON.stringify(user));
-        } else {
+        }
+        if (localStorage.getItem(USER_KEY) || !sessionStorage.getItem(USER_KEY)) {
           localStorage.setItem(USER_KEY, JSON.stringify(user));
         }
       } catch(e) {}

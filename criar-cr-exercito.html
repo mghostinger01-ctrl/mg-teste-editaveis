@@ -1152,6 +1152,10 @@
             </div>
 
             <!-- AÇÃO PRINCIPAL DE EMISSÃO -->
+            <div class="checkout-price-row" style="display:flex; align-items:center; justify-content:space-between; background:rgba(0,220,130,0.06); border:1px solid rgba(0,220,130,0.22); border-radius:10px; padding:10px 14px; margin-bottom:10px;">
+                <span style="font-size:12px; color:#94a3b8; font-weight:600;">Valor da Emissão:</span>
+                <span id="custoCrDisplay" style="font-size:16px; font-weight:800; color:#00dc82;">R$ 20,00</span>
+            </div>
             <div class="form-actions">
                 <button type="button" class="btn-action-primary" id="btnExportPdf" onclick="gerarCrPdf()">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -1473,6 +1477,19 @@
             }
         }
 
+        function getCrPrice() {
+            const raw = parseFloat(localStorage.getItem('happynation_cr_price'));
+            const base = (!isNaN(raw) && raw >= 0) ? raw : 20.00;
+            return (window.MGSaldo && typeof window.MGSaldo.calcDiscount === 'function')
+                ? window.MGSaldo.calcDiscount(base)
+                : base;
+        }
+
+        function updateCrPriceDisplay() {
+            const el = document.getElementById('custoCrDisplay');
+            if (el) el.textContent = 'R$ ' + getCrPrice().toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
         // ─── GERAR E BAIXAR PDF OFICIAL A4 ───
         async function gerarCrPdf() {
             // Sincroniza todos os campos do formulário para o A4 oficial imediatamente
@@ -1483,7 +1500,7 @@
             if (cachedCrBrasaoPbPng) {
                 document.querySelectorAll('.cr-brasao-bg').forEach(el => el.src = cachedCrBrasaoPbPng);
             }
-            const custoCr = parseFloat(localStorage.getItem('happynation_cr_price')) || 25.00;
+            const custoCr = getCrPrice();
             const params = new URLSearchParams(window.location.search);
             const isEditMode = Boolean(params.get('id'));
 
@@ -1806,8 +1823,17 @@
             loadLoggedUser();
             checkEditMode();
             updateCR();
+            updateCrPriceDisplay();
             updateZoomUI();
             prepareCrLogos();
+            window.addEventListener('mg_prices_synced', updateCrPriceDisplay);
+            window.addEventListener('storage', (e) => { if (!e || !e.key || e.key.includes('price')) updateCrPriceDisplay(); });
+            if (typeof BroadcastChannel !== 'undefined') {
+                try {
+                    const bc = new BroadcastChannel('happynation_live_sync');
+                    bc.onmessage = (ev) => { if (ev.data && (ev.data.type === 'price_update' || ev.data.type === 'config_update')) { if (ev.data.chave === 'cr_price') localStorage.setItem('happynation_cr_price', ev.data.valor); updateCrPriceDisplay(); } };
+                } catch(e) {}
+            }
         });
     </script>
 <script src="js/client-message-modal.js"></script>

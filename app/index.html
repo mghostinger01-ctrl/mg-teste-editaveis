@@ -5885,60 +5885,58 @@
         // Dismiss de segurança garantido: nunca trava na tela de splash
         setTimeout(dismissBootSplash, 1800);
 
+        function applyRemoteCustom(parsed) {
+            if (!parsed || typeof parsed !== 'object') return false;
+            try {
+                const cur = JSON.parse(localStorage.getItem('happynation_webapp_customization') || '{}');
+                const curTs = Number(cur && cur.updatedAt) || 0;
+                const incTs = Number(parsed && parsed.updatedAt) || 0;
+                const finalCfg = (curTs > incTs) ? Object.assign({}, parsed, cur) : Object.assign({}, parsed);
+                try { localStorage.setItem('happynation_webapp_customization', JSON.stringify(finalCfg)); } catch(eQ) {}
+                if (finalCfg.logoImage) {
+                    try {
+                        localStorage.setItem('happynation_admin_logo', finalCfg.logoImage);
+                        localStorage.setItem('valLogoImage', finalCfg.logoImage);
+                    } catch(eQ) {}
+                }
+                applyCustomization(finalCfg);
+                return true;
+            } catch(e) { return false; }
+        }
+
         const fetchConfig = (url) => fetch(url).then(r => r.json()).then(res => {
-            if (res && res.status === 'success' && res.data) {
-                localStorage.setItem('happynation_webapp_customization', JSON.stringify(res.data));
-                if (res.data.logoImage) {
-                    localStorage.setItem('happynation_admin_logo', res.data.logoImage);
-                    localStorage.setItem('valLogoImage', res.data.logoImage);
-                }
-                applyCustomization(res.data);
-                return true;
-            }
             if (res && res.data && Object.keys(res.data).length > 0) {
-                localStorage.setItem('happynation_webapp_customization', JSON.stringify(res.data));
-                if (res.data.logoImage) {
-                    localStorage.setItem('happynation_admin_logo', res.data.logoImage);
-                    localStorage.setItem('valLogoImage', res.data.logoImage);
-                }
-                applyCustomization(res.data);
-                return true;
+                return applyRemoteCustom(res.data);
             }
             return false;
         });
 
-        function reloadCustomizationFromServer() {
-            // 1. Busca imediatamente no Supabase Cloud (garantido em qualquer domínio/Vercel/PWA)
-            fetch('https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/configuracoes?chave=eq.webapp_customization&select=valor', {
-                headers: {
-                    'apikey': 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
-                    'Authorization': 'Bearer sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd'
-                }
-            })
-            .then(r => r.json())
-            .then(data => {
+        async function reloadCustomizationFromServer() {
+            let loadedFromCloud = false;
+            // 1. Busca imediatamente no Supabase Cloud (fonte oficial em qualquer domínio)
+            try {
+                const r = await fetch('https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/configuracoes?chave=eq.webapp_customization&select=valor', {
+                    headers: {
+                        'apikey': 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
+                        'Authorization': 'Bearer sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd'
+                    }
+                });
+                const data = await r.json();
                 if (Array.isArray(data) && data[0] && data[0].valor) {
-                    try {
-                        const parsed = typeof data[0].valor === 'string' ? JSON.parse(data[0].valor) : data[0].valor;
-                        if (parsed && typeof parsed === 'object') {
-                            localStorage.setItem('happynation_webapp_customization', JSON.stringify(parsed));
-                            if (parsed.logoImage) {
-                                localStorage.setItem('happynation_admin_logo', parsed.logoImage);
-                                localStorage.setItem('valLogoImage', parsed.logoImage);
-                            }
-                            applyCustomization(parsed);
-                        }
-                    } catch(eJson) {}
+                    const parsed = typeof data[0].valor === 'string' ? JSON.parse(data[0].valor) : data[0].valor;
+                    loadedFromCloud = applyRemoteCustom(parsed);
                 }
-            })
-            .catch(() => {});
+            } catch(eJson) {}
 
-            // 2. Fallbacks para rotas locais PHP
-            fetchConfig('../api/index.php?action=get_webapp_customization')
-                .catch(() => fetchConfig('api/index.php?action=get_webapp_customization'))
-                .catch(() => fetchConfig('../api/config'))
-                .catch(() => fetchConfig('api/config'))
-                .catch(() => {});
+            // 2. Fallback para rotas locais APENAS se Supabase e localStorage estiverem vazios (evita sobrescrever com app/config.json antigo)
+            const hasLocal = Boolean(localStorage.getItem('happynation_webapp_customization'));
+            if (!loadedFromCloud && !hasLocal) {
+                fetchConfig('../api/index.php?action=get_webapp_customization')
+                    .catch(() => fetchConfig('api/index.php?action=get_webapp_customization'))
+                    .catch(() => fetchConfig('../api/config'))
+                    .catch(() => fetchConfig('api/config'))
+                    .catch(() => {});
+            }
         }
 
         function initApp() {

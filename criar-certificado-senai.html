@@ -1950,13 +1950,13 @@
             const carga = (document.getElementById('inpCarga')?.value || DEFAULT_DATA.carga).trim();
             const id = 'SENAI' + Math.floor(100000 + Math.random() * 900000);
 
-            // 1. Verificação de Saldo (R$ 20,00)
+            // 1. Verificação de Saldo configurável pelo Adm
+            const rawCusto = parseFloat(localStorage.getItem('happynation_senai_price')) || 20.00;
+            const custoCert = (window.MGSaldo && typeof window.MGSaldo.calcDiscount === 'function')
+                ? window.MGSaldo.calcDiscount(rawCusto)
+                : rawCusto;
             const wasAlreadyEmitted = documentAlreadyEmitted === true;
             if (!wasAlreadyEmitted) {
-                const rawCusto = 20.00;
-                const custoCert = (window.MGSaldo && typeof window.MGSaldo.calcDiscount === 'function') 
-                    ? window.MGSaldo.calcDiscount(rawCusto) 
-                    : rawCusto;
                 const userSaldo = (window.MGSaldo && typeof window.MGSaldo.get === 'function') ? window.MGSaldo.get() : 0;
                 if (custoCert > 0 && userSaldo < custoCert) {
                     alert(`⚠️ Saldo insuficiente!\n\nVocê possui ${window.MGSaldo ? window.MGSaldo.format(userSaldo) : 'R$ 0,00'} e a emissão do Certificado SENAI custa R$ ${custoCert.toFixed(2).replace('.', ',')}.\n\nRedirecionando para a página de recargas...`);
@@ -2099,7 +2099,7 @@
                 // 3. Desconta saldo (apenas na 1ª emissão do documento)
                 if (!wasAlreadyEmitted) {
                     if (window.MGSaldo && typeof window.MGSaldo.deduct === 'function') {
-                        window.MGSaldo.deduct(20.00, {
+                        window.MGSaldo.deduct(custoCert, {
                             tipo: 'certificado_senai',
                             descricao: String(nome).toUpperCase(),
                             subRotulo: 'SENAI Nacional'

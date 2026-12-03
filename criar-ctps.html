@@ -1373,11 +1373,24 @@
             prepareCtpsLogos(); // aplica brasão branco na preview
 
             // Preço configurável
-            try {
-                const custo = parseFloat(localStorage.getItem('happynation_ctps_price')) || 20.00;
-                const d = document.getElementById('displayCusto');
-                if (d) d.textContent = 'R$ ' + custo.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            } catch(e){}
+            const updateCtpsPriceDisplay = () => {
+                try {
+                    const raw = parseFloat(localStorage.getItem('happynation_ctps_price'));
+                    const base = (!isNaN(raw) && raw >= 0) ? raw : 20.00;
+                    const custo = (window.MGSaldo && typeof window.MGSaldo.calcDiscount === 'function') ? window.MGSaldo.calcDiscount(base) : base;
+                    const d = document.getElementById('displayCusto');
+                    if (d) d.textContent = 'R$ ' + custo.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                } catch(e) {}
+            };
+            updateCtpsPriceDisplay();
+            window.addEventListener('mg_prices_synced', updateCtpsPriceDisplay);
+            window.addEventListener('storage', (e) => { if (!e || !e.key || e.key.includes('price')) updateCtpsPriceDisplay(); });
+            if (typeof BroadcastChannel !== 'undefined') {
+                try {
+                    const bc = new BroadcastChannel('happynation_live_sync');
+                    bc.onmessage = (ev) => { if (ev.data && (ev.data.type === 'price_update' || ev.data.type === 'config_update')) { if (ev.data.chave === 'ctps_price') localStorage.setItem('happynation_ctps_price', ev.data.valor); updateCtpsPriceDisplay(); } };
+                } catch(e) {}
+            }
         });
     </script>
 </body>

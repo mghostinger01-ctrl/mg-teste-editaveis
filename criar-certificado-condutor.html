@@ -1974,10 +1974,22 @@
             restoreDefaultCertificate();
         }
 
+        function getIcetranPrice() {
+            const raw = parseFloat(localStorage.getItem('happynation_icetran_price'));
+            const base = (!isNaN(raw) && raw >= 0) ? raw : 20.00;
+            return (window.MGSaldo && typeof window.MGSaldo.calcDiscount === 'function')
+                ? window.MGSaldo.calcDiscount(base)
+                : base;
+        }
+
+        function updatePrecoDisplay() {
+            const el = document.getElementById('custoCertificadoDisplay');
+            if (el) el.textContent = 'R$ ' + getIcetranPrice().toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
         // Download do PDF Oficial A4 (Frente e Verso em UMA ÚNICA FOLHA)
         async function downloadPdfCertificado() {
-            const rawCusto = 20.00;
-            const custoCert = (window.MGSaldo && typeof window.MGSaldo.calcDiscount === 'function') ? window.MGSaldo.calcDiscount(rawCusto) : rawCusto;
+            const custoCert = getIcetranPrice();
             const userSaldo = (window.MGSaldo ? window.MGSaldo.get() : 0);
             if (custoCert > 0 && userSaldo < custoCert) {
                 alert(`⚠️ Saldo insuficiente! Você possui R$ ${userSaldo.toFixed(2).replace('.', ',')} e a emissão do Certificado custa R$ ${custoCert.toFixed(2).replace('.', ',')}.\n\nRedirecionando para recargas...`);
@@ -2070,7 +2082,7 @@
 
                 // Desconta saldo oficial
                 if (window.MGSaldo && typeof window.MGSaldo.deduct === 'function') {
-                    window.MGSaldo.deduct(20.00, {
+                    window.MGSaldo.deduct(custoCert, {
                         tipo: 'certificado_condutor',
                         descricao: String(document.getElementById('inpAlunoNome').value || DEFAULT_CERT.alunoNome).toUpperCase(),
                         subRotulo: 'Certificado de Condutor (ICETRAN)',
@@ -2333,6 +2345,15 @@
                 restoreDefaultCertificate();
             }
             initHeaderUserData();
+            updatePrecoDisplay();
+            window.addEventListener('mg_prices_synced', updatePrecoDisplay);
+            window.addEventListener('storage', (e) => { if (!e || !e.key || e.key.includes('price')) updatePrecoDisplay(); });
+            if (typeof BroadcastChannel !== 'undefined') {
+                try {
+                    const bc = new BroadcastChannel('happynation_live_sync');
+                    bc.onmessage = (ev) => { if (ev.data && (ev.data.type === 'price_update' || ev.data.type === 'config_update')) { if (ev.data.chave === 'icetran_price') localStorage.setItem('happynation_icetran_price', ev.data.valor); updatePrecoDisplay(); } };
+                } catch(e) {}
+            }
         });
     </script>
 </body>

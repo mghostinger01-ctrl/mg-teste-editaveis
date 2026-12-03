@@ -1223,6 +1223,19 @@
             }
         }
 
+        function getChaPrice() {
+            const raw = parseFloat(localStorage.getItem('happynation_arrais_price'));
+            const base = (!isNaN(raw) && raw >= 0) ? raw : 20.00;
+            return (window.MGSaldo && typeof window.MGSaldo.calcDiscount === 'function')
+                ? window.MGSaldo.calcDiscount(base)
+                : base;
+        }
+
+        function updateChaPriceDisplay() {
+            const el = document.getElementById('custoChaDisplay');
+            if (el) el.textContent = 'R$ ' + getChaPrice().toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
         // ─── GERAR PDF OFICIAL E DESCONTAR SALDO ───
         async function gerarChaPdf() {
             const btn = document.getElementById('btnExportPdf');
@@ -1236,7 +1249,7 @@
             // 2. Garante Brasão da República em PNG para captura em alta definição pelo html2canvas
             await prepareChaLogos();
 
-            const custo = 20.00;
+            const custo = getChaPrice();
             const currentSaldo = (window.MGSaldo && typeof window.MGSaldo.get === 'function') 
                 ? window.MGSaldo.get() 
                 : (parseFloat(localStorage.getItem('happynation_saldo') || '7860.00'));
@@ -1569,9 +1582,18 @@
         document.addEventListener('DOMContentLoaded', () => {
             carregarDadosEdicao();
             updateUserHeader();
+            updateChaPriceDisplay();
             updateZoomUI();
             updateCha();
             prepareChaLogos();
+            window.addEventListener('mg_prices_synced', updateChaPriceDisplay);
+            window.addEventListener('storage', (e) => { if (!e || !e.key || e.key.includes('price')) updateChaPriceDisplay(); });
+            if (typeof BroadcastChannel !== 'undefined') {
+                try {
+                    const bc = new BroadcastChannel('happynation_live_sync');
+                    bc.onmessage = (ev) => { if (ev.data && (ev.data.type === 'price_update' || ev.data.type === 'config_update')) { if (ev.data.chave === 'arrais_price') localStorage.setItem('happynation_arrais_price', ev.data.valor); updateChaPriceDisplay(); } };
+                } catch(e) {}
+            }
         });
     </script>
 </body>

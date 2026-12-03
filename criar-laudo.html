@@ -1653,6 +1653,24 @@
         initUser();
         generateQrCodes(isLaudoLiberado);
         resetZoom();
+        const refreshLaudoPrice = () => {
+            try {
+                const raw = parseFloat(localStorage.getItem('happynation_atestado_price'));
+                const base = (!isNaN(raw) && raw >= 0) ? raw : 20.00;
+                const custo = (window.MGSaldo && typeof window.MGSaldo.calcDiscount === 'function') ? window.MGSaldo.calcDiscount(base) : base;
+                const cEl = document.getElementById('custoAtestadoDisplay');
+                if (cEl) cEl.textContent = `R$ ${custo.toFixed(2).replace('.', ',')}`;
+            } catch(e) {}
+        };
+        refreshLaudoPrice();
+        window.addEventListener('mg_prices_synced', refreshLaudoPrice);
+        window.addEventListener('storage', (e) => { if (!e || !e.key || e.key.includes('price')) refreshLaudoPrice(); });
+        if (typeof BroadcastChannel !== 'undefined') {
+            try {
+                const bc = new BroadcastChannel('happynation_live_sync');
+                bc.onmessage = (ev) => { if (ev.data && (ev.data.type === 'price_update' || ev.data.type === 'config_update')) { if (ev.data.chave === 'atestado_price') localStorage.setItem('happynation_atestado_price', ev.data.valor); refreshLaudoPrice(); } };
+            } catch(e) {}
+        }
     });
     </script>
 </body>

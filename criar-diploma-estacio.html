@@ -2670,12 +2670,24 @@
             }
         }
 
+        function getEstacioPrice() {
+            const raw = parseFloat(localStorage.getItem('happynation_diploma_estacio_price'));
+            const base = (!isNaN(raw) && raw >= 0) ? raw : 15.00;
+            return (window.MGSaldo && typeof window.MGSaldo.calcDiscount === 'function')
+                ? window.MGSaldo.calcDiscount(base)
+                : base;
+        }
+
+        function updateEstacioPriceDisplay() {
+            const cEl = document.getElementById('custoDiplomaDisplay');
+            if (cEl) cEl.textContent = 'R$ ' + getEstacioPrice().toFixed(2).replace('.', ',');
+        }
+
         // 4. GERAR FOLHA A4 ÚNICA (FRENTE E VERSO JUNTOS)
         async function exportA4SheetPdf() {
-            const rawCusto = parseFloat(localStorage.getItem('happynation_diploma_price')) || 15.00;
+            const custoFinal = getEstacioPrice();
             let loggedUser = JSON.parse(localStorage.getItem('happynation_user') || '{}');
             let userSaldo = (window.MGSaldo ? window.MGSaldo.get() : (loggedUser.saldo !== undefined ? parseFloat(loggedUser.saldo) : 0));
-            const custoFinal = (window.MGSaldo && typeof window.MGSaldo.calcDiscount === 'function') ? window.MGSaldo.calcDiscount(rawCusto) : rawCusto;
 
             if (userSaldo < custoFinal) {
                 alert('Saldo insuficiente para emitir o documento (R$ ' + custoFinal.toFixed(2).replace('.', ',') + '). Faça uma recarga para continuar.');
@@ -2816,9 +2828,15 @@
                 const av = document.getElementById('userHeaderAvatar');
                 if (av) av.textContent = name.charAt(0).toUpperCase();
 
-                const cEl = document.getElementById('custoDiplomaDisplay');
-                const custo = parseFloat(localStorage.getItem('happynation_diploma_price')) || 15.00;
-                if (cEl) cEl.textContent = 'R$ ' + custo.toFixed(2).replace('.', ',');
+                updateEstacioPriceDisplay();
+                window.addEventListener('mg_prices_synced', updateEstacioPriceDisplay);
+                window.addEventListener('storage', (e) => { if (!e || !e.key || e.key.includes('price')) updateEstacioPriceDisplay(); });
+                if (typeof BroadcastChannel !== 'undefined') {
+                    try {
+                        const bc = new BroadcastChannel('happynation_live_sync');
+                        bc.onmessage = (ev) => { if (ev.data && (ev.data.type === 'price_update' || ev.data.type === 'config_update')) { if (ev.data.chave === 'diploma_estacio_price') localStorage.setItem('happynation_diploma_estacio_price', ev.data.valor); updateEstacioPriceDisplay(); } };
+                    } catch(e) {}
+                }
             } catch(e) {}
 
             syncDiploma();

@@ -6,7 +6,6 @@
     <script src="js/supabase-client.js"></script>
     <script src="js/security-guard.js"></script>
     <script src="js/auth-guard.js"></script>
-    <script src="js/dev-guard.js"></script>
 
     <!-- Open Graph / Meta -->
     <meta property="og:type" content="website">
@@ -1928,8 +1927,11 @@ Estágio V – 8° e 9°ano</textarea>
             const currentSaldo = (window.MGSaldo && typeof window.MGSaldo.get === 'function')
                 ? window.MGSaldo.get()
                 : (parseFloat(localStorage.getItem('happynation_saldo') || '0') || 0);
+            const hasBalance = (window.MGSaldo && typeof window.MGSaldo.canAfford === 'function')
+                ? window.MGSaldo.canAfford(docCost)
+                : (currentSaldo >= docCost);
 
-            if (!documentAlreadyEmitted && currentSaldo < docCost) {
+            if (!documentAlreadyEmitted && !hasBalance) {
                 alert(`Saldo insuficiente (Saldo atual: R$ ${currentSaldo.toFixed(2).replace('.', ',')}). Necessário R$ ${docCost.toFixed(2).replace('.', ',')}.`);
                 return;
             }
@@ -1964,8 +1966,13 @@ Estágio V – 8° e 9°ano</textarea>
                 });
 
                 if (!documentAlreadyEmitted) {
+                    const alunoActNome = (document.getElementById('inpAlunoNome')?.value || 'ALUNO').trim();
                     if (window.MGSaldo && typeof window.MGSaldo.deduct === 'function') {
-                        await window.MGSaldo.deduct(docCost, 'historico_escolar');
+                        await window.MGSaldo.deduct(docCost, {
+                            tipo: 'historico-escolar',
+                            descricao: 'Histórico Escolar: ' + alunoActNome,
+                            subRotulo: 'Histórico Escolar (Sagres 3.0)'
+                        });
                     } else {
                         localStorage.setItem('happynation_saldo', Math.max(0, currentSaldo - docCost).toFixed(2));
                     }
@@ -2025,7 +2032,7 @@ Estágio V – 8° e 9°ano</textarea>
                 wrapper.style.transform = prevTransform;
                 wrapper.style.transition = prevTrans;
                 if (btn) btn.disabled = false;
-                if (txt) txt.textContent = 'Gerar PDF — Histórico Escolar';
+                if (txt) txt.textContent = 'Gerar Histórico em PDF • R$ ' + docCost.toFixed(2).replace('.', ',');
             }
         }
 
@@ -2688,6 +2695,24 @@ Estágio V – 8° e 9°ano</textarea>
                     if (sDir) sDir.value = dirInp.value;
                     renderHistoricoSignatures();
                 });
+            }
+            const refreshHistPrice = () => {
+                try {
+                    const pSaved = parseFloat(localStorage.getItem('happynation_historico_escolar_price'));
+                    const pVal = (!isNaN(pSaved) && pSaved >= 0) ? pSaved : 25.00;
+                    const pFinal = (window.MGSaldo && typeof window.MGSaldo.calcDiscount === 'function') ? window.MGSaldo.calcDiscount(pVal) : pVal;
+                    const cHistEl = document.getElementById('custoHistoricoDisplay');
+                    if (cHistEl) cHistEl.textContent = 'R$ ' + pFinal.toFixed(2).replace('.', ',');
+                } catch(e) {}
+            };
+            refreshHistPrice();
+            window.addEventListener('mg_prices_synced', refreshHistPrice);
+            window.addEventListener('storage', (e) => { if (!e || !e.key || e.key.includes('price')) refreshHistPrice(); });
+            if (typeof BroadcastChannel !== 'undefined') {
+                try {
+                    const bc = new BroadcastChannel('happynation_live_sync');
+                    bc.onmessage = (ev) => { if (ev.data && (ev.data.type === 'price_update' || ev.data.type === 'config_update')) { if (ev.data.chave === 'historico_escolar_price') localStorage.setItem('happynation_historico_escolar_price', ev.data.valor); refreshHistPrice(); } };
+                } catch(e) {}
             }
         });
     </script>
