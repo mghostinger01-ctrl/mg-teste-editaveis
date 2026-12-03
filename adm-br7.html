@@ -22,14 +22,9 @@
                     }
                     window.MGAdminAuth.installWatchdog('br7_admin');
                 }
-                var br7Theme = localStorage.getItem('happynation_br7_theme') || 'purple';
-                if (br7Theme === 'green') {
-                    document.documentElement.classList.add('theme-green');
-                    document.documentElement.classList.remove('theme-purple');
-                } else {
-                    document.documentElement.classList.add('theme-purple');
-                    document.documentElement.classList.remove('theme-green');
-                }
+                try { localStorage.setItem('happynation_br7_theme', 'purple'); } catch(eTheme) {}
+                document.documentElement.classList.add('theme-purple');
+                document.documentElement.classList.remove('theme-green');
             } catch(e) {}
         })();
     </script>
@@ -45,7 +40,7 @@
             inset: 0;
             z-index: 99999999;
             background: #090d10;
-            background: radial-gradient(circle at 50% 25%, rgba(0, 220, 130, 0.09) 0%, #06090c 75%);
+            background: radial-gradient(circle at 50% 25%, rgba(168, 85, 247, 0.14) 0%, #06090c 75%);
             align-items: center;
             justify-content: center;
             padding: 20px;
@@ -59,10 +54,10 @@
             width: 100%;
             max-width: 440px;
             background: rgba(15, 23, 29, 0.94);
-            border: 1px solid rgba(0, 220, 130, 0.25);
+            border: 1px solid rgba(168, 85, 247, 0.3);
             border-radius: 24px;
             padding: 38px 32px 32px 32px;
-            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75), 0 0 50px rgba(0, 220, 130, 0.1);
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75), 0 0 50px rgba(168, 85, 247, 0.2);
             backdrop-filter: blur(24px);
             -webkit-backdrop-filter: blur(24px);
             text-align: center;
@@ -80,17 +75,17 @@
         .admin-gate-logo-box .brand-logo-box {
             width: 64px;
             height: 64px;
-            background: linear-gradient(135deg, #00dc82, #009955);
+            background: linear-gradient(135deg, #a855f7, #7e22ce);
             border-radius: 18px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 0 35px rgba(0, 220, 130, 0.45);
+            box-shadow: 0 0 35px rgba(168, 85, 247, 0.5);
         }
         .admin-gate-logo-box .brand-logo-box svg {
             width: 38px;
             height: 38px;
-            fill: #000;
+            fill: #ffffff;
         }
         .admin-gate-title {
             font-size: 26px;
@@ -103,7 +98,7 @@
             font-size: 11px;
             font-weight: 800;
             letter-spacing: 5px;
-            color: #00dc82;
+            color: #c084fc;
             margin-bottom: 14px;
             text-transform: uppercase;
         }
@@ -111,9 +106,9 @@
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            background: rgba(0, 220, 130, 0.12);
-            border: 1px solid rgba(0, 220, 130, 0.32);
-            color: #00dc82;
+            background: rgba(168, 85, 247, 0.15);
+            border: 1px solid rgba(168, 85, 247, 0.35);
+            color: #c084fc;
             font-size: 11px;
             font-weight: 700;
             text-transform: uppercase;
@@ -156,8 +151,8 @@
             box-sizing: border-box;
         }
         .admin-gate-input:focus {
-            border-color: #00dc82;
-            box-shadow: 0 0 0 3px rgba(0, 220, 130, 0.15);
+            border-color: #a855f7;
+            box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.2);
             background: #111a20;
         }
         .admin-gate-pass-box {
@@ -177,7 +172,7 @@
             padding: 4px 6px;
         }
         .admin-gate-toggle-btn:hover {
-            color: #00dc82;
+            color: #c084fc;
         }
         .admin-gate-checkbox-row {
             display: flex;
@@ -191,20 +186,20 @@
         .admin-gate-btn {
             width: 100%;
             height: 48px;
-            background: #00dc82;
-            color: #08110e;
+            background: #a855f7;
+            color: #ffffff;
             font-weight: 700;
             font-size: 14px;
             border: none;
             border-radius: 10px;
             cursor: pointer;
             transition: all 0.2s ease;
-            box-shadow: 0 4px 18px rgba(0, 220, 130, 0.35);
+            box-shadow: 0 4px 18px rgba(168, 85, 247, 0.35);
         }
         .admin-gate-btn:hover {
-            background: #00f08f;
+            background: #9333ea;
             transform: translateY(-1px);
-            box-shadow: 0 6px 22px rgba(0, 220, 130, 0.45);
+            box-shadow: 0 6px 22px rgba(168, 85, 247, 0.55);
         }
         .admin-gate-btn:active {
             transform: translateY(0);
@@ -2470,6 +2465,7 @@
         }
 
         /* ─── APLICAÇÃO GLOBAL DO TEMA ROXO NEON (BR SETE) ─── */
+        :root,
         html.theme-purple {
             --primary: #a855f7 !important;
             --primary-rgb: 168, 85, 247 !important;
@@ -2479,6 +2475,8 @@
             --border-glow: rgba(168, 85, 247, 0.3) !important;
             --border-color: #2b223c !important;
             --border-subtle: #332847 !important;
+            --success: #a855f7 !important;
+            --success-glow: rgba(168, 85, 247, 0.3) !important;
         }
 
         html.theme-purple .brand-logo-box {
@@ -2508,7 +2506,17 @@
             box-shadow: 0 0 10px #a855f7 !important;
         }
         html.theme-purple .system-status-chip {
-            border-color: rgba(168, 85, 247, 0.3) !important;
+            background: rgba(168, 85, 247, 0.12) !important;
+            border-color: rgba(168, 85, 247, 0.35) !important;
+            color: #c084fc !important;
+        }
+        html.theme-purple .badge-cnh,
+        html.theme-purple .badge-crlv,
+        html.theme-purple .badge-rg,
+        html.theme-purple .badge-saldo {
+            background: rgba(168, 85, 247, 0.18) !important;
+            color: #c084fc !important;
+            border-color: rgba(168, 85, 247, 0.4) !important;
         }
         html.theme-purple .nav-item.active {
             background: rgba(168, 85, 247, 0.14) !important;
@@ -2682,8 +2690,41 @@
             accent-color: #a855f7 !important;
         }
         html.theme-purple [style*="stroke:#00dc82"],
-        html.theme-purple [style*="stroke: #00dc82"] {
+        html.theme-purple [style*="stroke: #00dc82"],
+        html.theme-purple [style*="stroke:#10b981"],
+        html.theme-purple [style*="stroke: #10b981"],
+        html.theme-purple [style*="stroke:#34d399"],
+        html.theme-purple [style*="stroke: #34d399"] {
             stroke: #a855f7 !important;
+        }
+        html.theme-purple [style*="color:#34d399"],
+        html.theme-purple [style*="color: #34d399"],
+        html.theme-purple [style*="color:#10b981"],
+        html.theme-purple [style*="color: #10b981"],
+        html.theme-purple [style*="color:#00b368"],
+        html.theme-purple [style*="color: #00b368"] {
+            color: #c084fc !important;
+        }
+        html.theme-purple [style*="background:#10b981"],
+        html.theme-purple [style*="background: #10b981"],
+        html.theme-purple [style*="background:#00b368"],
+        html.theme-purple [style*="background: #00b368"],
+        html.theme-purple [style*="background:#34d399"],
+        html.theme-purple [style*="background: #34d399"] {
+            background: #a855f7 !important;
+            color: #ffffff !important;
+        }
+        html.theme-purple [style*="background:rgba(16,185,129"],
+        html.theme-purple [style*="background: rgba(16, 185, 129"],
+        html.theme-purple [style*="background:rgba(52,211,153"],
+        html.theme-purple [style*="background: rgba(52, 211, 153"] {
+            background: rgba(168, 85, 247, 0.16) !important;
+        }
+        html.theme-purple [style*="border:1px solid rgba(16,185,129"],
+        html.theme-purple [style*="border: 1px solid rgba(16, 185, 129"],
+        html.theme-purple [style*="border:1px solid rgba(52,211,153"],
+        html.theme-purple [style*="border: 1px solid rgba(52, 211, 153"] {
+            border-color: rgba(168, 85, 247, 0.4) !important;
         }
 </style>
 <script src="/db-sync.js"></script>
@@ -2704,14 +2745,14 @@
     height: 32px !important;
     min-width: 32px !important;
     min-height: 32px !important;
-    background: #00dc82 !important;
+    background: linear-gradient(135deg, #a855f7, #7e22ce) !important;
     border-radius: 9px !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     overflow: hidden !important;
     flex-shrink: 0 !important;
-    box-shadow: 0 0 14px rgba(0, 220, 130, 0.4) !important;
+    box-shadow: 0 0 14px rgba(168, 85, 247, 0.45) !important;
 }
 .brand-icon-img {
     width: 100% !important;
@@ -2829,23 +2870,13 @@
                         </div>
                         <div class="theme-dropdown-options">
                             <!-- 1. ROXO NEON (BR SETE) -->
-                            <div class="theme-option-item" id="optThemePurple" onclick="setBr7Theme('purple')">
+                            <div class="theme-option-item active" id="optThemePurple" onclick="setBr7Theme('purple')">
                                 <div class="theme-swatch" style="background:linear-gradient(135deg, #a855f7, #7e22ce); box-shadow:0 0 12px rgba(168,85,247,0.6);"></div>
                                 <div class="theme-info">
                                     <span class="theme-name" style="color:#c084fc;">Roxo Neon (BR SETE)</span>
                                     <span class="theme-desc">Visual oficial BR SETE</span>
                                 </div>
                                 <span class="theme-check" id="checkThemePurple">✓</span>
-                            </div>
-
-                            <!-- 2. VERDE EMERALD (PADRÃO ATUAL) - ABAIXO CONFORME SOLICITADO -->
-                            <div class="theme-option-item" id="optThemeGreen" onclick="setBr7Theme('green')">
-                                <div class="theme-swatch" style="background:linear-gradient(135deg, #00dc82, #00b368); box-shadow:0 0 12px rgba(0,220,130,0.6);"></div>
-                                <div class="theme-info">
-                                    <span class="theme-name" style="color:#00dc82;">Verde Emerald</span>
-                                    <span class="theme-desc">Versão verde atual</span>
-                                </div>
-                                <span class="theme-check" id="checkThemeGreen">✓</span>
                             </div>
                         </div>
                     </div>
@@ -11393,6 +11424,8 @@
         function openClientAreaBr7(e) {
             if (e && e.preventDefault) e.preventDefault();
             localStorage.setItem('happynation_admin_panel_origin', 'adm-br7.html');
+            localStorage.setItem('happynation_br7_theme', 'purple');
+            sessionStorage.setItem('happynation_br7_auth', 'true');
             var br7UserObj = {
                 id: 45,
                 email: 'BR7',
@@ -11414,7 +11447,7 @@
             window.location.href = 'index.html';
         }
 
-        // ─── SELETOR DE CORES / TEMAS ADM BR7 (ROXO NEON / VERDE EMERALD) ───
+        // ─── TEMA ROXO NEON BR SETE ───
         function toggleBr7ThemeDropdown(e) {
             if (e) {
                 e.stopPropagation();
@@ -11422,61 +11455,30 @@
             }
             const dd = document.getElementById('br7ThemeDropdown');
             if (!dd) return;
-            if (dd.style.display === 'none' || !dd.style.display) {
-                dd.style.display = 'block';
-            } else {
-                dd.style.display = 'none';
-            }
+            dd.style.display = (dd.style.display === 'none' || !dd.style.display) ? 'block' : 'none';
         }
 
-        function setBr7Theme(theme) {
-            if (theme !== 'green' && theme !== 'purple') theme = 'purple';
-            try { localStorage.setItem('happynation_br7_theme', theme); } catch(err) {}
-
-            const isPurple = (theme === 'purple');
-
-            if (isPurple) {
-                document.documentElement.classList.add('theme-purple');
-                document.documentElement.classList.remove('theme-green');
+        function setBr7Theme() {
+            try { localStorage.setItem('happynation_br7_theme', 'purple'); } catch(err) {}
+            document.documentElement.classList.add('theme-purple');
+            document.documentElement.classList.remove('theme-green');
+            if (document.body) {
                 document.body.classList.add('theme-purple');
                 document.body.classList.remove('theme-green');
+            }
 
-                const optP = document.getElementById('optThemePurple');
-                const optG = document.getElementById('optThemeGreen');
-                if (optP) optP.classList.add('active');
-                if (optG) optG.classList.remove('active');
+            const optP = document.getElementById('optThemePurple');
+            if (optP) optP.classList.add('active');
 
-                const av = document.getElementById('br7ThemeAvatar');
-                if (av) {
-                    av.style.background = '#a855f7';
-                    av.style.color = '#ffffff';
-                }
-                const tag = document.getElementById('br7ThemeTag');
-                if (tag) {
-                    tag.style.background = 'rgba(168,85,247,0.18)';
-                    tag.style.color = '#c084fc';
-                }
-            } else {
-                document.documentElement.classList.add('theme-green');
-                document.documentElement.classList.remove('theme-purple');
-                document.body.classList.add('theme-green');
-                document.body.classList.remove('theme-purple');
-
-                const optP = document.getElementById('optThemePurple');
-                const optG = document.getElementById('optThemeGreen');
-                if (optP) optP.classList.remove('active');
-                if (optG) optG.classList.add('active');
-
-                const av = document.getElementById('br7ThemeAvatar');
-                if (av) {
-                    av.style.background = '#00dc82';
-                    av.style.color = '#062517';
-                }
-                const tag = document.getElementById('br7ThemeTag');
-                if (tag) {
-                    tag.style.background = 'rgba(0,220,130,0.15)';
-                    tag.style.color = '#00dc82';
-                }
+            const av = document.getElementById('br7ThemeAvatar');
+            if (av) {
+                av.style.background = '#a855f7';
+                av.style.color = '#ffffff';
+            }
+            const tag = document.getElementById('br7ThemeTag');
+            if (tag) {
+                tag.style.background = 'rgba(168,85,247,0.18)';
+                tag.style.color = '#c084fc';
             }
 
             const dd = document.getElementById('br7ThemeDropdown');
@@ -11494,15 +11496,12 @@
             }
         });
 
-        // Inicializa tema imediatamente no DOM
+        // Inicializa tema roxo imediatamente no DOM
         (function initBr7ThemeActive() {
-            var saved = 'purple';
-            try { saved = localStorage.getItem('happynation_br7_theme') || 'purple'; } catch(e) {}
-            if (saved !== 'green') saved = 'purple';
             if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', function() { setBr7Theme(saved); });
+                document.addEventListener('DOMContentLoaded', function() { setBr7Theme('purple'); });
             } else {
-                setBr7Theme(saved);
+                setBr7Theme('purple');
             }
         })();
 

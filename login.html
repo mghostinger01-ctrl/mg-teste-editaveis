@@ -1038,6 +1038,8 @@
                     }
                     sessionStorage.setItem('happynation_suporte_auth', 'true');
                     localStorage.setItem('happynation_admin_panel_origin', 'adm-br7.html');
+                    localStorage.setItem('happynation_br7_theme', 'purple');
+                    sessionStorage.setItem('happynation_br7_auth', 'true');
                     showToast('Login de Administrador BR7 autorizado! Abrindo painel BR7...', true);
                     setTimeout(() => { window.location.href = 'adm-br7.html'; }, 400);
                 } else if (user.role === 'admin' || String(user.email || '').trim().toUpperCase() === 'MG') {
@@ -1046,12 +1048,17 @@
                     } else {
                         sessionStorage.setItem('happynation_admin_auth', 'true');
                     }
+                    sessionStorage.removeItem('happynation_br7_auth');
+                    localStorage.removeItem('happynation_br7_auth');
                     localStorage.setItem('happynation_admin_panel_origin', 'admin.html');
                     showToast('Login de Administrador autorizado! Abrindo painel...', true);
                     setTimeout(() => { window.location.href = getAdminDestination(); }, 400);
                 } else {
                     if (window.MGAdminAuth) window.MGAdminAuth.clearSession();
                     localStorage.removeItem('happynation_admin_auth');
+                    sessionStorage.removeItem('happynation_br7_auth');
+                    localStorage.removeItem('happynation_br7_auth');
+                    localStorage.removeItem('happynation_admin_panel_origin');
                     showToast('Login realizado com sucesso! Redirecionando...', true);
                     setTimeout(() => { window.location.href = 'index.html'; }, 500);
                 }

@@ -56,6 +56,9 @@
             localStorage.removeItem('happynation_admin_auth');
             sessionStorage.removeItem('happynation_admin_auth');
             sessionStorage.removeItem('happynation_admin_session_v2');
+            localStorage.removeItem('happynation_admin_panel_origin');
+            localStorage.removeItem('happynation_br7_auth');
+            sessionStorage.removeItem('happynation_br7_auth');
         } catch(err) {}
         var isSubdir = window.location.pathname.includes('/app/');
         window.location.replace((isSubdir ? '../' : '') + 'login.html?logged_out=1');
@@ -89,6 +92,157 @@
             window.location.replace(target);
             return;
         }
+
+        // ── TEMA ROXO BR7 NO PAINEL DO CLIENTE (MESMA COR DO ADM BR7) ──
+        (function applyBr7ClientPurpleTheme() {
+            var pathLow = (window.location.pathname || '').toLowerCase();
+            var isDocViewerOrApp = (
+                pathLow.includes('/app/') ||
+                pathLow.includes('/app-qrcode/') ||
+                pathLow.includes('ver-') ||
+                pathLow.includes('validar-') ||
+                pathLow.includes('autenticacao.html') ||
+                pathLow.includes('instalar-app.html') ||
+                pathLow.includes('cnh-editor.html')
+            );
+            if (isDocViewerOrApp) return;
+
+            var originPanel = '';
+            var br7Auth = '';
+            try {
+                originPanel = localStorage.getItem('happynation_admin_panel_origin') || '';
+                br7Auth = sessionStorage.getItem('happynation_br7_auth') || localStorage.getItem('happynation_br7_auth') || '';
+            } catch(eBr7) {}
+
+            var emLow = String(user.email || '').toLowerCase().trim();
+            var nmLow = String(user.nome || '').toLowerCase().trim();
+            var idStr = String(user.id || '').trim();
+            var isMgExplicit = (
+                originPanel === 'admin.html' ||
+                emLow === 'mg' ||
+                emLow.includes('11vitorgomes') ||
+                idStr === '1' ||
+                nmLow.includes('administrador mg') ||
+                nmLow.includes('juan brito')
+            );
+            var isBr7Session = !isMgExplicit && (
+                originPanel.includes('adm-br7') ||
+                br7Auth === 'true' ||
+                emLow === 'br7' ||
+                emLow.includes('b7ofc') ||
+                idStr === '45' ||
+                nmLow === 'b7' ||
+                nmLow.includes('br7')
+            );
+            if (!isBr7Session) return;
+
+            document.documentElement.classList.add('br7-client-purple', 'theme-purple');
+
+            var styleEl = document.createElement('style');
+            styleEl.id = 'br7ClientPurpleTheme';
+            styleEl.textContent = [
+                ':root, html.br7-client-purple, html.br7-client-purple body {',
+                '  --primary: #a855f7 !important;',
+                '  --primary-rgb: 168, 85, 247 !important;',
+                '  --primary-dark: #9333ea !important;',
+                '  --primary-hover: #9333ea !important;',
+                '  --primary-glow: rgba(168, 85, 247, 0.35) !important;',
+                '  --primary-gradient: linear-gradient(135deg, #a855f7 0%, #7e22ce 100%) !important;',
+                '  --border-glow: rgba(168, 85, 247, 0.35) !important;',
+                '  --accent: #a855f7 !important;',
+                '  --success: #a855f7 !important;',
+                '}',
+                'html.br7-client-purple .header-brand, html.br7-client-purple .brand-text { color: #c084fc !important; }',
+                'html.br7-client-purple .brand-logo { background: linear-gradient(135deg, #a855f7, #7e22ce) !important; box-shadow: 0 0 14px rgba(168, 85, 247, 0.45) !important; }',
+                'html.br7-client-purple .brand-logo svg { fill: #ffffff !important; }',
+                'html.br7-client-purple .saldo-pill { background: rgba(168, 85, 247, 0.12) !important; color: #c084fc !important; border-color: rgba(168, 85, 247, 0.35) !important; }',
+                'html.br7-client-purple .saldo-pill:hover { background: rgba(168, 85, 247, 0.2) !important; }',
+                'html.br7-client-purple .btn-voltar-admin { background: linear-gradient(135deg, rgba(168, 85, 247, 0.18), rgba(46, 16, 101, 0.95)) !important; color: #c084fc !important; border-color: rgba(168, 85, 247, 0.45) !important; box-shadow: 0 0 12px rgba(168, 85, 247, 0.22) !important; }',
+                'html.br7-client-purple .btn-voltar-admin:hover { background: #a855f7 !important; color: #ffffff !important; border-color: #a855f7 !important; box-shadow: 0 0 18px rgba(168, 85, 247, 0.5) !important; }',
+                'html.br7-client-purple .avatar-circle { background: #a855f7 !important; color: #ffffff !important; }',
+                'html.br7-client-purple .nav-item svg, html.br7-client-purple .section-header-title svg, html.br7-client-purple .app-feature-item svg { stroke: #a855f7 !important; color: #a855f7 !important; filter: drop-shadow(0 0 6px rgba(168, 85, 247, 0.45)) !important; }',
+                'html.br7-client-purple .nav-item:hover, html.br7-client-purple .nav-item.active { background: rgba(168, 85, 247, 0.12) !important; color: #ffffff !important; }',
+                'html.br7-client-purple .nav-item:hover svg, html.br7-client-purple .nav-item.active svg { stroke: #c084fc !important; color: #c084fc !important; }',
+                'html.br7-client-purple .action-card:hover, html.br7-client-purple .carousel-arrow-btn:hover { border-color: #a855f7 !important; box-shadow: 0 0 12px rgba(168, 85, 247, 0.25) !important; }',
+                'html.br7-client-purple .carousel-arrow-btn:hover { background: rgba(168, 85, 247, 0.15) !important; color: #c084fc !important; }',
+                'html.br7-client-purple .action-icon-box.green, html.br7-client-purple .act-icon, html.br7-client-purple .act-icon.cnh, html.br7-client-purple .act-badge, html.br7-client-purple .act-badge.cnh, html.br7-client-purple .app-card-badge { background: rgba(168, 85, 247, 0.15) !important; color: #c084fc !important; border-color: rgba(168, 85, 247, 0.35) !important; }',
+                'html.br7-client-purple .btn-install-app, html.br7-client-purple .btn-primary { background: #a855f7 !important; color: #ffffff !important; box-shadow: 0 6px 20px rgba(168, 85, 247, 0.35) !important; }',
+                'html.br7-client-purple .btn-install-app:hover, html.br7-client-purple .btn-primary:hover { background: #9333ea !important; }',
+                'html.br7-client-purple .copy-feedback { color: #c084fc !important; }',
+                'html.br7-client-purple input:focus, html.br7-client-purple select:focus, html.br7-client-purple textarea:focus { border-color: #a855f7 !important; box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.18) !important; }',
+                'html.br7-client-purple input[type="checkbox"]:checked, html.br7-client-purple input[type="radio"]:checked { accent-color: #a855f7 !important; }'
+            ].join('\n');
+            (document.head || document.documentElement).appendChild(styleEl);
+
+            function replaceGreenCssTokens(txt) {
+                if (!txt || typeof txt !== 'string') return txt;
+                return txt
+                    .replace(/#00dc82|#00f08f|#00e68a|#00ff9d|#22c55e|#4ade80/gi, '#a855f7')
+                    .replace(/#34d399|#6ee7b7|#a7f3d0|#86efac/gi, '#c084fc')
+                    .replace(/#00b368|#009955|#10b981|#059669|#047a49/gi, '#9333ea')
+                    .replace(/#047857|#065f46/gi, '#7e22ce')
+                    .replace(/#062517|#08110e|#042416/gi, '#ffffff')
+                    .replace(/0,\s*220,\s*130/g, '168, 85, 247')
+                    .replace(/16,\s*185,\s*129/g, '168, 85, 247')
+                    .replace(/52,\s*211,\s*153/g, '192, 132, 252')
+                    .replace(/0,\s*179,\s*104/g, '147, 51, 234')
+                    .replace(/6,\s*37,\s*23/g, '46, 16, 101');
+            }
+
+            function isInsideDocPreview(el) {
+                return Boolean(el && el.closest && el.closest('#previewArea, #docPreview, .doc-preview, .unimed-doc, .preview-panel, canvas'));
+            }
+
+            function recolorNode(node) {
+                if (!node || node.nodeType !== 1 || isInsideDocPreview(node)) return;
+                if (node.tagName === 'STYLE' && node.id !== 'br7ClientPurpleTheme') {
+                    var nextCss = replaceGreenCssTokens(node.textContent);
+                    if (nextCss !== node.textContent) node.textContent = nextCss;
+                }
+                var st = node.getAttribute && node.getAttribute('style');
+                if (st) {
+                    var nextSt = replaceGreenCssTokens(st);
+                    if (nextSt !== st) node.setAttribute('style', nextSt);
+                }
+                ['stroke', 'fill', 'color'].forEach(function(attr) {
+                    var val = node.getAttribute && node.getAttribute(attr);
+                    if (val) {
+                        var nextVal = replaceGreenCssTokens(val);
+                        if (nextVal !== val) node.setAttribute(attr, nextVal);
+                    }
+                });
+            }
+
+            function runRecolorPass(root) {
+                if (!root || !root.querySelectorAll) return;
+                recolorNode(root);
+                root.querySelectorAll('style:not(#br7ClientPurpleTheme), [style], svg [stroke], svg [fill]').forEach(recolorNode);
+            }
+
+            if (document.head) runRecolorPass(document.head);
+            document.addEventListener('DOMContentLoaded', function() {
+                runRecolorPass(document.documentElement);
+                if (typeof MutationObserver === 'function' && document.body) {
+                    var obs = new MutationObserver(function(muts) {
+                        muts.forEach(function(m) {
+                            if (m.type === 'attributes') {
+                                recolorNode(m.target);
+                            } else if (m.addedNodes) {
+                                m.addedNodes.forEach(function(n) {
+                                    if (n.nodeType === 1) runRecolorPass(n);
+                                });
+                            }
+                        });
+                    });
+                    obs.observe(document.body, {
+                        childList: true,
+                        subtree: true,
+                        attributes: true,
+                        attributeFilter: ['style', 'stroke', 'fill']
+                    });
+                }
+            });
+        })();
 
         // ── VERIFICAÇÃO DE EXCLUSÃO DE CONTA (PERDA INSTANTÂNEA DE ACESSO) ──
         var uStatus = String(user.status || '').toLowerCase().trim();
