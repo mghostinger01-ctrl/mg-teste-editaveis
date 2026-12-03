@@ -168,6 +168,9 @@
                 'html.br7-client-purple .action-icon-box.green, html.br7-client-purple .act-icon, html.br7-client-purple .act-icon.cnh, html.br7-client-purple .act-badge, html.br7-client-purple .act-badge.cnh, html.br7-client-purple .app-card-badge { background: rgba(168, 85, 247, 0.15) !important; color: #c084fc !important; border-color: rgba(168, 85, 247, 0.35) !important; }',
                 'html.br7-client-purple .btn-install-app, html.br7-client-purple .btn-primary { background: #a855f7 !important; color: #ffffff !important; box-shadow: 0 6px 20px rgba(168, 85, 247, 0.35) !important; }',
                 'html.br7-client-purple .btn-install-app:hover, html.br7-client-purple .btn-primary:hover { background: #9333ea !important; }',
+                'html.br7-client-purple .welcome-hero-banner { background: linear-gradient(135deg, #a855f7 0%, #9333ea 48%, #7e22ce 100%) !important; box-shadow: 0 10px 30px -6px rgba(168, 85, 247, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.15) !important; }',
+                'html.br7-client-purple .welcome-hero-banner .welcome-title-row { color: #ffffff !important; }',
+                'html.br7-client-purple .welcome-hero-banner .welcome-subtitle { color: rgba(255, 255, 255, 0.9) !important; }',
                 'html.br7-client-purple .copy-feedback { color: #c084fc !important; }',
                 'html.br7-client-purple input:focus, html.br7-client-purple select:focus, html.br7-client-purple textarea:focus { border-color: #a855f7 !important; box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.18) !important; }',
                 'html.br7-client-purple input[type="checkbox"]:checked, html.br7-client-purple input[type="radio"]:checked { accent-color: #a855f7 !important; }'
@@ -177,12 +180,17 @@
             function replaceGreenCssTokens(txt) {
                 if (!txt || typeof txt !== 'string') return txt;
                 return txt
-                    .replace(/#00dc82|#00f08f|#00e68a|#00ff9d|#22c55e|#4ade80/gi, '#a855f7')
-                    .replace(/#34d399|#6ee7b7|#a7f3d0|#86efac/gi, '#c084fc')
+                    .replace(/#00dc82|#00f08f|#00f08e|#00e68a|#00ff9d|#22c55e|#00c473|#00d67d/gi, '#a855f7')
+                    .replace(/#34d399|#4ade80|#6ee7b7|#a7f3d0|#86efac/gi, '#c084fc')
                     .replace(/#00b368|#009955|#10b981|#059669|#047a49/gi, '#9333ea')
-                    .replace(/#047857|#065f46/gi, '#7e22ce')
+                    .replace(/#16a34a|#047857|#065f46/gi, '#7e22ce')
+                    .replace(/#1a3f2b/gi, '#2e1065')
                     .replace(/#062517|#08110e|#042416/gi, '#ffffff')
                     .replace(/0,\s*220,\s*130/g, '168, 85, 247')
+                    .replace(/34,\s*197,\s*94/g, '168, 85, 247')
+                    .replace(/22,\s*163,\s*74/g, '126, 34, 206')
+                    .replace(/74,\s*222,\s*128/g, '192, 132, 252')
+                    .replace(/5,\s*150,\s*105/g, '147, 51, 234')
                     .replace(/0,\s*200,\s*110/g, '147, 51, 234')
                     .replace(/0,\s*180,\s*100/g, '126, 34, 206')
                     .replace(/200,\s*255,\s*230/g, '245, 220, 255')
