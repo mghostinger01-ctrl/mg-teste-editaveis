@@ -2434,8 +2434,8 @@
 
                 <div class="admin-gate-checkbox-row">
                     <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-                        <input type="checkbox" id="adminGateRemember" style="accent-color:#00dc82; width:15px; height:15px;">
-                        <span>Lembrar nesta sessão</span>
+                        <input type="checkbox" id="adminGateRemember" style="accent-color:#a855f7; width:15px; height:15px;">
+                        <span>Lembrar login neste dispositivo</span>
                     </label>
                 </div>
 
@@ -10930,9 +10930,11 @@
         function concederAcessoAdmin(adminEmail, remember) {
             showAdminGateMsg('Acesso concedido com sucesso! Abrindo painel...', false);
 
-            // Salva apenas usuario se lembrar marcado; NUNCA salva bypass em localStorage
+            // Salva o identificador e mantém a sessão admin persistida se 'Lembrar' estiver marcado
             if (remember) {
-                localStorage.setItem('happynation_admin_saved_user', adminEmail);
+                localStorage.setItem('happynation_br7_saved_user', adminEmail);
+            } else {
+                localStorage.removeItem('happynation_br7_saved_user');
             }
             localStorage.removeItem('happynation_admin_auth');
             sessionStorage.setItem('happynation_suporte_auth', 'true');
@@ -10955,7 +10957,7 @@
                 if (found) br7UserObj = Object.assign({}, found, { logged: true });
             }
             if (window.MGAdminAuth) {
-                window.MGAdminAuth.issueSession('br7_admin', br7UserObj);
+                window.MGAdminAuth.issueSession('br7_admin', br7UserObj, remember);
             } else {
                 sessionStorage.setItem('happynation_admin_auth', 'true');
             }
@@ -11013,6 +11015,9 @@
                 if (passInp) passInp.value = '';
                 var uInput = document.getElementById('adminGateUser');
                 if (uInput) uInput.value = '';
+                if (window.MGAdminAuth && window.MGAdminAuth.restoreSavedGateUser) {
+                    window.MGAdminAuth.restoreSavedGateUser('adminGateUser', 'adminGateRemember', 'happynation_br7_saved_user');
+                }
 
                 // Aplica logo customizado no gate do admin se houver
                 var rawCfg = localStorage.getItem('happynation_config');

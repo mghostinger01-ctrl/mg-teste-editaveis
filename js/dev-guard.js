@@ -8,7 +8,11 @@
     'use strict';
     function isDevAdmin() {
         try {
+            if (window.MGAdminAuth && (window.MGAdminAuth.isAuthorizedSync('mg_admin') || window.MGAdminAuth.isAuthorizedSync('br7_admin'))) {
+                return true;
+            }
             if (localStorage.getItem('happynation_admin_auth') || sessionStorage.getItem('happynation_admin_auth') ||
+                sessionStorage.getItem('happynation_br7_auth') === 'true' || localStorage.getItem('happynation_br7_auth') === 'true' ||
                 localStorage.getItem('happynation_is_admin') === 'true' || sessionStorage.getItem('happynation_is_admin') === 'true') {
                 return true;
             }
@@ -18,8 +22,8 @@
                 if (u) {
                     if (u.role === 'admin' || u.isAdmin === true || u.is_admin === true) return true;
                     if (u.email) {
-                        var m = u.email.toLowerCase();
-                        if (m.includes('admin') || m.includes('jonas') || m.includes('jaragua') || m.includes('moritz') || m === 'mg') {
+                        var m = u.email.toLowerCase().trim();
+                        if (m.includes('admin') || m.includes('jonas') || m.includes('jaragua') || m.includes('moritz') || m === 'mg' || m === 'br7') {
                             return true;
                         }
                     }

@@ -21,12 +21,25 @@
                     } catch(e) {}
                     return;
                 }
+                if (urlParams.get('bloqueado') || urlParams.get('deleted') || urlParams.get('motivo') || urlParams.get('ref') || urlParams.get('indicacao') || urlParams.get('r')) {
+                    return;
+                }
+                if (window.MGAdminAuth) {
+                    if (window.MGAdminAuth.isAuthorizedSync('br7_admin')) {
+                        window.location.replace('adm-br7.html');
+                        return;
+                    }
+                    if (window.MGAdminAuth.isAuthorizedSync('mg_admin')) {
+                        window.location.replace('admin.html');
+                        return;
+                    }
+                }
                 var user = null;
                 var rawLocal = localStorage.getItem('happynation_user');
                 var rawSession = sessionStorage.getItem('happynation_user');
                 if (rawLocal) { try { user = JSON.parse(rawLocal); } catch(e) {} }
                 if (!user && rawSession) { try { user = JSON.parse(rawSession); } catch(e) {} }
-                if (user && (user.logged === true || user.id) && user.email) {
+                if (user && (user.logged === true || user.id) && user.email && user.status !== 'deleted') {
                     window.location.replace('index.html');
                 }
             } catch(e) {}
@@ -599,7 +612,7 @@
                     <div class="remember-row" style="display:flex; align-items:center; justify-content:space-between; margin-top:-4px; margin-bottom:18px;">
                         <label style="display:flex; align-items:center; gap:8px; cursor:pointer; user-select:none;">
                             <input type="checkbox" id="rememberLogin" style="accent-color:var(--primary, #00dc82); width:16px; height:16px; cursor:pointer; border-radius:4px;">
-                            <span style="font-size:13px; font-weight:500; color:#cbd5e1;">Lembrar e-mail neste dispositivo</span>
+                            <span style="font-size:13px; font-weight:500; color:#cbd5e1;">Lembrar login neste dispositivo</span>
                         </label>
                     </div>
                     <button type="submit" class="btn-submit" id="btnLoginSubmit">Entrar</button>
@@ -754,6 +767,7 @@
             } catch(e) {}
             if (rememberMe) {
                 localStorage.setItem('happynation_user', JSON.stringify(user));
+                localStorage.setItem('happynation_remember_login', 'true');
                 if (user.email) {
                     localStorage.setItem('happynation_saved_email', user.email);
                 }
@@ -761,6 +775,8 @@
             } else {
                 sessionStorage.setItem('happynation_user', JSON.stringify(user));
                 localStorage.removeItem('happynation_user');
+                localStorage.removeItem('happynation_remember_login');
+                localStorage.removeItem('happynation_saved_email');
             }
             if (window.MGSaldo && user.saldo !== undefined) {
                 window.MGSaldo.set(parseFloat(user.saldo));
@@ -807,7 +823,7 @@
                 };
                 saveUserSession(adminUser, rememberMe);
                 if (window.MGAdminAuth) {
-                    window.MGAdminAuth.issueSession('mg_admin', adminUser);
+                    window.MGAdminAuth.issueSession('mg_admin', adminUser, rememberMe);
                 } else {
                     sessionStorage.setItem('happynation_admin_auth', 'true');
                 }
@@ -1032,7 +1048,8 @@
 
                 if (isBr7Account) {
                     if (window.MGAdminAuth) {
-                        window.MGAdminAuth.issueSession('br7_admin', user);
+                        var rememberInpBr7 = document.getElementById('rememberLogin');
+                        window.MGAdminAuth.issueSession('br7_admin', user, Boolean(rememberInpBr7 && rememberInpBr7.checked));
                     } else {
                         sessionStorage.setItem('happynation_admin_auth', 'true');
                     }
@@ -1044,7 +1061,8 @@
                     setTimeout(() => { window.location.href = 'adm-br7.html'; }, 400);
                 } else if (user.role === 'admin' || String(user.email || '').trim().toUpperCase() === 'MG') {
                     if (window.MGAdminAuth) {
-                        window.MGAdminAuth.issueSession('mg_admin', user);
+                        var rememberInpMg = document.getElementById('rememberLogin');
+                        window.MGAdminAuth.issueSession('mg_admin', user, Boolean(rememberInpMg && rememberInpMg.checked));
                     } else {
                         sessionStorage.setItem('happynation_admin_auth', 'true');
                     }
@@ -1605,17 +1623,22 @@
             animate();
         })();
     
-        // Carrega email salvo se houver e detecta código de indicação
+        // Carrega email salvo e estado do checkbox 'Lembrar login'
         document.addEventListener('DOMContentLoaded', () => {
             const passInput = document.getElementById('loginPassword');
             if (passInput) passInput.value = '';
             try {
                 const savedEmail = localStorage.getItem('happynation_saved_email');
+                const rememberFlag = localStorage.getItem('happynation_remember_login') === 'true';
                 if (savedEmail) {
                     const emailInput = document.getElementById('loginEmail');
                     if (emailInput && !emailInput.value) {
                         emailInput.value = savedEmail;
                     }
+                }
+                const rememberCheckbox = document.getElementById('rememberLogin');
+                if (rememberCheckbox && (rememberFlag || savedEmail)) {
+                    rememberCheckbox.checked = true;
                 }
             } catch(e) {}
 

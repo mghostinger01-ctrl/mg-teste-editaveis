@@ -56,6 +56,7 @@
             localStorage.removeItem('happynation_admin_auth');
             sessionStorage.removeItem('happynation_admin_auth');
             sessionStorage.removeItem('happynation_admin_session_v2');
+            localStorage.removeItem('happynation_admin_session_persist_v2');
             localStorage.removeItem('happynation_admin_panel_origin');
             localStorage.removeItem('happynation_br7_auth');
             sessionStorage.removeItem('happynation_br7_auth');

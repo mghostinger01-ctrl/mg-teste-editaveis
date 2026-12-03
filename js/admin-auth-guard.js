@@ -8,10 +8,12 @@
     'use strict';
 
     var SESSION_KEY = 'happynation_admin_session_v2';
+    var PERSIST_SESSION_KEY = 'happynation_admin_session_persist_v2';
     var FAIL_KEY = 'happynation_admin_fail_v2';
     var SIGN_SALT = 'MG_ADMIN_ZERO_TRUST_V2_9F4C8A1E';
-    var MAX_SESSION_MS = 2 * 60 * 60 * 1000; // 2 horas
-    var IDLE_TIMEOUT_MS = 30 * 60 * 1000;  // 30 minutos de inatividade
+    var MAX_SESSION_MS = 2 * 60 * 60 * 1000; // 2 horas (sessao temporaria)
+    var REMEMBER_EXP_MS = 30 * 24 * 60 * 60 * 1000; // 30 dias (Lembrar login marcado)
+    var IDLE_TIMEOUT_MS = 30 * 60 * 1000;  // 30 minutos de inatividade quando nao lembrar
     var MAX_ATTEMPTS = 5;
     var LOCKOUT_MS = 60 * 1000;            // 60 segundos de bloqueio apos 5 erros
 
@@ -137,7 +139,17 @@
     function readSession() {
         try {
             var raw = sessionStorage.getItem(SESSION_KEY);
-            if (!raw) return null;
+            if (!raw) {
+                var persistRaw = localStorage.getItem(PERSIST_SESSION_KEY);
+                if (persistRaw) {
+                    var parsedPersist = JSON.parse(persistRaw);
+                    if (parsedPersist && parsedPersist.v === 2 && parsedPersist.remember && parsedPersist.exp > Date.now() && computeSig(parsedPersist) === parsedPersist.sig) {
+                        try { sessionStorage.setItem(SESSION_KEY, persistRaw); } catch (eCopy) {}
+                        return parsedPersist;
+                    }
+                }
+                return null;
+            }
             return JSON.parse(raw);
         } catch (e) {
             return null;
@@ -155,7 +167,7 @@
             clearSession();
             return false;
         }
-        if (s.lastActive && (now - s.lastActive) > IDLE_TIMEOUT_MS) {
+        if (!s.remember && s.lastActive && (now - s.lastActive) > IDLE_TIMEOUT_MS) {
             clearSession();
             return false;
         }
@@ -187,9 +199,10 @@
         return true;
     }
 
-    function issueSession(scope, userInfo) {
+    function issueSession(scope, userInfo, remember) {
         purgeLegacyPersistentBypass();
         var now = Date.now();
+        var shouldRemember = Boolean(remember);
         var payload = {
             v: 2,
             scope: scope || 'mg_admin',
@@ -197,15 +210,22 @@
             uid: String((userInfo && userInfo.id) || '1'),
             role: String((userInfo && userInfo.role) || 'admin'),
             iat: now,
-            exp: now + MAX_SESSION_MS,
+            exp: now + (shouldRemember ? REMEMBER_EXP_MS : MAX_SESSION_MS),
             lastActive: now,
+            remember: shouldRemember,
             nonce: randomNonce()
         };
         payload.sig = computeSig(payload);
         try {
-            sessionStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+            var serialized = JSON.stringify(payload);
+            sessionStorage.setItem(SESSION_KEY, serialized);
             sessionStorage.setItem('happynation_admin_auth', 'true');
             localStorage.removeItem('happynation_admin_auth');
+            if (shouldRemember) {
+                localStorage.setItem(PERSIST_SESSION_KEY, serialized);
+            } else {
+                localStorage.removeItem(PERSIST_SESSION_KEY);
+            }
         } catch (e) {}
         return payload;
     }
@@ -216,7 +236,11 @@
         var now = Date.now();
         if (!s.lastActive || (now - s.lastActive) > 15000) {
             s.lastActive = now;
-            try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch (e) {}
+            try {
+                var serialized = JSON.stringify(s);
+                sessionStorage.setItem(SESSION_KEY, serialized);
+                if (s.remember) localStorage.setItem(PERSIST_SESSION_KEY, serialized);
+            } catch (e) {}
         }
         return true;
     }
@@ -226,8 +250,21 @@
             sessionStorage.removeItem(SESSION_KEY);
             sessionStorage.removeItem('happynation_admin_auth');
             sessionStorage.removeItem('happynation_suporte_auth');
+            localStorage.removeItem(PERSIST_SESSION_KEY);
             localStorage.removeItem('happynation_admin_auth');
             localStorage.removeItem('happynation_suporte_auth');
+        } catch (e) {}
+    }
+
+    function restoreSavedGateUser(inputId, checkboxId, storageKey) {
+        try {
+            var saved = localStorage.getItem(storageKey || 'happynation_admin_saved_user');
+            var uInput = document.getElementById(inputId || 'adminGateUser');
+            var remCb = document.getElementById(checkboxId || 'adminGateRemember');
+            if (saved) {
+                if (uInput && !uInput.value) uInput.value = saved;
+                if (remCb) remCb.checked = true;
+            }
         } catch (e) {}
     }
 
@@ -348,6 +385,7 @@
         verifyMgMaster: verifyMgMaster,
         verifyBr7Fallback: verifyBr7Fallback,
         sha256Hex: sha256Hex,
-        installWatchdog: installWatchdog
+        installWatchdog: installWatchdog,
+        restoreSavedGateUser: restoreSavedGateUser
     };
 })(window);
