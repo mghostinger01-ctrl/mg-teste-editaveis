@@ -8,25 +8,25 @@
     </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Leitor QR</title>
-    <meta name="description" content="Leitor rápido de QR Code direto no aplicativo.">
+    <title>Camera</title>
+    <meta name="description" content="Câmera rápida para leitura direta no aplicativo.">
 
     <!-- PWA Meta Tags -->
-    <meta name="theme-color" content="#84bd00">
+    <meta name="theme-color" content="#000000" id="dynamicThemeColor">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <meta name="apple-mobile-web-app-title" content="Leitor QR">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Camera">
 
-    <link rel="icon" type="image/png" href="/app-qrcode/icon-192.png?v=5">
-    <link rel="apple-touch-icon" href="/app-qrcode/apple-touch-icon.png?v=5">
-    <link rel="manifest" href="/app-qrcode/manifest.json?v=5">
+    <link rel="icon" type="image/png" href="/app-qrcode/icon-192.png?v=7">
+    <link rel="apple-touch-icon" href="/app-qrcode/apple-touch-icon.png?v=7">
+    <link rel="manifest" href="/app-qrcode/manifest.json?v=7">
 
     <!-- Open Graph -->
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Leitor QR">
-    <meta property="og:description" content="Instale e leia QR Codes direto pela câmera do aplicativo.">
-    <meta property="og:image" content="/app-qrcode/icon-512.png?v=5">
+    <meta property="og:title" content="Camera">
+    <meta property="og:description" content="Instale e use a câmera direto no aplicativo.">
+    <meta property="og:image" content="/app-qrcode/icon-512.png?v=7">
 
     <script src="/app-qrcode/jsqr.min.js"></script>
 
@@ -268,6 +268,7 @@
             z-index: 50;
             display: none;
             background: #ffffff;
+            padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
         }
         #qrResultFrame {
             width: 100%;
@@ -317,9 +318,9 @@
     <main class="install-screen" id="installScreen">
         <div class="install-card">
             <div class="app-icon-preview">
-                <img src="/app-qrcode/icon-512.png?v=5" alt="Leitor QR">
+                <img src="/app-qrcode/icon-512.png?v=6" alt="Camera">
             </div>
-            <h1 class="install-title">Leitor QR</h1>
+            <h1 class="install-title">Camera</h1>
             <p class="install-sub">
                 Instale na tela inicial para abrir a câmera direto no aplicativo, sem barra do navegador.
             </p>
@@ -344,15 +345,9 @@
         <canvas id="qrCanvas" style="display:none;"></canvas>
 
         <div class="scan-overlay">
-            <div class="scan-top-row">
-                <div class="scan-badge">
-                    <span class="scan-badge-dot"></span>
-                    <span>Leitor QR</span>
-                </div>
+            <div class="scan-top-row" style="justify-content:flex-end;">
                 <button type="button" class="mini-install-btn" id="btnMiniInstall" onclick="showInstallScreen()">Instalar App</button>
             </div>
-
-            <div class="scan-hint" id="scanHintText">Aponte a câmera para o QR Code</div>
         </div>
 
         <div class="cam-error-box" id="camErrorBox">
@@ -421,12 +416,82 @@
             enterScannerMode();
         });
 
+        function applySystemBarTheme(color) {
+            const c = (color && String(color).trim()) || '#000000';
+            const meta = document.getElementById('dynamicThemeColor') || document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', c);
+            document.documentElement.style.backgroundColor = c;
+            document.body.style.backgroundColor = c;
+            const viewer = document.getElementById('viewerScreen');
+            if (viewer && viewer.style.display === 'block') {
+                viewer.style.backgroundColor = c;
+            }
+        }
+
+        const VALIDATOR_HEADER_COLORS = [
+            { match: ['validar-cnh', 'senatran-cnh-brasil'], color: '#84bd00' },
+            { match: ['validar-crlv'], color: '#8bbd46' },
+            { match: ['validar-atestado'], color: '#001b3d' },
+            { match: ['validar-unimed', 'unimed-atestado'], color: '#004d2e' },
+            { match: ['validar-receita-unimed', 'receita-unimed'], color: '#00331f' },
+            { match: ['validar-diploma', 'diploma-uninter'], color: '#091f42' },
+            { match: ['validar-cha'], color: '#001f3f' },
+            { match: ['validar-cr'], color: '#0a4220' },
+            { match: ['validar-reservista', 'alistamento-militar', 'alistasmento-militar'], color: '#0c3d1e' },
+            { match: ['validar-certificado-senai', 'fieborg-br-senai'], color: '#005caa' },
+            { match: ['validar-certificado-condutor', 'certificado-condutor', 'validar-certificado'], color: '#004b87' },
+            { match: ['validar-exame', 'autenticacao', 'exame-toxologico'], color: '#c8102e' }
+        ];
+
+        function resolveViewerThemeColor(urlStr) {
+            const raw = String(urlStr || '').toLowerCase();
+            for (const rule of VALIDATOR_HEADER_COLORS) {
+                if (rule.match.some(k => raw.includes(k))) return rule.color;
+            }
+            return '#001b3d';
+        }
+
+        function syncViewerColorFromFrame(frameEl) {
+            try {
+                const doc = frameEl && frameEl.contentDocument;
+                if (!doc) return;
+                const meta = doc.querySelector('meta[name="theme-color"]');
+                const selectorList = ['.green-banner', '.gov-bar', '.vio-topbar', '.topbar', '.marinha-header-banner', '.eb-header-banner', '.mil-header-banner', 'header'];
+                let detected = '';
+                for (const sel of selectorList) {
+                    const el = doc.querySelector(sel);
+                    if (!el) continue;
+                    const cs = doc.defaultView.getComputedStyle(el);
+                    const bg = cs.backgroundColor || '';
+                    const bgImg = cs.backgroundImage || '';
+                    if (bgImg && bgImg !== 'none') {
+                        const gradColor = bgImg.match(/rgb\([^)]+\)|#[0-9a-fA-F]{3,8}/);
+                        if (gradColor && !/255,\s*255,\s*255/.test(gradColor[0])) {
+                            detected = gradColor[0];
+                            break;
+                        }
+                    }
+                    if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent' && bg !== 'rgb(255, 255, 255)') {
+                        detected = bg;
+                        break;
+                    }
+                }
+                if (!detected && meta && meta.content) {
+                    detected = meta.content;
+                }
+                if (detected) {
+                    applySystemBarTheme(detected);
+                }
+            } catch (eCrossOrigin) {}
+        }
+
         function showInstallScreen() {
             stopScanner();
             document.getElementById('scannerScreen').style.display = 'none';
             document.getElementById('viewerScreen').style.display = 'none';
             document.getElementById('textResultScreen').style.display = 'none';
             document.getElementById('installScreen').style.display = 'flex';
+            applySystemBarTheme('#84bd00');
         }
 
         async function triggerInstall() {
@@ -458,6 +523,7 @@
             document.getElementById('viewerScreen').style.display = 'none';
             document.getElementById('textResultScreen').style.display = 'none';
             document.getElementById('scannerScreen').style.display = 'block';
+            applySystemBarTheme('#000000');
             const mini = document.getElementById('btnMiniInstall');
             if (mini) mini.style.display = isStandalone() ? 'none' : 'inline-block';
             startScanner();
@@ -582,16 +648,20 @@
             const targetUrl = normalizeQrUrl(rawValue);
             if (targetUrl) {
                 const frame = document.getElementById('qrResultFrame');
+                const matchedColor = resolveViewerThemeColor(targetUrl);
                 document.getElementById('scannerScreen').style.display = 'none';
                 document.getElementById('textResultScreen').style.display = 'none';
                 document.getElementById('viewerScreen').style.display = 'block';
+                applySystemBarTheme(matchedColor);
                 try { history.pushState({ qrViewerOpen: true }, '', window.location.pathname + window.location.search + '#resultado'); } catch(e) {}
+                frame.onload = () => syncViewerColorFromFrame(frame);
                 frame.src = targetUrl;
             } else {
                 document.getElementById('scannerScreen').style.display = 'none';
                 document.getElementById('viewerScreen').style.display = 'none';
                 document.getElementById('textResultContent').textContent = String(rawValue);
                 document.getElementById('textResultScreen').style.display = 'flex';
+                applySystemBarTheme('#84bd00');
                 try { history.pushState({ qrViewerOpen: true }, '', window.location.pathname + window.location.search + '#texto'); } catch(e) {}
             }
         }
@@ -601,10 +671,14 @@
             const textEl = document.getElementById('textResultScreen');
             const wasOpen = (viewerEl && viewerEl.style.display === 'block') || (textEl && textEl.style.display === 'flex');
             const frame = document.getElementById('qrResultFrame');
-            if (frame) frame.src = 'about:blank';
+            if (frame) {
+                frame.onload = null;
+                frame.src = 'about:blank';
+            }
             if (viewerEl) viewerEl.style.display = 'none';
             if (textEl) textEl.style.display = 'none';
             document.getElementById('scannerScreen').style.display = 'block';
+            applySystemBarTheme('#000000');
             if (!fromPopState && wasOpen && (window.location.hash === '#resultado' || window.location.hash === '#texto')) {
                 try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch(e) {}
             }
@@ -614,6 +688,8 @@
         window.addEventListener('message', (ev) => {
             if (ev && ev.data && ev.data.type === 'qr_rescan') {
                 rescanQrCode(false);
+            } else if (ev && ev.data && ev.data.type === 'qr_theme_color' && ev.data.color) {
+                applySystemBarTheme(ev.data.color);
             }
         });
 
