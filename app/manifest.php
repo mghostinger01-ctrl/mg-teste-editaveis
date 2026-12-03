@@ -32,13 +32,13 @@ $manifest = [
     "description" => "Carteira Digital de Trânsito Oficial",
     "icons" => [
         [
-            "src" => "icon-192.png",
+            "src" => "icon-192.png?v=5",
             "sizes" => "192x192",
             "type" => "image/png",
             "purpose" => "any maskable"
         ],
         [
-            "src" => "icon-512.png",
+            "src" => "icon-512.png?v=5",
             "sizes" => "512x512",
             "type" => "image/png",
             "purpose" => "any maskable"

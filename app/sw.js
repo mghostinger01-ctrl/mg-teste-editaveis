@@ -1,11 +1,11 @@
 // Service Worker Oficial para PWA CNH Digital
-const CACHE_NAME = 'cnh-digital-v3';
+const CACHE_NAME = 'cnh-digital-v5';
 const ASSETS_TO_CACHE = [
     './',
     './index.html',
-    './manifest.json',
-    './icon-192.png',
-    './icon-512.png',
+    './manifest.json?v=5',
+    './icon-192.png?v=5',
+    './icon-512.png?v=5',
     './apple-touch-icon.png',
     './favicon.png'
 ];

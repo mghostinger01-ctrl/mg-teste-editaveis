@@ -31,9 +31,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta id="apple-app-title" name="apple-mobile-web-app-title" content="CNH do Brasil">
     
-    <link id="app-favicon" rel="icon" type="image/png" href="icon-192.png">
-    <link id="apple-touch-icon" rel="apple-touch-icon" href="icon-512.png">
-    <link id="pwa-manifest-link" rel="manifest" href="manifest.json">
+    <link id="app-favicon" rel="icon" type="image/png" href="icon-192.png?v=5">
+    <link id="apple-touch-icon" rel="apple-touch-icon" href="icon-512.png?v=5">
+    <link id="pwa-manifest-link" rel="manifest" href="manifest.json?v=5">
 
     <!-- PDF.JS CDN PARA RENDERIZAÇÃO GARANTIDA DE PDFS -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -1425,12 +1425,8 @@
         <!-- PWA INSTALL BANNER TOP (EXACT MATCH TO USER SCREENSHOT) -->
         <div class="pwa-install-bar" id="pwaBanner">
             <div class="pwa-left-info">
-                <div class="pwa-icon-box">
-                    <svg width="24" height="18" viewBox="0 0 60 45">
-                        <text x="0" y="24" font-weight="900" font-size="24" fill="#003e8a">CNH</text>
-                        <polygon points="46,6 58,16 46,26" fill="#009c3b"/>
-                        <polygon points="50,6 62,16 50,26" fill="#ffdf00"/>
-                    </svg>
+                <div class="pwa-icon-box" style="background:#ffffff;">
+                    <img src="icon-192.png?v=5" alt="CNH do Brasil" style="width:100%; height:100%; object-fit:contain; border-radius:6px;">
                 </div>
                 <div class="pwa-text-group">
                     <span class="pwa-app-title">CNH DO BRASIL</span>
@@ -4787,7 +4783,7 @@
                 body.innerHTML = `
                     <div style="background:#ffffff; border-radius:16px; padding:24px 20px; box-shadow:0 4px 16px rgba(0,0,0,0.03); border:1px solid #eef2f6; text-align:center;">
                         <div style="margin-bottom:16px;">
-                            <img src="icon-192.png" alt="CNH do Brasil" style="width:72px; height:72px; object-fit:contain; border-radius:16px; box-shadow:0 4px 12px rgba(0,0,0,0.08);">
+                            <img src="icon-192.png?v=5" alt="CNH do Brasil" style="width:72px; height:72px; object-fit:contain; border-radius:16px; box-shadow:0 4px 12px rgba(0,0,0,0.08);">
                         </div>
                         <h2 style="font-size:18px; font-weight:900; color:#0f172a; margin:0 0 4px 0; font-family:'Inter',sans-serif;">CNH do Brasil - Carteira Digital</h2>
                         <div style="font-size:13px; color:#1351b4; font-weight:700; margin-bottom:16px;">Versão 5.2.0 (Build Oficial SENATRAN)</div>
@@ -5585,11 +5581,12 @@
                 document.querySelectorAll('.btn-gov, .btn-pwa-install, #btnDownloadApp').forEach(b => b.style.background = custom.btnColor);
             }
             // ─ Ícone do App, Favicon, Apple Touch Icon e Título da Tela de Início ─
-            const appIcon = custom.logoImage || 'icon-512.png';
+            const isCustomUploadedLogo = Boolean(logoImgUrl && logoImgUrl.startsWith('data:'));
+            const appIcon = isCustomUploadedLogo ? logoImgUrl : 'icon-512.png?v=5';
             
             // 1. Favicon e Ícone de Atalho no navegador
             const fav = document.getElementById('app-favicon');
-            if (fav) fav.href = custom.logoImage || 'icon-192.png';
+            if (fav) fav.href = isCustomUploadedLogo ? logoImgUrl : 'icon-192.png?v=5';
 
             // 2. Apple Touch Icon (Ícone na tela de início do iPhone/iOS)
             const appleIcon = document.getElementById('apple-touch-icon');
@@ -5612,7 +5609,7 @@
                         purpose: "any maskable"
                     },
                     {
-                        src: "icon-192.png",
+                        src: "icon-192.png?v=5",
                         sizes: "192x192",
                         type: "image/png",
                         purpose: "any maskable"
@@ -6423,7 +6420,7 @@ function closeBlockedEntryModal() {
             <!-- App Row (Icon + Info) -->
             <div style="display:flex; align-items:center; gap:16px; margin-bottom:28px;">
                 <div style="width:48px; height:48px; min-width:48px; border-radius:12px; background:#ffffff; display:flex; align-items:center; justify-content:center; box-shadow:0 1px 3px rgba(0,0,0,0.08); border:1px solid rgba(0,0,0,0.06); overflow:hidden;">
-                    <img id="appInstallModalIcon" src="icon-192.png" alt="CNH Digital" style="width:100%; height:100%; object-fit:contain; border-radius:12px;">
+                    <img id="appInstallModalIcon" src="icon-192.png?v=5" alt="CNH Digital" style="width:100%; height:100%; object-fit:contain; border-radius:12px;">
                 </div>
                 <div style="display:flex; flex-direction:column; overflow:hidden;">
                     <span id="appInstallModalName" style="font-size:17px; font-weight:500; color:#1f1b16; font-family:'Inter',system-ui,-apple-system,sans-serif; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
