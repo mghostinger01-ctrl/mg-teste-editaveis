@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Central de Aplicativos — Instalar App</title>
+    <meta name="theme-color" content="#ffffff">
+    <link rel="icon" type="image/png" href="app/icon-192.png?v=5">
+    <link rel="apple-touch-icon" href="app/icon-512.png?v=5">
+    <link rel="manifest" href="app/manifest.json?v=5">
+    <script src="js/supabase-client.js"></script>
+    <style>
+        :root {
+            --bg: #ffffff;
+            --surface: #f8f9fa;
+            --border: #e5e7eb;
+            --text: #1f1f1f;
+            --muted: #5f6368;
+            --emerald: #01875f;
+            --emerald-hover: #016e4d;
+            --emerald-soft: #e6f4ea;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            background: #f1f3f4;
+            color: var(--text);
+            font-family: "Inter", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            line-height: 1.5;
+        }
+        .page-shell {
+            max-width: 560px;
+            min-height: 100vh;
+            margin: 0 auto;
+            background: var(--bg);
+            box-shadow: 0 0 32px rgba(0, 0, 0, 0.06);
+            padding-bottom: 42px;
+        }
+
+        /* Header próprio da Central */
+        .portal-header {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid #eef0f2;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .portal-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 17px;
+            font-weight: 700;
+            color: #202124;
+            letter-spacing: -0.01em;
+        }
+        .portal-brand-badge {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            background: linear-gradient(135deg, #01875f, #10b981);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+        }
+        .portal-tag {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--emerald);
+            background: var(--emerald-soft);
+            padding: 4px 10px;
+            border-radius: 999px;
+        }
+
+        .content {
+            padding: 20px;
+        }
+
+        /* Bloco principal do App */
+        .app-hero {
+            display: flex;
+            align-items: flex-start;
+            gap: 18px;
+            margin-bottom: 20px;
+        }
+        .app-icon-wrap {
+            width: 76px;
+            height: 76px;
+            min-width: 76px;
+            border-radius: 18px;
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 6px;
+        }
+        .app-icon-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        .app-title {
+            font-size: 23px;
+            font-weight: 700;
+            color: #202124;
+            line-height: 1.2;
+            margin-bottom: 4px;
+        }
+        .app-publisher {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: var(--emerald);
+            margin-bottom: 4px;
+        }
+        .app-submeta {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        /* Faixa de especificações técnicas (honestas, sem contadores simulados) */
+        .specs-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            border-top: 1px solid #f1f3f4;
+            border-bottom: 1px solid #f1f3f4;
+            padding: 12px 0;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .spec-item {
+            position: relative;
+            padding: 0 6px;
+        }
+        .spec-item + .spec-item::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 20%;
+            bottom: 20%;
+            width: 1px;
+            background: #e5e7eb;
+        }
+        .spec-val {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #202124;
+        }
+        .spec-lbl {
+            font-size: 11.5px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        /* Botão Instalar */
+        .actions-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .btn-install {
+            flex: 1;
+            height: 44px;
+            border: none;
+            border-radius: 10px;
+            background: var(--emerald);
+            color: #ffffff;
+            font-size: 14.5px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background 0.15s ease, transform 0.1s ease;
+        }
+        .btn-install:hover {
+            background: var(--emerald-hover);
+        }
+        .btn-install:active {
+            transform: scale(0.99);
+        }
+        .btn-install:disabled {
+            opacity: 0.75;
+            cursor: wait;
+        }
+        .btn-icon-sec {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            border: 1px solid #dadce0;
+            background: #ffffff;
+            color: var(--emerald);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .progress-wrap {
+            display: none;
+            margin-bottom: 14px;
+            background: #f1f5f9;
+            border-radius: 10px;
+            padding: 12px 14px;
+            border: 1px solid #e2e8f0;
+        }
+        .progress-top {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 8px;
+        }
+        .progress-track {
+            width: 100%;
+            height: 6px;
+            background: #cbd5e1;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: var(--emerald);
+            transition: width 0.25s ease;
+        }
+
+        .device-note {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12.5px;
+            color: var(--muted);
+            margin-bottom: 20px;
+        }
+
+        /* Carrossel de Prévias */
+        .shots-strip {
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            margin-bottom: 22px;
+            scrollbar-width: thin;
+        }
+        .shot-card {
+            width: 156px;
+            min-width: 156px;
+            height: 276px;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1px solid #e5e7eb;
+            box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
+            background: #f8fafc;
+            cursor: pointer;
+        }
+        .shot-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        /* Seções Sobre & Recursos */
+        .section-block {
+            padding: 18px 0;
+            border-top: 1px solid #eef0f2;
+        }
+        .section-title-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        .section-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: #202124;
+        }
+        .section-text {
+            font-size: 13.8px;
+            color: #4b5563;
+            line-height: 1.6;
+        }
+        .chips-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 14px;
+        }
+        .chip {
+            border: 1px solid #dadce0;
+            border-radius: 999px;
+            padding: 6px 13px;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: #3c4043;
+            background: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .chip.active {
+            background: var(--emerald-soft);
+            border-color: #a7f3d0;
+            color: var(--emerald);
+            font-weight: 600;
+        }
+
+        .info-card {
+            border: 1px solid #dadce0;
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 10px;
+            font-size: 13px;
+            color: #4b5563;
+        }
+        .info-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        /* Lightbox */
+        .lightbox {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.86);
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .lightbox img {
+            max-width: 100%;
+            max-height: 90vh;
+            border-radius: 14px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+        }
+    </style>
+</head>
+<body>
+    <div class="page-shell">
+        <header class="portal-header">
+            <div class="portal-brand">
+                <div class="portal-brand-badge">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                </div>
+                <span>Central de Aplicativos</span>
+            </div>
+            <span class="portal-tag">Versão Atual</span>
+        </header>
+
+        <main class="content">
+            <!-- Cabeçalho do App -->
+            <section class="app-hero">
+                <div class="app-icon-wrap">
+                    <img id="portalAppIcon" src="app/icon-512.png?v=5" alt="Ícone do App">
+                </div>
+                <div>
+                    <h1 class="app-title" id="portalAppTitle">CNH do Brasil</h1>
+                    <div class="app-publisher" id="portalAppPublisher">Aplicativo Oficial WebApp</div>
+                    <div class="app-submeta" id="portalPackageMeta">Pronto para instalação no dispositivo</div>
+                </div>
+            </section>
+
+            <!-- Especificações técnicas -->
+            <section class="specs-row">
+                <div class="spec-item">
+                    <div class="spec-val" id="portalVersionVal">5.2.0</div>
+                    <div class="spec-lbl">Versão atual</div>
+                </div>
+                <div class="spec-item">
+                    <div class="spec-val" id="portalFormatVal">WebApp</div>
+                    <div class="spec-lbl">Tipo de pacote</div>
+                </div>
+                <div class="spec-item">
+                    <div class="spec-val">Livre</div>
+                    <div class="spec-lbl">Classificação</div>
+                </div>
+            </section>
+
+            <!-- Botão Instalar & Compartilhar -->
+            <div class="actions-row">
+                <button type="button" class="btn-install" id="btnInstalarPortal" onclick="startPortalInstall()">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span id="btnInstalarLabel">Instalar</span>
+                </button>
+                <button type="button" class="btn-icon-sec" onclick="sharePortalPage()" title="Compartilhar link de instalação">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                </button>
+            </div>
+
+            <!-- Barra de Progresso ao Clicar -->
+            <div class="progress-wrap" id="installProgressBox">
+                <div class="progress-top">
+                    <span id="installStatusMsg">Preparando arquivo do app...</span>
+                    <span id="installPercentMsg">0%</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" id="installProgressFill"></div>
+                </div>
+            </div>
+
+            <div class="device-note">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                <span>Compatível com Android, iPhone (WebApp) e computador</span>
+            </div>
+
+            <!-- Galeria de Prévias -->
+            <section class="shots-strip" id="portalShotsGrid">
+                <div class="shot-card" onclick="openShotModal(this.querySelector('img').src)">
+                    <img id="portalShot1" src="app/cnh-slide1.jpg" alt="Prévia 1">
+                </div>
+                <div class="shot-card" onclick="openShotModal(this.querySelector('img').src)">
+                    <img id="portalShot2" src="app/cnh-slide2.jpg" alt="Prévia 2">
+                </div>
+                <div class="shot-card" onclick="openShotModal(this.querySelector('img').src)">
+                    <img id="portalShot3" src="app/cnh-slide3.jpg" alt="Prévia 3">
+                </div>
+            </section>
+
+            <!-- Sobre o Aplicativo -->
+            <section class="section-block">
+                <div class="section-title-row">
+                    <h2 class="section-title">Sobre este aplicativo</h2>
+                </div>
+                <p class="section-text" id="portalAboutText">
+                    Acesse seus documentos digitais de forma rápida, segura e prática direto no aplicativo instalado no seu aparelho.
+                </p>
+                <div class="chips-row">
+                    <span class="chip active">📱 Telefone</span>
+                    <span class="chip">📲 Tablet</span>
+                    <span class="chip">💻 Desktop</span>
+                    <span class="chip">Utilitários</span>
+                </div>
+            </section>
+
+            <!-- Detalhes de Instalação -->
+            <section class="section-block">
+                <div class="section-title-row">
+                    <h2 class="section-title">Detalhes do arquivo &amp; instalação</h2>
+                </div>
+                <div class="info-card">
+                    <div class="info-item">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#01875f" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                        <div>
+                            <strong style="color:#202124;">Gerenciado pelo Painel ADM</strong><br>
+                            Ao clicar em Instalar, o sistema entrega automaticamente a versão atual enviada no painel administrativo ou abre o WebApp oficial.
+                        </div>
+                    </div>
+                    <div class="info-item">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#01875f" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        <div id="portalPackageDetailText">
+                            Origem ativa: WebApp (/app/) ou pacote configurado em Personalizar WebApp.
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal de Prévia Ampliada -->
+    <div class="lightbox" id="shotLightbox" onclick="this.style.display='none'">
+        <img id="lightboxImg" src="" alt="Prévia ampliada">
+    </div>
+
+    <script>
+        let currentPortalConfig = {};
+        let deferredPwaPrompt = null;
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPwaPrompt = e;
+        });
+
+        function openShotModal(src) {
+            if (!src) return;
+            document.getElementById('lightboxImg').src = src;
+            document.getElementById('shotLightbox').style.display = 'flex';
+        }
+
+        function resolveCustomMedia(val, fallback) {
+            if (!val || typeof val !== 'string' || !val.trim()) return fallback;
+            return val.trim();
+        }
+
+        function applyPortalConfig(cfg) {
+            if (!cfg || typeof cfg !== 'object') return;
+            currentPortalConfig = cfg;
+
+            const title = (cfg.pwaTitle || 'CNH do Brasil').trim();
+            const publisher = (cfg.storePublisher || 'Aplicativo Oficial WebApp').trim();
+            const versionRaw = (cfg.storeVersion || '5.2.0').trim();
+            const about = (cfg.storeAbout || 'Acesse seus documentos digitais de forma rápida, segura e prática direto no aplicativo instalado no seu aparelho.').trim();
+
+            document.title = title + ' — Instalar Aplicativo';
+            document.getElementById('portalAppTitle').textContent = title;
+            document.getElementById('portalAppPublisher').textContent = publisher;
+            document.getElementById('portalVersionVal').textContent = versionRaw.split('•')[0].trim() || '5.2.0';
+            document.getElementById('portalAboutText').textContent = about;
+
+            const iconEl = document.getElementById('portalAppIcon');
+            if (iconEl) {
+                iconEl.src = resolveCustomMedia(cfg.logoImage, 'app/icon-512.png?v=5');
+            }
+
+            if (Array.isArray(cfg.storeShots)) {
+                const defs = ['app/cnh-slide1.jpg', 'app/cnh-slide2.jpg', 'app/cnh-slide3.jpg'];
+                [0, 1, 2].forEach(i => {
+                    const el = document.getElementById('portalShot' + (i + 1));
+                    if (el) el.src = resolveCustomMedia(cfg.storeShots[i], defs[i]);
+                });
+            }
+
+            const hasPackage = Boolean(cfg.appPackageData && cfg.appPackageName);
+            const hasUrl = Boolean(cfg.downloadUrl && cfg.downloadUrl.trim() && cfg.downloadUrl.trim() !== '#');
+            const formatEl = document.getElementById('portalFormatVal');
+            const metaEl = document.getElementById('portalPackageMeta');
+            const detailEl = document.getElementById('portalPackageDetailText');
+
+            if (hasPackage && cfg.installAction !== 'pwa') {
+                const ext = (cfg.appPackageName.split('.').pop() || 'APP').toUpperCase();
+                if (formatEl) formatEl.textContent = ext;
+                if (metaEl) metaEl.textContent = cfg.appPackageName + (cfg.appPackageSize ? ' (' + cfg.appPackageSize + ')' : '');
+                if (detailEl) detailEl.textContent = 'Arquivo pronto para download: ' + cfg.appPackageName + (cfg.appPackageSize ? ' • ' + cfg.appPackageSize : '');
+            } else if (hasUrl && cfg.installAction !== 'pwa') {
+                if (formatEl) formatEl.textContent = 'Download';
+                if (metaEl) metaEl.textContent = 'Versão ' + (versionRaw.split('•')[0].trim() || '5.2.0');
+                if (detailEl) detailEl.textContent = 'Download direto configurado pelo administrador.';
+            } else {
+                if (formatEl) formatEl.textContent = 'WebApp';
+                if (metaEl) metaEl.textContent = 'Versão ' + versionRaw;
+                if (detailEl) detailEl.textContent = 'Instalação rápida do WebApp oficial (/app/).';
+            }
+        }
+
+        function triggerFileDownload(urlOrDataUri, filename) {
+            const a = document.createElement('a');
+            a.href = urlOrDataUri;
+            if (filename) a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+        }
+
+        async function startPortalInstall() {
+            const btn = document.getElementById('btnInstalarPortal');
+            const lbl = document.getElementById('btnInstalarLabel');
+            const box = document.getElementById('installProgressBox');
+            const msg = document.getElementById('installStatusMsg');
+            const pct = document.getElementById('installPercentMsg');
+            const fill = document.getElementById('installProgressFill');
+
+            if (btn) btn.disabled = true;
+            if (lbl) lbl.textContent = 'Instalando...';
+            if (box) box.style.display = 'block';
+
+            for (const step of [25, 55, 85, 100]) {
+                if (fill) fill.style.width = step + '%';
+                if (pct) pct.textContent = step + '%';
+                if (msg) {
+                    msg.textContent = step < 100 ? 'Preparando arquivo do aplicativo...' : 'Iniciando instalação...';
+                }
+                await new Promise(r => setTimeout(r, 220));
+            }
+
+            const cfg = currentPortalConfig || {};
+            const action = cfg.installAction || 'auto';
+            const hasPackage = Boolean(cfg.appPackageData && cfg.appPackageName);
+            const url = (cfg.downloadUrl || '').trim();
+            const hasUrl = Boolean(url && url !== '#');
+
+            if (action !== 'pwa' && hasPackage) {
+                triggerFileDownload(cfg.appPackageData, cfg.appPackageName);
+                if (msg) msg.textContent = 'Download iniciado (' + cfg.appPackageName + ')!';
+                if (lbl) lbl.textContent = 'Baixar Novamente';
+            } else if (action !== 'pwa' && hasUrl) {
+                if (/^https?:\/\//i.test(url) && !/\.(apk|zip|ipa|exe|msix)(\?|$)/i.test(url)) {
+                    window.location.href = url;
+                } else {
+                    triggerFileDownload(url, cfg.appPackageName || 'aplicativo.apk');
+                }
+                if (msg) msg.textContent = 'Download iniciado!';
+                if (lbl) lbl.textContent = 'Instalar Novamente';
+            } else if (deferredPwaPrompt) {
+                try {
+                    deferredPwaPrompt.prompt();
+                    await deferredPwaPrompt.userChoice;
+                    deferredPwaPrompt = null;
+                } catch(e) {}
+                if (msg) msg.textContent = 'Abrindo aplicativo...';
+                if (lbl) lbl.textContent = 'Abrir Aplicativo';
+            } else {
+                if (msg) msg.textContent = 'Redirecionando para o WebApp...';
+                setTimeout(() => { window.location.href = 'app/index.html'; }, 350);
+            }
+
+            if (btn) btn.disabled = false;
+        }
+
+        function sharePortalPage() {
+            const url = window.location.href;
+            const title = document.getElementById('portalAppTitle')?.textContent || 'Aplicativo';
+            if (navigator.share) {
+                navigator.share({ title, url }).catch(() => {});
+            } else if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(url).then(() => alert('Link copiado para compartilhar!')).catch(() => {});
+            }
+        }
+
+        async function loadPortalCustomization() {
+            try {
+                const local = JSON.parse(localStorage.getItem('happynation_webapp_customization') || 'null');
+                if (local && typeof local === 'object') applyPortalConfig(local);
+            } catch(e) {}
+
+            try {
+                const r = await fetch('https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/configuracoes?chave=eq.webapp_customization&select=valor', {
+                    headers: {
+                        'apikey': 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
+                        'Authorization': 'Bearer sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd'
+                    }
+                });
+                const rows = await r.json();
+                if (Array.isArray(rows) && rows[0] && rows[0].valor) {
+                    const parsed = typeof rows[0].valor === 'string' ? JSON.parse(rows[0].valor) : rows[0].valor;
+                    if (parsed && typeof parsed === 'object') {
+                        const cur = JSON.parse(localStorage.getItem('happynation_webapp_customization') || '{}');
+                        const curTs = Number(cur && cur.updatedAt) || 0;
+                        const incTs = Number(parsed && parsed.updatedAt) || 0;
+                        const finalCfg = (curTs > incTs) ? Object.assign({}, parsed, cur) : Object.assign({}, parsed);
+                        try { localStorage.setItem('happynation_webapp_customization', JSON.stringify(finalCfg)); } catch(eQ) {}
+                        applyPortalConfig(finalCfg);
+                    }
+                }
+            } catch(eSupa) {}
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadPortalCustomization();
+            window.addEventListener('storage', (ev) => {
+                if (!ev || !ev.key || ev.key === 'happynation_webapp_customization') {
+                    try {
+                        const c = JSON.parse(localStorage.getItem('happynation_webapp_customization') || 'null');
+                        if (c) applyPortalConfig(c);
+                    } catch(e) {}
+                }
+            });
+            if (typeof BroadcastChannel !== 'undefined') {
+                try {
+                    const bc = new BroadcastChannel('happynation_live_sync');
+                    bc.onmessage = (ev) => {
+                        if (ev.data && ev.data.type === 'webapp_customization_updated' && ev.data.data) {
+                            applyPortalConfig(ev.data.data);
+                        }
+                    };
+                } catch(e) {}
+            }
+        });
+    </script>
+</body>
+</html>

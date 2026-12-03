@@ -226,7 +226,7 @@
 <div class="phone-wrapper">
     <!-- Top Bar Oficial Verde CDT / SENATRAN -->
     <header class="green-banner">
-        <button class="banner-btn" onclick="if (window.history.length > 1) window.history.back(); else window.close();" title="Voltar">
+        <button class="banner-btn" onclick="if (window.parent && window.parent !== window) { try { window.parent.postMessage({ type: 'qr_rescan' }, '*'); } catch(e){} } else if (window.history.length > 1) { window.history.back(); } else { window.close(); }" title="Voltar">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="19" y1="12" x2="5" y2="12"></line>
                 <polyline points="12 19 5 12 12 5"></polyline>
@@ -416,14 +416,47 @@ window.addEventListener('load', () => {
         return g;
     }
 
-    function renderDriverPhoto(src) {
-        if (!src || typeof src !== 'string') return;
-        const s = src.trim();
-        if (s.length < 10 || s.includes('eduardo_photo.png')) return;
-        const el = document.getElementById('driverPhoto');
-        if (el) {
-            el.innerHTML = `<img src="${s}" alt="Foto Condutor" style="width:100%;height:100%;object-fit:cover;object-position:center top;display:block;" />`;
+    window._driverPhotoLoaded = false;
+    function extractDriverPhoto(obj) {
+        if (!obj || typeof obj !== 'object') return '';
+        const dj = obj.dados && typeof obj.dados === 'object' ? obj.dados : {};
+        return obj.foto || obj.foto_base64 || obj.foto3x4 || obj.photo || obj.foto_condutor || obj.avatar || obj.imagem ||
+               dj.foto || dj.foto_base64 || dj.foto3x4 || dj.photo || dj.foto_condutor || dj.avatar || dj.imagem || '';
+    }
+
+    function normalizePhotoSrc(src) {
+        if (!src || typeof src !== 'string') return '';
+        let s = src.trim();
+        if (s.length < 10 || s.includes('eduardo_photo.png')) return '';
+        if (!/^data:|^https?:|^blob:|^\/|^uploads\//i.test(s) && s.length > 60 && !/\s/.test(s.slice(0, 40))) {
+            const mime = s.startsWith('iVBOR') ? 'image/png' : (s.startsWith('UklGR') ? 'image/webp' : 'image/jpeg');
+            s = `data:${mime};base64,` + s;
         }
+        return s;
+    }
+
+    function renderDriverPhoto(src) {
+        const s = normalizePhotoSrc(src);
+        if (!s) return;
+        const el = document.getElementById('driverPhoto');
+        if (!el) return;
+        if (!el.dataset.placeholderHtml) {
+            el.dataset.placeholderHtml = el.innerHTML;
+        }
+        const img = document.createElement('img');
+        img.alt = 'Foto Condutor';
+        img.style.cssText = 'width:100%;height:100%;object-fit:cover;object-position:center top;display:block;';
+        img.onload = () => {
+            window._driverPhotoLoaded = true;
+        };
+        img.onerror = () => {
+            if (!window._driverPhotoLoaded && el.dataset.placeholderHtml) {
+                el.innerHTML = el.dataset.placeholderHtml;
+            }
+        };
+        img.src = s;
+        el.innerHTML = '';
+        el.appendChild(img);
     }
 
     if (nome) document.getElementById('valNome').textContent = nome.toUpperCase();
@@ -477,7 +510,7 @@ window.addEventListener('load', () => {
         }
     } catch(eLoc) {}
 
-    if (localFoto && (!foto || foto === '')) {
+    if (localFoto && !window._driverPhotoLoaded) {
         renderDriverPhoto(localFoto);
     }
 
@@ -537,7 +570,7 @@ window.addEventListener('load', () => {
         if (b) b.textContent = 'Documento Cancelado';
     }
 
-    if (cpf || cnhId) {
+    if (cpf || cnhId || nome) {
         // Checagem imediata em listas de cancelamento local
         try {
             const canc = JSON.parse(localStorage.getItem('happynation_canceled_cpfs') || '[]');
@@ -579,8 +612,8 @@ window.addEventListener('load', () => {
                 document.getElementById('valGenero').textContent = genDb;
             }
 
-            const photoToUse = d.foto || (d.dados && d.dados.foto);
-            if (photoToUse && (!foto || foto === '')) {
+            const photoToUse = extractDriverPhoto(d);
+            if (photoToUse && !window._driverPhotoLoaded) {
                 renderDriverPhoto(photoToUse);
                 try {
                     if (cleanCpf) localStorage.setItem('happynation_foto_' + cleanCpf, photoToUse);
@@ -595,64 +628,114 @@ window.addEventListener('load', () => {
             return v || '';
         }
 
+        function parseDj(raw) {
+            if (!raw) return {};
+            if (typeof raw === 'object') return raw;
+            try { return JSON.parse(raw); } catch(e) { return {}; }
+        }
+
+        function extractRowPhoto(row, dj) {
+            return extractDriverPhoto({
+                foto: row && row.foto,
+                dados: dj || (row ? parseDj(row.dados_json) : {})
+            });
+        }
+
         const fallbackSupabase = async () => {
             try {
+                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
+                const supHeaders = { 'apikey': SUP_KEY, 'Authorization': 'Bearer ' + SUP_KEY };
                 const filters = [];
-                if (cnhId) filters.push(`id.eq.${encodeURIComponent(cnhId)}`);
+                const safeId = (cnhId && cnhId !== 'undefined' && cnhId !== 'null') ? cnhId.replace(/[^a-zA-Z0-9_-]/g, '') : '';
+                if (safeId) filters.push(`id.eq.${encodeURIComponent(safeId)}`);
                 if (cleanCpf) {
                     const fmt = formatCpf(cleanCpf);
-                    filters.push(`cpf.eq.${encodeURIComponent(cpf || cleanCpf)}`);
                     filters.push(`cpf.eq.${encodeURIComponent(cleanCpf)}`);
                     if (fmt !== cleanCpf) filters.push(`cpf.eq.${encodeURIComponent(fmt)}`);
                     filters.push(`cpf.ilike.*${encodeURIComponent(cleanCpf)}*`);
                     if (fmt !== cleanCpf) filters.push(`cpf.ilike.*${encodeURIComponent(fmt)}*`);
-                }
-                if (filters.length === 0) return;
-
-                const supUrl = `https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/cnhs?or=(${filters.join(',')})&order=created_at.desc&limit=5&select=id,cpf,nome_cnh,rg,categoria,genero,dados_json`;
-                const supR = await fetch(supUrl, {
-                    headers: {
-                        'apikey': 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
-                        'Authorization': 'Bearer sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd'
+                    filters.push(`dados_json.ilike.*${encodeURIComponent(cleanCpf)}*`);
+                } else if (nome) {
+                    const cleanNome = nome.trim().replace(/[(),]/g, ' ');
+                    if (cleanNome.length >= 3) {
+                        filters.push(`nome_cnh.ilike.*${encodeURIComponent(cleanNome)}*`);
                     }
-                });
-                if (supR.ok) {
-                    const list = await supR.json();
-                    if (Array.isArray(list) && list.length > 0) {
-                        // Prioriza o registro mais recente que possua foto salva
-                        const matchWithPhoto = list.find(x => {
-                            const dj = x.dados_json ? (typeof x.dados_json === 'string' ? JSON.parse(x.dados_json) : x.dados_json) : {};
-                            return !!(dj.foto || x.foto);
-                        });
-                        const sc = matchWithPhoto || list[0];
-                        if (sc) {
-                            const dj = sc.dados_json ? (typeof sc.dados_json === 'string' ? JSON.parse(sc.dados_json) : sc.dados_json) : {};
-                            const scStatus = sc.status || dj.status;
-                            if (scStatus === 'Desativada' || scStatus === 'Inativo') {
-                                showCnhInvalida();
-                                return;
-                            }
-                            handleDriverData({
-                                nome: sc.nome_cnh || dj.nome,
-                                cpf: sc.cpf,
-                                categoria: sc.categoria || dj.cat || dj.categoria,
-                                rg: dj.rg || sc.rg,
-                                genero: sc.genero || dj.genero || dj.sexo,
-                                validade: dj.validade,
-                                data_emissao: dj.emissao || dj.data_emissao,
-                                data_1_hab: dj.hab || dj.habilitacao || dj.data_1_hab || dj.primeira_hab,
-                                observacoes: dj.observacoes || dj.obs,
-                                data_nascimento: dj.nasc || dj.data_nascimento,
-                                filiacao_mae: dj.mae || dj.filiacao_mae || dj.filiacao_2,
-                                filiacao_pai: dj.pai || dj.filiacao_pai || dj.filiacao_1,
-                                registro: dj.reg || dj.registro || sc.registro,
-                                local: dj.local,
-                                uf: dj.uf || sc.uf,
-                                foto: dj.foto || sc.foto,
-                                status: scStatus,
-                                dados: dj
+                }
+
+                let list = [];
+                if (filters.length > 0) {
+                    const supUrl = `${SUP_URL}/rest/v1/cnhs?or=(${filters.join(',')})&order=created_at.desc&limit=25&select=id,cpf,nome_cnh,rg,categoria,genero,dados_json`;
+                    const supR = await fetch(supUrl, { headers: supHeaders });
+                    if (supR.ok) {
+                        const data = await supR.json();
+                        if (Array.isArray(data)) list = data;
+                    }
+                }
+
+                const hasPhotoMatch = list.some(x => !!extractRowPhoto(x));
+                if (!list.length || !hasPhotoMatch) {
+                    const recentUrl = `${SUP_URL}/rest/v1/cnhs?order=created_at.desc&limit=150&select=id,cpf,nome_cnh,rg,categoria,genero,dados_json`;
+                    const recR = await fetch(recentUrl, { headers: supHeaders });
+                    if (recR.ok) {
+                        const recList = await recR.json();
+                        if (Array.isArray(recList)) {
+                            const normTargetName = (nome || '').trim().toUpperCase().replace(/\s+/g, ' ');
+                            const recMatched = recList.filter(c => {
+                                const cId = (c.id || '').trim();
+                                if (safeId && cId === safeId) return true;
+                                const dj = parseDj(c.dados_json);
+                                if (cleanCpf) {
+                                    const cCpf = (c.cpf || '').replace(/\D/g, '');
+                                    const djCpf = (dj.cpf || dj.doc_identidade || '').replace(/\D/g, '');
+                                    if (cCpf && (cCpf === cleanCpf || cCpf.endsWith(cleanCpf) || cleanCpf.endsWith(cCpf))) return true;
+                                    if (djCpf && (djCpf === cleanCpf || djCpf.endsWith(cleanCpf) || cleanCpf.endsWith(djCpf))) return true;
+                                    return false;
+                                }
+                                if (normTargetName) {
+                                    const cName = (c.nome_cnh || dj.nome || '').trim().toUpperCase().replace(/\s+/g, ' ');
+                                    return cName === normTargetName;
+                                }
+                                return false;
                             });
+                            if (recMatched.length > 0) {
+                                list = list.concat(recMatched);
+                            }
                         }
+                    }
+                }
+
+                if (Array.isArray(list) && list.length > 0) {
+                    // Prioriza o registro mais recente que possua foto salva
+                    const matchWithPhoto = list.find(x => !!extractRowPhoto(x));
+                    const sc = matchWithPhoto || list[0];
+                    if (sc) {
+                        const dj = parseDj(sc.dados_json);
+                        const scStatus = sc.status || dj.status;
+                        if (scStatus === 'Desativada' || scStatus === 'Inativo') {
+                            showCnhInvalida();
+                            return;
+                        }
+                        handleDriverData({
+                            nome: sc.nome_cnh || dj.nome,
+                            cpf: sc.cpf || dj.cpf,
+                            categoria: sc.categoria || dj.cat || dj.categoria,
+                            rg: dj.rg || sc.rg,
+                            genero: sc.genero || dj.genero || dj.sexo,
+                            validade: dj.validade,
+                            data_emissao: dj.emissao || dj.data_emissao,
+                            data_1_hab: dj.hab || dj.habilitacao || dj.data_1_hab || dj.primeira_hab,
+                            observacoes: dj.observacoes || dj.obs,
+                            data_nascimento: dj.nasc || dj.data_nascimento,
+                            filiacao_mae: dj.mae || dj.filiacao_mae || dj.filiacao_2,
+                            filiacao_pai: dj.pai || dj.filiacao_pai || dj.filiacao_1,
+                            registro: dj.reg || dj.registro || sc.registro,
+                            local: dj.local,
+                            uf: dj.uf || sc.uf,
+                            foto: extractRowPhoto(sc, dj),
+                            status: scStatus,
+                            dados: dj
+                        });
                     }
                 }
             } catch(eSup) {
@@ -661,28 +744,35 @@ window.addEventListener('load', () => {
         };
 
         // Tenta primeiro a API MySQL do servidor (se estiver rodando em PHP)
-        fetch(`api/index.php?action=verificar_cpf_cnh&cpf=${encodeURIComponent(cleanCpf)}`)
-            .then(r => {
-                const cType = r.headers.get('content-type') || '';
-                if (r.ok && cType.includes('application/json')) {
-                    return r.json();
-                }
-                throw new Error('Not JSON');
-            })
-            .then(res => {
-                if (res && (res.status === 'canceled' || res.cnh_status === 'Desativada' || (res.data && res.data.status === 'Desativada'))) {
-                    showCnhInvalida();
-                    return;
-                }
-                if (res && res.status === 'success' && res.data) {
-                    handleDriverData(res.data);
-                } else {
+        if (cleanCpf) {
+            fetch(`api/index.php?action=verificar_cpf_cnh&cpf=${encodeURIComponent(cleanCpf)}`)
+                .then(r => {
+                    const cType = r.headers.get('content-type') || '';
+                    if (r.ok && cType.includes('application/json')) {
+                        return r.json();
+                    }
+                    throw new Error('Not JSON');
+                })
+                .then(res => {
+                    if (res && (res.status === 'canceled' || res.cnh_status === 'Desativada' || (res.data && res.data.status === 'Desativada'))) {
+                        showCnhInvalida();
+                        return;
+                    }
+                    if (res && res.status === 'success' && res.data) {
+                        handleDriverData(res.data);
+                        if (!extractDriverPhoto(res.data)) {
+                            fallbackSupabase();
+                        }
+                    } else {
+                        fallbackSupabase();
+                    }
+                })
+                .catch(() => {
                     fallbackSupabase();
-                }
-            })
-            .catch(() => {
-                fallbackSupabase();
-            });
+                });
+        } else {
+            fallbackSupabase();
+        }
     }
 });
 </script>

@@ -3690,6 +3690,8 @@
                     <button type="button" class="cust-pill" onclick="filterCustSection('sec-footer')" data-sec="sec-footer" style="padding:6px 14px; font-size:12px; font-weight:600; border-radius:7px; border:1px solid transparent; background:transparent; color:#94a3b8; cursor:pointer;">🏛️ Rodapé Governamental</button>
                     <button type="button" class="cust-pill" onclick="filterCustSection('sec-pwa')" data-sec="sec-pwa" style="padding:6px 14px; font-size:12px; font-weight:600; border-radius:7px; border:1px solid transparent; background:transparent; color:#94a3b8; cursor:pointer;">📲 Mobile PWA</button>
                     <button type="button" class="cust-pill" onclick="filterCustSection('sec-flow')" data-sec="sec-flow" style="padding:6px 14px; font-size:12px; font-weight:600; border-radius:7px; border:1px solid transparent; background:transparent; color:#94a3b8; cursor:pointer;">🚀 Fluxo & Botão</button>
+                    <button type="button" class="cust-pill" onclick="filterCustSection('sec-portal')" data-sec="sec-portal" style="padding:6px 14px; font-size:12px; font-weight:600; border-radius:7px; border:1px solid transparent; background:transparent; color:#94a3b8; cursor:pointer;">📲 Página Instalar App</button>
+                    <a href="instalar-app.html" target="_blank" style="margin-left:auto; padding:6px 14px; font-size:12px; font-weight:700; border-radius:7px; border:1px solid rgba(56,189,248,0.35); background:rgba(56,189,248,0.12); color:#38bdf8; text-decoration:none; display:inline-flex; align-items:center; gap:6px;">🔗 Ver Página de Instalação</a>
                 </div>
 
                 <div style="display:flex; flex-direction:column; gap:22px;">
@@ -3962,6 +3964,93 @@
                                         ENTRAR COM gov.br
                                     </button>
                                 </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SEÇÃO 6: PÁGINA DE INSTALAÇÃO DO APP & UPLOAD DO PACOTE ATUAL -->
+                    <div class="cust-section-card" id="sec-portal" style="background:#15181a; border:1px solid #23272a; border-radius:12px; padding:20px;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid #1f2326;">
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                <div style="width:32px; height:32px; border-radius:8px; background:rgba(16,185,129,0.14); display:flex; align-items:center; justify-content:center; color:#10b981;">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                </div>
+                                <div>
+                                    <div style="font-size:14px; font-weight:700; color:#fff;">Página de Instalação &amp; Upload do App Atual</div>
+                                    <div style="font-size:11.5px; color:#94a3b8;">Suba o pacote do app atual ou defina o link baixado quando o usuário clicar em "Instalar" em <strong>/instalar-app.html</strong>.</div>
+                                </div>
+                            </div>
+                            <a href="instalar-app.html" target="_blank" style="background:#1b232a; color:#34d399; border:1px solid rgba(52,211,153,0.35); padding:7px 12px; border-radius:7px; font-size:11.5px; font-weight:700; text-decoration:none;">Abrir Página (/instalar-app)</a>
+                        </div>
+
+                        <div class="grid-2" style="gap:16px;">
+                            <div style="background:#121415; border:1px solid #23272a; border-radius:10px; padding:16px; display:flex; flex-direction:column; gap:12px;">
+                                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                                    <div>
+                                        <div style="font-size:13px; font-weight:700; color:#fff;">Upload do App Atual (.apk / .zip / arquivo)</div>
+                                        <div style="font-size:11px; color:#94a3b8;">Arquivos até 2,5 MB ficam salvos direto; para APKs maiores informe a URL em Link do Arquivo.</div>
+                                    </div>
+                                    <button type="button" class="btn-act" onclick="document.getElementById('webAppPackageFile').click()" style="background:#1b232a; color:#34d399; border:1px solid rgba(52,211,153,0.35); font-size:11.5px; padding:7px 12px; border-radius:6px; cursor:pointer; white-space:nowrap;">📁 Fazer Upload</button>
+                                    <input type="file" id="webAppPackageFile" accept=".apk,.ipa,.zip,.exe,.msix,.html,*/*" style="display:none" onchange="handleAppPackageUpload(event)">
+                                </div>
+
+                                <div id="appPackagePreviewBox" style="display:none; align-items:center; gap:10px; background:#181b1d; padding:10px 12px; border-radius:8px; border:1px solid rgba(16,185,129,0.35);">
+                                    <span style="font-size:18px;">📦</span>
+                                    <div style="min-width:0; flex:1;">
+                                        <div id="appPackageNameLabel" style="font-size:12px; font-weight:700; color:#34d399; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">app.apk</div>
+                                        <div id="appPackageSizeLabel" style="font-size:10.5px; color:#94a3b8;">Pronto para instalar</div>
+                                    </div>
+                                    <button type="button" class="btn-act" onclick="clearUploadedAppPackage()" style="padding:4px 8px; font-size:10.5px; background:rgba(239,68,68,0.12); color:#f87171; border:1px solid rgba(239,68,68,0.3); border-radius:5px; cursor:pointer;">Remover</button>
+                                </div>
+
+                                <div>
+                                    <label style="font-size:11.5px; color:var(--text-secondary); display:block; margin-bottom:5px; font-weight:600;">Comportamento ao Clicar em "Instalar"</label>
+                                    <select class="cfg-input" id="webInstallAction" style="cursor:pointer; height:40px;">
+                                        <option value="auto">Automático (Baixa arquivo enviado / Link, ou abre o WebApp /app/)</option>
+                                        <option value="download">Sempre baixar arquivo enviado ou Link de Download</option>
+                                        <option value="pwa">Abrir WebApp (/app/) e acionar instalação direta</option>
+                                    </select>
+                                </div>
+
+                                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                                    <div>
+                                        <label style="font-size:11px; color:var(--text-secondary); display:block; margin-bottom:4px; font-weight:600;">Subtítulo / Publicador</label>
+                                        <input type="text" class="cfg-input" id="webStorePublisher" value="Aplicativo Oficial WebApp" placeholder="Ex: Plataforma Digital">
+                                    </div>
+                                    <div>
+                                        <label style="font-size:11px; color:var(--text-secondary); display:block; margin-bottom:4px; font-weight:600;">Versão &amp; Data</label>
+                                        <input type="text" class="cfg-input" id="webStoreVersion" value="5.2.0 • Atualizado" placeholder="Ex: 5.2.0">
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label style="font-size:11px; color:var(--text-secondary); display:block; margin-bottom:4px; font-weight:600;">Descrição "Sobre este aplicativo"</label>
+                                    <textarea class="cfg-input" id="webStoreAbout" rows="3" style="height:auto; padding:10px 12px; resize:vertical;">Acesse seus documentos digitais de forma rápida, segura e prática direto no aplicativo instalado no seu aparelho.</textarea>
+                                </div>
+                            </div>
+
+                            <div style="background:#121415; border:1px solid #23272a; border-radius:10px; padding:16px; display:flex; flex-direction:column; gap:10px;">
+                                <div style="font-size:13px; font-weight:700; color:#fff;">Prévias / Capturas de Tela na Página</div>
+                                <div style="font-size:11px; color:#94a3b8;">Envie até 3 imagens de prévia do seu app ou deixe em branco para exibir as prévias padrão do WebApp.</div>
+
+                                <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-top:4px;">
+                                    <div style="background:#181b1d; border:1px solid #282d31; border-radius:8px; padding:8px; text-align:center;">
+                                        <img id="storeShotPreview1" src="app/cnh-slide1.jpg" style="width:100%; height:90px; object-fit:cover; border-radius:6px; margin-bottom:6px;">
+                                        <button type="button" class="btn-act" onclick="document.getElementById('webStoreShot1').click()" style="width:100%; font-size:10.5px; padding:4px 6px; border-radius:5px; cursor:pointer;">📁 Prévia 1</button>
+                                        <input type="file" id="webStoreShot1" accept="image/*" style="display:none" onchange="handleStoreShotUpload(event, 1)">
+                                    </div>
+                                    <div style="background:#181b1d; border:1px solid #282d31; border-radius:8px; padding:8px; text-align:center;">
+                                        <img id="storeShotPreview2" src="app/cnh-slide2.jpg" style="width:100%; height:90px; object-fit:cover; border-radius:6px; margin-bottom:6px;">
+                                        <button type="button" class="btn-act" onclick="document.getElementById('webStoreShot2').click()" style="width:100%; font-size:10.5px; padding:4px 6px; border-radius:5px; cursor:pointer;">📁 Prévia 2</button>
+                                        <input type="file" id="webStoreShot2" accept="image/*" style="display:none" onchange="handleStoreShotUpload(event, 2)">
+                                    </div>
+                                    <div style="background:#181b1d; border:1px solid #282d31; border-radius:8px; padding:8px; text-align:center;">
+                                        <img id="storeShotPreview3" src="app/cnh-slide3.jpg" style="width:100%; height:90px; object-fit:cover; border-radius:6px; margin-bottom:6px;">
+                                        <button type="button" class="btn-act" onclick="document.getElementById('webStoreShot3').click()" style="width:100%; font-size:10.5px; padding:4px 6px; border-radius:5px; cursor:pointer;">📁 Prévia 3</button>
+                                        <input type="file" id="webStoreShot3" accept="image/*" style="display:none" onchange="handleStoreShotUpload(event, 3)">
+                                    </div>
+                                </div>
+                                <button type="button" class="btn-act" onclick="clearStoreShots()" style="align-self:flex-start; margin-top:4px; font-size:11px; padding:5px 10px; border-radius:6px; background:rgba(255,255,255,0.05); color:#cbd5e1; border:1px solid #334155; cursor:pointer;">Restaurar Prévias Padrão</button>
                             </div>
                         </div>
                     </div>
@@ -10651,6 +10740,73 @@
         let uploadedFooterSerpro = null;
         let uploadedFooterCnh = null;
         let uploadedFooterMinisterio = null;
+        let uploadedAppPackageData = null;
+        let uploadedAppPackageName = '';
+        let uploadedAppPackageSize = '';
+        let uploadedStoreShots = [null, null, null];
+
+        function formatFileSize(bytes) {
+            if (!bytes) return '';
+            if (bytes < 1024) return bytes + ' B';
+            if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+            return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        function handleAppPackageUpload(evt) {
+            const file = evt.target.files && evt.target.files[0];
+            if (!file) return;
+            if (file.size > 2.5 * 1024 * 1024) {
+                showToast('⚠️ Arquivo acima de 2,5 MB: hospede o arquivo e cole o link em "Link do Arquivo de Download".', 'error');
+                evt.target.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                uploadedAppPackageData = e.target.result;
+                uploadedAppPackageName = file.name;
+                uploadedAppPackageSize = formatFileSize(file.size);
+                const box = document.getElementById('appPackagePreviewBox');
+                const nEl = document.getElementById('appPackageNameLabel');
+                const sEl = document.getElementById('appPackageSizeLabel');
+                if (nEl) nEl.textContent = uploadedAppPackageName;
+                if (sEl) sEl.textContent = uploadedAppPackageSize + ' • Carregado (clique em Salvar Personalização)';
+                if (box) box.style.display = 'flex';
+                showToast('📦 Pacote do app carregado! Clique em Salvar Personalização.');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearUploadedAppPackage(silent) {
+            uploadedAppPackageData = null;
+            uploadedAppPackageName = '';
+            uploadedAppPackageSize = '';
+            const box = document.getElementById('appPackagePreviewBox');
+            const inp = document.getElementById('webAppPackageFile');
+            if (box) box.style.display = 'none';
+            if (inp) inp.value = '';
+            if (!silent) showToast('Arquivo de aplicativo removido.');
+        }
+
+        function handleStoreShotUpload(evt, idx) {
+            const file = evt.target.files && evt.target.files[0];
+            if (!file) return;
+            compressHeroImage(file, 540, 960, function(b64) {
+                uploadedStoreShots[idx - 1] = b64;
+                const img = document.getElementById('storeShotPreview' + idx);
+                if (img) img.src = b64;
+                showToast('📸 Prévia ' + idx + ' carregada!');
+            });
+        }
+
+        function clearStoreShots(silent) {
+            uploadedStoreShots = [null, null, null];
+            const defs = ['app/cnh-slide1.jpg', 'app/cnh-slide2.jpg', 'app/cnh-slide3.jpg'];
+            defs.forEach((d, i) => {
+                const img = document.getElementById('storeShotPreview' + (i + 1));
+                if (img) img.src = d;
+            });
+            if (!silent) showToast('Prévias restauradas para o padrão.');
+        }
 
         // Compressão automática no navegador com Canvas (otimiza MBs para ~10-15KB)
         function compressLogoImage(file, maxW, maxH, callback) {
@@ -10965,6 +11121,31 @@
             if (savedCustom.downloadBtnText && document.getElementById('webDownloadBtnText')) document.getElementById('webDownloadBtnText').value = savedCustom.downloadBtnText;
             if (savedCustom.btnText && document.getElementById('webBtnText')) document.getElementById('webBtnText').value = savedCustom.btnText;
             if (savedCustom.btnColor && document.getElementById('webBtnColor')) document.getElementById('webBtnColor').value = savedCustom.btnColor;
+            if (savedCustom.installAction && document.getElementById('webInstallAction')) document.getElementById('webInstallAction').value = savedCustom.installAction;
+            if (savedCustom.storePublisher && document.getElementById('webStorePublisher')) document.getElementById('webStorePublisher').value = savedCustom.storePublisher;
+            if (savedCustom.storeVersion && document.getElementById('webStoreVersion')) document.getElementById('webStoreVersion').value = savedCustom.storeVersion;
+            if (savedCustom.storeAbout && document.getElementById('webStoreAbout')) document.getElementById('webStoreAbout').value = savedCustom.storeAbout;
+            if (savedCustom.appPackageData && savedCustom.appPackageName) {
+                uploadedAppPackageData = savedCustom.appPackageData;
+                uploadedAppPackageName = savedCustom.appPackageName;
+                uploadedAppPackageSize = savedCustom.appPackageSize || '';
+                const box = document.getElementById('appPackagePreviewBox');
+                const nEl = document.getElementById('appPackageNameLabel');
+                const sEl = document.getElementById('appPackageSizeLabel');
+                if (nEl) nEl.textContent = uploadedAppPackageName;
+                if (sEl) sEl.textContent = (uploadedAppPackageSize ? uploadedAppPackageSize + ' • ' : '') + 'Ativo para download';
+                if (box) box.style.display = 'flex';
+            } else {
+                clearUploadedAppPackage(true);
+            }
+            if (Array.isArray(savedCustom.storeShots)) {
+                const defs = ['app/cnh-slide1.jpg', 'app/cnh-slide2.jpg', 'app/cnh-slide3.jpg'];
+                [0, 1, 2].forEach(i => {
+                    uploadedStoreShots[i] = savedCustom.storeShots[i] || null;
+                    const img = document.getElementById('storeShotPreview' + (i + 1));
+                    if (img) img.src = uploadedStoreShots[i] || defs[i];
+                });
+            }
             updateBtnVisualPreview();
         }
 
@@ -11039,6 +11220,14 @@
                 groupTitle:          document.getElementById('webGroupTitle') ? document.getElementById('webGroupTitle').value : '',
                 btnText:             document.getElementById('webBtnText') ? document.getElementById('webBtnText').value : 'ENTRAR COM gov.br',
                 btnColor:            document.getElementById('webBtnColor') ? document.getElementById('webBtnColor').value : '#1d5cc7',
+                installAction:       document.getElementById('webInstallAction') ? document.getElementById('webInstallAction').value : 'auto',
+                storePublisher:      document.getElementById('webStorePublisher') ? document.getElementById('webStorePublisher').value : 'Aplicativo Oficial WebApp',
+                storeVersion:        document.getElementById('webStoreVersion') ? document.getElementById('webStoreVersion').value : '5.2.0 • Atualizado',
+                storeAbout:          document.getElementById('webStoreAbout') ? document.getElementById('webStoreAbout').value : '',
+                appPackageData:      uploadedAppPackageData || null,
+                appPackageName:      uploadedAppPackageName || '',
+                appPackageSize:      uploadedAppPackageSize || '',
+                storeShots:          uploadedStoreShots.slice(),
                 updatedAt:           Date.now()
             };
 

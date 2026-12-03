@@ -1,13 +1,13 @@
-const CACHE_NAME = 'leitor-qr-v4';
+const CACHE_NAME = 'leitor-qr-v5';
 const ASSETS_TO_CACHE = [
     '/app-qrcode/',
     '/app-qrcode/index.html',
-    '/app-qrcode/manifest.json?v=3',
+    '/app-qrcode/manifest.json?v=5',
     '/app-qrcode/jsqr.min.js',
-    '/app-qrcode/icon-192.png?v=3',
-    '/app-qrcode/icon-512.png?v=3',
-    '/app-qrcode/apple-touch-icon.png?v=3',
-    '/app-qrcode/favicon.png?v=3'
+    '/app-qrcode/icon-192.png?v=5',
+    '/app-qrcode/icon-512.png?v=5',
+    '/app-qrcode/apple-touch-icon.png?v=5',
+    '/app-qrcode/favicon.png?v=5'
 ];
 
 self.addEventListener('install', (event) => {
