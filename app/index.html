@@ -4976,20 +4976,28 @@
                 }
             }
 
-            // 2. Verificar e baixar diretamente do servidor (arquivo gravado em uploads/cnhs/ sem marca d\'água)
+            // 2. Verificar e baixar diretamente do servidor (somente se retornar JSON + PDF real)
             if (cleanCpf || cnhId) {
                 try {
                     const chk = await fetch('../api/index.php?action=check_cnh_pdf&cpf=' + cleanCpf + '&id=' + cnhId);
-                    const chkRes = await chk.json();
-                    if (chkRes && chkRes.status === 'success' && chkRes.data && chkRes.data.exists) {
-                        const dlUrl = '../api/index.php?action=download_cnh_pdf&cpf=' + cleanCpf + '&id=' + cnhId;
-                        const a = document.createElement('a');
-                        a.href = dlUrl;
-                        a.download = filename;
-                        document.body.appendChild(a);
-                        a.click();
-                        setTimeout(() => a.remove(), 2500);
-                        return;
+                    const chkType = chk.headers.get('content-type') || '';
+                    if (chk.ok && chkType.includes('application/json')) {
+                        const chkRes = await chk.json();
+                        if (chkRes && chkRes.status === 'success' && chkRes.data && chkRes.data.exists) {
+                            const pdfRes = await fetch('../api/index.php?action=download_cnh_pdf&cpf=' + cleanCpf + '&id=' + cnhId);
+                            const pdfType = pdfRes.headers.get('content-type') || '';
+                            if (pdfRes.ok && pdfType.includes('application/pdf')) {
+                                const pdfBlob = await pdfRes.blob();
+                                const bUrl = URL.createObjectURL(pdfBlob);
+                                const a = document.createElement('a');
+                                a.href = bUrl;
+                                a.download = filename;
+                                document.body.appendChild(a);
+                                a.click();
+                                setTimeout(() => { a.remove(); URL.revokeObjectURL(bUrl); }, 5000);
+                                return;
+                            }
+                        }
                     }
                 } catch (eNet) {
                     console.warn('Erro ao verificar PDF no servidor:', eNet);
@@ -5001,11 +5009,7 @@
                 await generateOfficialAppCnhPdf(activeDriver, filename);
             } catch (eGen) {
                 console.error('Falha na geração do PDF:', eGen);
-                if (cleanCpf || cnhId) {
-                    window.location.href = '../api/index.php?action=download_cnh_pdf&cpf=' + cleanCpf + '&id=' + cnhId;
-                } else {
-                    alert('Não foi possível exportar o PDF. Certifique-se de que a CNH foi gerada no painel.');
-                }
+                alert('Não foi possível exportar o PDF. Certifique-se de que a CNH foi gerada no painel.');
             }
         }
 

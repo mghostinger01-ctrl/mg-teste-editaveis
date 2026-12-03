@@ -500,12 +500,31 @@ window.addEventListener('load', () => {
             localFoto = localStorage.getItem('happynation_combo_foto') || sessionStorage.getItem('happynation_combo_foto') || localStorage.getItem('happynation_foto_active');
         }
         if (!localFoto) {
-            const lastCnh = JSON.parse(localStorage.getItem('happynation_last_cnh') || 'null') || JSON.parse(localStorage.getItem('cnh_active_driver') || 'null');
-            if (lastCnh) {
-                const lastCpf = (lastCnh.cpf || '').replace(/\D/g, '');
-                if (!cleanCpf || lastCpf === cleanCpf) {
-                    localFoto = lastCnh.foto || (lastCnh.dados && lastCnh.dados.foto);
+            const cnhLists = [];
+            try {
+                const editCnh = JSON.parse(localStorage.getItem('happynation_edit_cnh') || sessionStorage.getItem('happynation_edit_cnh') || 'null');
+                if (editCnh) cnhLists.push(editCnh);
+                const lastCnh = JSON.parse(localStorage.getItem('happynation_last_cnh') || 'null') || JSON.parse(localStorage.getItem('cnh_active_driver') || 'null');
+                if (lastCnh) cnhLists.push(lastCnh);
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (k && k.startsWith('happynation_cnhs_')) {
+                        const arr = JSON.parse(localStorage.getItem(k) || '[]');
+                        if (Array.isArray(arr)) arr.forEach(x => cnhLists.push(x));
+                    }
                 }
+            } catch(eLists) {}
+            const matchedLoc = cnhLists.find(item => {
+                if (!item || typeof item !== 'object') return false;
+                const iCpf = (item.cpf || '').replace(/\D/g, '');
+                const iId = (item.id || '').trim();
+                const matchesId = !!(cnhId && iId && iId === cnhId);
+                const matchesCpf = !!(cleanCpf && iCpf && iCpf === cleanCpf);
+                if (!matchesId && !matchesCpf && (cleanCpf || cnhId)) return false;
+                return !!extractDriverPhoto(item);
+            });
+            if (matchedLoc) {
+                localFoto = extractDriverPhoto(matchedLoc);
             }
         }
     } catch(eLoc) {}
