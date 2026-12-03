@@ -10,7 +10,7 @@
     <script src="js/dev-guard.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Notificação de Receita B (Azul) | MG Editáveis</title>
+    <title>Receita B (Azul) | MG Editáveis</title>
     <link rel="icon" type="image/png" href="favicon.png">
 
     <link rel="stylesheet" href="css/toast.css">
@@ -44,13 +44,6 @@
             user-select: none;
             overflow: hidden;
         }
-        .preview-wm {
-            position: absolute; inset: 0; z-index: 40; pointer-events: none;
-            display: none; align-items: center; justify-content: center;
-            transform: rotate(-16deg); font-size: 38px; font-weight: 900;
-            letter-spacing: 6px; color: rgba(12, 74, 110, 0.16); text-transform: uppercase;
-        }
-        .preview-wm.visible { display: flex; }
         .rb-bar {
             background: #111111; color: #ffffff; height: 17px;
             display: flex; align-items: center; justify-content: center;
@@ -145,7 +138,7 @@
             <div class="panel-header">
                 <h1 class="panel-header-title">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.4"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 7h4a2 2 0 0 1 0 4H9zm0 4h4.5a2 2 0 0 1 0 4H9z"/></svg>
-                    Receita Azul (Lista B)
+                    Receita B (Azul)
                 </h1>
                 <span class="panel-header-tag">DEV ONLY</span>
             </div>
@@ -359,12 +352,9 @@
                     </select>
                 </div>
 
-                <button type="button" class="btn-action-primary btn-gerar" id="btnEmitirPdf" onclick="exportarReceitaAzul('pdf')">
+                <button type="button" class="btn-action-primary btn-gerar" id="btnEmitirPdf" onclick="exportarReceitaAzul()">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    <span>Gerar PDF — Receita Azul</span>
-                </button>
-                <button type="button" class="btn-action-secondary" id="btnEmitirPng" onclick="exportarReceitaAzul('png')">
-                    <span>🖼️ Baixar Imagem (PNG Ultra HD)</span>
+                    <span>Gerar PDF — Receita B (Azul)</span>
                 </button>
             </div>
         </aside>
@@ -373,13 +363,10 @@
             <div class="preview-toolbar">
                 <div class="preview-title">
                     <span class="preview-badge-status"></span>
-                    Pré-visualização Oficial — Notificação de Receita B (Azul)
+                    Pré-visualização Oficial — Receita B (Azul)
                 </div>
                 <div style="display:flex; align-items:center; gap:10px;">
-                    <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#9aa2a6; cursor:pointer;">
-                        <input id="chkPreviewWm" type="checkbox" style="accent-color:#00dc82;">
-                        <span>Prévia</span>
-                    </label>
+                    <span class="wm-status-pill" id="wmStatusBadge">🔒 Prévia Protegida</span>
                     <div class="zoom-wrap">
                         <button type="button" class="btn-zoom" onclick="changeZoom(-0.05)" title="Afastar (−)">−</button>
                         <span id="zoomDisp">100%</span>
@@ -672,8 +659,6 @@
             document.getElementById('docGrafica2').textContent = g('inpGrafica2');
             document.getElementById('docVisa1').textContent = g('inpVisa1');
             document.getElementById('docVisa2').textContent = g('inpVisa2');
-
-            document.getElementById('previewWmOverlay').classList.toggle('visible', Boolean(document.getElementById('chkPreviewWm').checked));
         }
 
         function collectSnapshot() {
@@ -707,15 +692,16 @@
             if (btnTxt) btnTxt.textContent = 'Salvar Alterações & Baixar PDF';
         }
 
-        function exportarReceitaAzul(formato) {
+        function exportarReceitaAzul(opts) {
             if (!window.MGEspecialRec) return;
             const rec = collectSnapshot();
             window.MGEspecialRec.exportPaperDocument({
                 docId: 'receitaAzulDoc',
                 bgColor: '#9ed9ea',
-                formato: formato,
+                skipRedirect: Boolean(opts && opts.skipRedirect),
                 tipo: 'azul',
-                filePrefix: 'Receita_Azul_B',
+                subRotulo: 'Receita B (Azul)',
+                filePrefix: 'Receita_B',
                 numero: rec.numero,
                 paciente: rec.paciente,
                 recentsUrl: 'receitas-azul.html',
@@ -724,7 +710,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            document.querySelectorAll('.editor-sidebar input, .editor-sidebar select, .editor-sidebar textarea, #chkPreviewWm').forEach(el => {
+            document.querySelectorAll('.editor-sidebar input, .editor-sidebar select, .editor-sidebar textarea').forEach(el => {
                 el.addEventListener('input', atualizarPreview);
                 el.addEventListener('change', () => {
                     if (el.id === 'inpEmitNome') renderSigCards();
@@ -735,7 +721,10 @@
             carregarParaEdicao();
             renderSigCards();
             atualizarPreview();
-            if (window.MGEspecialRec) window.MGEspecialRec.initZoom(920);
+            if (window.MGEspecialRec) {
+                window.MGEspecialRec.initWatermark('azul');
+                window.MGEspecialRec.initZoom(920);
+            }
         });
     </script>
 </body>

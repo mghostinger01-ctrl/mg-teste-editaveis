@@ -10,7 +10,7 @@
     <script src="js/dev-guard.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Notificação de Receita A (Amarela) | MG Editáveis</title>
+    <title>Receita A (Amarela) | MG Editáveis</title>
     <link rel="icon" type="image/png" href="favicon.png">
 
     <link rel="stylesheet" href="css/toast.css">
@@ -44,13 +44,6 @@
             user-select: none;
             overflow: hidden;
         }
-        .preview-wm {
-            position: absolute; inset: 0; z-index: 40; pointer-events: none;
-            display: none; align-items: center; justify-content: center;
-            transform: rotate(-16deg); font-size: 38px; font-weight: 900;
-            letter-spacing: 6px; color: rgba(161, 98, 7, 0.16); text-transform: uppercase;
-        }
-        .preview-wm.visible { display: flex; }
         .ra-upper { display: flex; justify-content: space-between; align-items: stretch; gap: 16px; height: 256px; }
         .ra-upper-left { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
         .ra-top-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
@@ -158,7 +151,7 @@
             <div class="panel-header">
                 <h1 class="panel-header-title">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="2.4"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 17l3-8 3 8"/><line x1="10.2" y1="14.5" x2="13.8" y2="14.5"/></svg>
-                    Receita Amarela (Lista A)
+                    Receita A (Amarela)
                 </h1>
                 <span class="panel-header-tag">DEV ONLY</span>
             </div>
@@ -357,12 +350,9 @@
                     </select>
                 </div>
 
-                <button type="button" class="btn-action-primary btn-gerar" id="btnEmitirPdf" onclick="exportarReceitaAmarela('pdf')">
+                <button type="button" class="btn-action-primary btn-gerar" id="btnEmitirPdf" onclick="exportarReceitaAmarela()">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    <span>Gerar PDF — Receita Amarela</span>
-                </button>
-                <button type="button" class="btn-action-secondary" id="btnEmitirPng" onclick="exportarReceitaAmarela('png')">
-                    <span>🖼️ Baixar Imagem (PNG Ultra HD)</span>
+                    <span>Gerar PDF — Receita A (Amarela)</span>
                 </button>
             </div>
         </aside>
@@ -371,13 +361,10 @@
             <div class="preview-toolbar">
                 <div class="preview-title">
                     <span class="preview-badge-status"></span>
-                    Pré-visualização Oficial — Notificação de Receita A
+                    Pré-visualização Oficial — Receita A (Amarela)
                 </div>
                 <div style="display:flex; align-items:center; gap:10px;">
-                    <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#9aa2a6; cursor:pointer;">
-                        <input id="chkPreviewWm" type="checkbox" style="accent-color:#00dc82;">
-                        <span>Prévia</span>
-                    </label>
+                    <span class="wm-status-pill" id="wmStatusBadge">🔒 Prévia Protegida</span>
                     <div class="zoom-wrap">
                         <button type="button" class="btn-zoom" onclick="changeZoom(-0.05)" title="Afastar (−)">−</button>
                         <span id="zoomDisp">100%</span>
@@ -657,8 +644,6 @@
             document.getElementById('docGrafica2').textContent = g('inpGrafica2');
             document.getElementById('docVisa1').textContent = g('inpVisa1');
             document.getElementById('docVisa2').textContent = g('inpVisa2');
-
-            document.getElementById('previewWmOverlay').classList.toggle('visible', Boolean(document.getElementById('chkPreviewWm').checked));
         }
 
         function collectSnapshot() {
@@ -692,15 +677,16 @@
             if (btnTxt) btnTxt.textContent = 'Salvar Alterações & Baixar PDF';
         }
 
-        function exportarReceitaAmarela(formato) {
+        function exportarReceitaAmarela(opts) {
             if (!window.MGEspecialRec) return;
             const rec = collectSnapshot();
             window.MGEspecialRec.exportPaperDocument({
                 docId: 'receitaAmarelaDoc',
                 bgColor: '#fbf29b',
-                formato: formato,
+                skipRedirect: Boolean(opts && opts.skipRedirect),
                 tipo: 'amarela',
-                filePrefix: 'Receita_Amarela_A',
+                subRotulo: 'Receita A (Amarela)',
+                filePrefix: 'Receita_A',
                 numero: rec.numero,
                 paciente: rec.paciente,
                 recentsUrl: 'receitas-amarela.html',
@@ -709,7 +695,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            document.querySelectorAll('.editor-sidebar input, .editor-sidebar select, .editor-sidebar textarea, #chkPreviewWm').forEach(el => {
+            document.querySelectorAll('.editor-sidebar input, .editor-sidebar select, .editor-sidebar textarea').forEach(el => {
                 el.addEventListener('input', atualizarPreview);
                 el.addEventListener('change', () => {
                     if (el.id === 'inpCarimboNome') renderSigCards();
@@ -720,7 +706,10 @@
             carregarParaEdicao();
             renderSigCards();
             atualizarPreview();
-            if (window.MGEspecialRec) window.MGEspecialRec.initZoom(920);
+            if (window.MGEspecialRec) {
+                window.MGEspecialRec.initWatermark('amarela');
+                window.MGEspecialRec.initZoom(920);
+            }
         });
     </script>
 </body>

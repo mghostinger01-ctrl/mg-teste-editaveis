@@ -174,10 +174,66 @@
             }
             if (found) {
                 window.__editReceitaId = found.id || id || '';
+                window.isDocLiberado = true;
                 return found.dados && typeof found.dados === 'object' ? found.dados : found;
             }
         } catch (e) {}
         return null;
+    }
+
+    function getCustoReceita(tipo) {
+        try {
+            var k = 'happynation_receita_' + tipo + '_price';
+            var v = parseFloat(localStorage.getItem(k));
+            if (!isNaN(v) && v >= 0) return v;
+        } catch (e) {}
+        return 15.00;
+    }
+
+    function aplicarCustoDisplay(tipo) {
+        var v = getCustoReceita(tipo);
+        var el = document.getElementById('custoReceitaDisplay');
+        if (el) {
+            el.textContent = 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+    }
+
+    function liberarDocumentoUI() {
+        window.isDocLiberado = true;
+        var wm = document.getElementById('previewWmOverlay');
+        if (wm) {
+            wm.classList.add('hidden');
+            wm.classList.remove('visible');
+        }
+        var pill = document.getElementById('wmStatusBadge');
+        if (pill) {
+            pill.classList.add('liberado');
+            pill.textContent = '✅ Documento Liberado';
+        }
+    }
+
+    function initWatermark(tipo) {
+        var wm = document.getElementById('previewWmOverlay');
+        if (wm) {
+            var tiles = '';
+            for (var i = 0; i < 12; i++) {
+                tiles += '<div class="preview-wm-tile">PRÉVIA OFICIAL • NÃO VÁLIDO</div>';
+            }
+            wm.innerHTML =
+                '<div class="preview-wm-inner">' + tiles + '</div>' +
+                '<div class="preview-wm-center">' +
+                    '<div class="preview-wm-center-title">PRÉVIA • MG EDITÁVEIS</div>' +
+                    '<div class="preview-wm-center-sub">Marca d\'água removida após gerar e debitar</div>' +
+                '</div>';
+        }
+
+        aplicarCustoDisplay(tipo);
+        window.addEventListener('mg_prices_synced', function () { aplicarCustoDisplay(tipo); });
+        window.addEventListener('storage', function () { aplicarCustoDisplay(tipo); });
+
+        if (window.isDocLiberado) {
+            liberarDocumentoUI();
+        }
     }
 
     function initZoom(sheetWidth) {
@@ -328,22 +384,44 @@
     async function exportPaperDocument(opts) {
         var docEl = document.getElementById(opts.docId);
         var wrapper = document.getElementById('zoomSheetWrapper');
-        var wm = document.getElementById('previewWmOverlay');
         var btnPdf = document.getElementById('btnEmitirPdf');
-        var btnPng = document.getElementById('btnEmitirPng');
         if (!docEl) return;
 
+        var custo = getCustoReceita(opts.tipo);
+        var precisaDebitar = !window.isDocLiberado;
+
+        if (precisaDebitar && window.MGSaldo && typeof window.MGSaldo.canAfford === 'function') {
+            if (!window.MGSaldo.canAfford(custo)) {
+                var msgInsuf = 'Saldo insuficiente! Valor: R$ ' + custo.toFixed(2).replace('.', ',') + '. Recarregue seu saldo para remover a marca d\'água e emitir.';
+                if (window.showToast) window.showToast(msgInsuf, 'error');
+                else alert(msgInsuf);
+                return;
+            }
+        }
+
         if (btnPdf) btnPdf.disabled = true;
-        if (btnPng) btnPng.disabled = true;
         var prevZoom = typeof window.getSheetZoom === 'function' ? window.getSheetZoom() : 1;
-        var wmWasVisible = wm ? wm.classList.contains('visible') : false;
 
         try {
-            if (wm) wm.classList.remove('visible');
+            // 1. Desconta saldo ANTES de remover a marca d'água e gerar o PDF final
+            if (precisaDebitar && window.MGSaldo && typeof window.MGSaldo.deduct === 'function') {
+                await window.MGSaldo.deduct(custo, {
+                    tipo: 'receita_' + opts.tipo,
+                    descricao: String(opts.paciente || 'PACIENTE').toUpperCase(),
+                    subRotulo: opts.subRotulo || 'Receita Especial',
+                    tagClass: 'badge-unimed',
+                    tagText: 'RECEITA'
+                });
+                syncHeaderUserAndSaldo();
+            }
+
+            // 2. Remove definitivamente a marca d'água na prévia e no PDF gerado
+            liberarDocumentoUI();
+
             if (wrapper) wrapper.style.transform = 'scale(1)';
 
             var canvas = await window.html2canvas(docEl, {
-                scale: 3,
+                scale: 2.5,
                 useCORS: true,
                 logging: false,
                 backgroundColor: opts.bgColor || '#ffffff'
@@ -352,63 +430,48 @@
             var filePrefix = opts.filePrefix || 'Receita';
             var safePac = String(opts.paciente || 'paciente').trim().replace(/\s+/g, '_') || 'paciente';
             var safeNum = String(opts.numero || '001').trim().replace(/[^0-9a-zA-Z_-]/g, '') || '001';
-            var baseName = filePrefix + '_' + safeNum + '_' + safePac;
+            var pdfFilename = filePrefix + '_' + safeNum + '_' + safePac + '.pdf';
 
-            if (opts.formato === 'png') {
-                var link = document.createElement('a');
-                link.download = baseName + '.png';
-                link.href = canvas.toDataURL('image/png');
-                link.click();
+            var jsPDFCtor = window.jspdf && window.jspdf.jsPDF;
+            var layoutSel = document.getElementById('selPdfLayout');
+            var layoutMode = layoutSel ? layoutSel.value : 'a4-real';
+            var imgData = canvas.toDataURL('image/png');
+
+            var pdf;
+            if (layoutMode === 'landscape-full') {
+                var ratioH = Number(((210 * canvas.height) / canvas.width).toFixed(1));
+                pdf = new jsPDFCtor({ orientation: 'landscape', unit: 'mm', format: [210, ratioH] });
+                pdf.addImage(imgData, 'PNG', 0, 0, 210, ratioH);
             } else {
-                var jsPDFCtor = window.jspdf && window.jspdf.jsPDF;
-                var layoutSel = document.getElementById('selPdfLayout');
-                var layoutMode = layoutSel ? layoutSel.value : 'a4-real';
-                var imgData = canvas.toDataURL('image/png');
-                var pdfFilename = baseName + '.pdf';
-
-                var pdf;
-                if (layoutMode === 'landscape-full') {
-                    var ratioH = Number(((210 * canvas.height) / canvas.width).toFixed(1));
-                    pdf = new jsPDFCtor({ orientation: 'landscape', unit: 'mm', format: [210, ratioH] });
-                    pdf.addImage(imgData, 'PNG', 0, 0, 210, ratioH);
-                } else {
-                    pdf = new jsPDFCtor({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-                    var w = 200;
-                    var h = (canvas.height * w) / canvas.width;
-                    pdf.addImage(imgData, 'PNG', (210 - w) / 2, 14, w, h);
-                }
-                pdf.save(pdfFilename);
-
-                try {
-                    sessionStorage.setItem('happynation_last_pdf_data', pdf.output('datauristring'));
-                    sessionStorage.setItem('happynation_last_pdf_filename', pdfFilename);
-                } catch (ePdfStore) {}
+                pdf = new jsPDFCtor({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+                var w = 200;
+                var h = (canvas.height * w) / canvas.width;
+                pdf.addImage(imgData, 'PNG', (210 - w) / 2, 14, w, h);
             }
+            pdf.save(pdfFilename);
+
+            try {
+                sessionStorage.setItem('happynation_last_pdf_data', pdf.output('datauristring'));
+                sessionStorage.setItem('happynation_last_pdf_filename', pdfFilename);
+            } catch (ePdfStore) {}
 
             saveRecord(opts.tipo, opts.record);
 
             if (window.showToast) {
-                window.showToast(
-                    opts.formato === 'png'
-                        ? 'Imagem PNG salva e registrada no histórico!'
-                        : 'PDF emitido com sucesso! Abrindo receitas geradas...',
-                    'success'
-                );
+                window.showToast('Saldo debitado! PDF gerado sem marca d\'água.', 'success');
             }
 
-            if (opts.formato !== 'png' && opts.recentsUrl) {
+            if (opts.recentsUrl && !opts.skipRedirect) {
                 setTimeout(function () {
                     window.location.href = opts.recentsUrl;
-                }, 900);
+                }, 1000);
             }
         } catch (err) {
             console.error(err);
-            alert('Erro ao gerar arquivo: ' + (err.message || err));
+            alert('Erro ao gerar PDF: ' + (err.message || err));
         } finally {
             if (wrapper) wrapper.style.transform = 'scale(' + prevZoom + ')';
-            if (wm && wmWasVisible) wm.classList.add('visible');
             if (btnPdf) btnPdf.disabled = false;
-            if (btnPng) btnPng.disabled = false;
         }
     }
 
@@ -611,6 +674,9 @@
         SIG_PRESETS: SIG_PRESETS,
         buildOrganicSignatureSvg: buildOrganicSignatureSvg,
         exportPaperDocument: exportPaperDocument,
+        initWatermark: initWatermark,
+        liberarDocumentoUI: liberarDocumentoUI,
+        getCustoReceita: getCustoReceita,
         initRecentsPage: initRecentsPage,
         getCurrentUser: getCurrentUser,
         syncHeaderUserAndSaldo: syncHeaderUserAndSaldo,

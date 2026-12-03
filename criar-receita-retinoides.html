@@ -10,7 +10,7 @@
     <script src="js/dev-guard.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Receita Especial Branca (Retinóides) | MG Editáveis</title>
+    <title>Receita Especial (Branca) | MG Editáveis</title>
     <link rel="icon" type="image/png" href="favicon.png">
 
     <link rel="stylesheet" href="css/toast.css">
@@ -32,13 +32,6 @@
             font-family: Arial, Helvetica, sans-serif; padding: 10px 14px 8px 14px;
             position: relative; display: flex; flex-direction: column; user-select: none; overflow: hidden;
         }
-        .preview-wm {
-            position: absolute; inset: 0; z-index: 40; pointer-events: none;
-            display: none; align-items: center; justify-content: center;
-            transform: rotate(-16deg); font-size: 38px; font-weight: 900;
-            letter-spacing: 6px; color: rgba(244, 63, 94, 0.15); text-transform: uppercase;
-        }
-        .preview-wm.visible { display: flex; }
         .rr-outer-frame {
             flex: 1; border: 1.6px solid #151515; border-radius: 12px;
             padding: 10px 13px 10px 13px; display: flex; flex-direction: column;
@@ -135,7 +128,7 @@
             <div class="panel-header">
                 <h1 class="panel-header-title">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f43f5e" stroke-width="2.4"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><circle cx="12" cy="15" r="3"/><line x1="9.8" y1="17.2" x2="14.2" y2="12.8"/></svg>
-                    Receita Branca (Retinóides)
+                    Receita Especial (Branca)
                 </h1>
                 <span class="panel-header-tag">DEV ONLY</span>
             </div>
@@ -335,12 +328,9 @@
                     </select>
                 </div>
 
-                <button type="button" class="btn-action-primary btn-gerar" id="btnEmitirPdf" onclick="exportarReceitaRetinoides('pdf')">
+                <button type="button" class="btn-action-primary btn-gerar" id="btnEmitirPdf" onclick="exportarReceitaRetinoides()">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                    <span>Gerar PDF — Receita Retinóides</span>
-                </button>
-                <button type="button" class="btn-action-secondary" id="btnEmitirPng" onclick="exportarReceitaRetinoides('png')">
-                    <span>🖼️ Baixar Imagem (PNG Ultra HD)</span>
+                    <span>Gerar PDF — Receita Especial (Branca)</span>
                 </button>
             </div>
         </aside>
@@ -349,13 +339,10 @@
             <div class="preview-toolbar">
                 <div class="preview-title">
                     <span class="preview-badge-status"></span>
-                    Pré-visualização Oficial — Receita Branca (Retinóides)
+                    Pré-visualização Oficial — Receita Especial (Branca)
                 </div>
                 <div style="display:flex; align-items:center; gap:10px;">
-                    <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#9aa2a6; cursor:pointer;">
-                        <input id="chkPreviewWm" type="checkbox" style="accent-color:#00dc82;">
-                        <span>Prévia</span>
-                    </label>
+                    <span class="wm-status-pill" id="wmStatusBadge">🔒 Prévia Protegida</span>
                     <div class="zoom-wrap">
                         <button type="button" class="btn-zoom" onclick="changeZoom(-0.05)" title="Afastar (−)">−</button>
                         <span id="zoomDisp">100%</span>
@@ -670,8 +657,6 @@
             document.getElementById('docGrafica').textContent = g('inpGrafica');
             document.getElementById('docNumDe').textContent = g('inpNumDe');
             document.getElementById('docNumAte').textContent = g('inpNumAte');
-
-            document.getElementById('previewWmOverlay').classList.toggle('visible', Boolean(document.getElementById('chkPreviewWm').checked));
         }
 
         function collectSnapshot() {
@@ -713,15 +698,16 @@
             if (btnTxt) btnTxt.textContent = 'Salvar Alterações & Baixar PDF';
         }
 
-        function exportarReceitaRetinoides(formato) {
+        function exportarReceitaRetinoides(opts) {
             if (!window.MGEspecialRec) return;
             const rec = collectSnapshot();
             window.MGEspecialRec.exportPaperDocument({
                 docId: 'receitaRetinoidesDoc',
                 bgColor: '#ffffff',
-                formato: formato,
+                skipRedirect: Boolean(opts && opts.skipRedirect),
                 tipo: 'retinoides',
-                filePrefix: 'Receita_Retinoides',
+                subRotulo: 'Receita Especial (Branca)',
+                filePrefix: 'Receita_Especial',
                 numero: rec.numero,
                 paciente: rec.paciente,
                 recentsUrl: 'receitas-retinoides.html',
@@ -730,7 +716,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            document.querySelectorAll('.editor-sidebar input, .editor-sidebar select, .editor-sidebar textarea, #chkPreviewWm').forEach(el => {
+            document.querySelectorAll('.editor-sidebar input, .editor-sidebar select, .editor-sidebar textarea').forEach(el => {
                 el.addEventListener('input', atualizarPreview);
                 el.addEventListener('change', () => {
                     if (el.id === 'inpCarimboNome') renderSigCards();
@@ -741,7 +727,10 @@
             carregarParaEdicao();
             renderSigCards();
             atualizarPreview();
-            if (window.MGEspecialRec) window.MGEspecialRec.initZoom(940);
+            if (window.MGEspecialRec) {
+                window.MGEspecialRec.initWatermark('retinoides');
+                window.MGEspecialRec.initZoom(940);
+            }
         });
     </script>
 </body>
