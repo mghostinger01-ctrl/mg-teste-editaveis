@@ -2518,6 +2518,42 @@
             color: #c084fc !important;
             border-color: rgba(168, 85, 247, 0.4) !important;
         }
+        html.theme-purple .nav-icon svg {
+            stroke: #a855f7 !important;
+            color: #a855f7 !important;
+            filter: drop-shadow(0 0 6px rgba(168, 85, 247, 0.45)) !important;
+        }
+        html.theme-purple .brand-icon-img,
+        html.theme-purple .brand-logo img {
+            filter: hue-rotate(116deg) saturate(1.15) brightness(1.06) !important;
+        }
+        html.theme-purple .header-brand,
+        html.theme-purple .brand-text {
+            color: #ffffff !important;
+        }
+        html.theme-purple .nav-badge.green,
+        html.theme-purple .stat-trend-chip.green {
+            background: rgba(168, 85, 247, 0.14) !important;
+            color: #c084fc !important;
+            border-color: rgba(168, 85, 247, 0.35) !important;
+        }
+        html.theme-purple .stat-icon-wrap.green,
+        html.theme-purple .stat-icon-wrap:not(.blue):not(.purple):not(.orange) {
+            background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(126, 34, 206, 0.06)) !important;
+            border-color: rgba(168, 85, 247, 0.38) !important;
+            color: #c084fc !important;
+            box-shadow: 0 0 16px rgba(168, 85, 247, 0.24) !important;
+        }
+        html.theme-purple .btn-save-cfg,
+        html.theme-purple .adm-tab-save,
+        html.theme-purple .adm-btn-green {
+            background: #a855f7 !important;
+            color: #ffffff !important;
+            border-color: #a855f7 !important;
+        }
+        html.theme-purple .btn-save-cfg:hover {
+            background: #9333ea !important;
+        }
         html.theme-purple .nav-item.active {
             background: rgba(168, 85, 247, 0.14) !important;
             color: #ffffff !important;
@@ -11496,12 +11532,62 @@
             }
         });
 
-        // Inicializa tema roxo imediatamente no DOM
+        // Inicializa tema roxo imediatamente no DOM e converte eventuais estilos verdes dinâmicos para roxo BR7
         (function initBr7ThemeActive() {
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', function() { setBr7Theme('purple'); });
-            } else {
+            function replaceBr7Green(txt) {
+                if (!txt || typeof txt !== 'string') return txt;
+                return txt
+                    .replace(/#00dc82|#00f08f|#00f08e|#00e68a|#00ff9d|#22c55e|#00c473|#00d67d/gi, '#a855f7')
+                    .replace(/#34d399|#4ade80|#6ee7b7|#a7f3d0|#86efac/gi, '#c084fc')
+                    .replace(/#00b368|#009955|#10b981|#059669|#047a49/gi, '#9333ea')
+                    .replace(/#16a34a|#047857|#065f46/gi, '#7e22ce')
+                    .replace(/#062517|#08110e|#042416/gi, '#ffffff')
+                    .replace(/0,\s*220,\s*130/g, '168, 85, 247')
+                    .replace(/16,\s*185,\s*129/g, '168, 85, 247')
+                    .replace(/52,\s*211,\s*153/g, '192, 132, 252')
+                    .replace(/0,\s*179,\s*104/g, '147, 51, 234');
+            }
+            function recolorBr7El(node) {
+                if (!node || node.nodeType !== 1) return;
+                if (node.tagName === 'STYLE') {
+                    var nextCss = replaceBr7Green(node.textContent);
+                    if (nextCss !== node.textContent) node.textContent = nextCss;
+                }
+                var st = node.getAttribute && node.getAttribute('style');
+                if (st) {
+                    var nextSt = replaceBr7Green(st);
+                    if (nextSt !== st) node.setAttribute('style', nextSt);
+                }
+                ['stroke', 'fill'].forEach(function(attr) {
+                    var v = node.getAttribute && node.getAttribute(attr);
+                    if (v) {
+                        var nv = replaceBr7Green(v);
+                        if (nv !== v) node.setAttribute(attr, nv);
+                    }
+                });
+            }
+            function applyAllBr7Purple() {
                 setBr7Theme('purple');
+                document.querySelectorAll('style, [style], svg [stroke], svg [fill]').forEach(recolorBr7El);
+                if (typeof MutationObserver === 'function' && document.body && !window.__br7PurpleObs) {
+                    window.__br7PurpleObs = new MutationObserver(function(muts) {
+                        muts.forEach(function(m) {
+                            if (m.type === 'attributes') recolorBr7El(m.target);
+                            else if (m.addedNodes) m.addedNodes.forEach(function(n) {
+                                if (n.nodeType === 1) {
+                                    recolorBr7El(n);
+                                    n.querySelectorAll && n.querySelectorAll('[style], svg [stroke], svg [fill]').forEach(recolorBr7El);
+                                }
+                            });
+                        });
+                    });
+                    window.__br7PurpleObs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'stroke', 'fill'] });
+                }
+            }
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', applyAllBr7Purple);
+            } else {
+                applyAllBr7Purple();
             }
         })();
 

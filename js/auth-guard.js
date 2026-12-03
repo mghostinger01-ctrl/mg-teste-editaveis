@@ -154,6 +154,7 @@
                 '}',
                 'html.br7-client-purple .header-brand, html.br7-client-purple .brand-text { color: #c084fc !important; }',
                 'html.br7-client-purple .brand-logo { background: linear-gradient(135deg, #a855f7, #7e22ce) !important; box-shadow: 0 0 14px rgba(168, 85, 247, 0.45) !important; }',
+                'html.br7-client-purple .brand-icon-img, html.br7-client-purple .brand-logo img { filter: hue-rotate(116deg) saturate(1.15) brightness(1.06) !important; }',
                 'html.br7-client-purple .brand-logo svg { fill: #ffffff !important; }',
                 'html.br7-client-purple .saldo-pill { background: rgba(168, 85, 247, 0.12) !important; color: #c084fc !important; border-color: rgba(168, 85, 247, 0.35) !important; }',
                 'html.br7-client-purple .saldo-pill:hover { background: rgba(168, 85, 247, 0.2) !important; }',
