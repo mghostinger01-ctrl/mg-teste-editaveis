@@ -3,7 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Central de Aplicativos — Instalar App</title>
+    <title>CNH do Brasil — Instalar App</title>
+    <!-- Open Graph / Compartilhamento de Links (Banner Grande em Cima no WhatsApp e Telegram) -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="CNH do Brasil">
+    <meta property="og:title" content="CNH do Brasil">
+    <meta property="og:description" content="Instale o aplicativo no seu dispositivo.">
+    <meta property="og:image" content="https://app-cnh-brasil.vercel.app/app/cnh-brasil-og.png">
+    <meta property="og:image:secure_url" content="https://app-cnh-brasil.vercel.app/app/cnh-brasil-og.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="512">
+    <meta property="og:image:height" content="512">
+    <meta property="og:image:alt" content="CNH do Brasil">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="CNH do Brasil">
+    <meta name="twitter:description" content="Instale o aplicativo no seu dispositivo.">
+    <meta name="twitter:image" content="https://app-cnh-brasil.vercel.app/app/cnh-brasil-og.png">
+    <link rel="image_src" href="https://app-cnh-brasil.vercel.app/app/cnh-brasil-og.png">
     <meta name="theme-color" content="#ffffff">
     <link rel="icon" type="image/png" href="app/icon-192.png?v=5">
     <link rel="apple-touch-icon" href="app/icon-512.png?v=5">
@@ -48,38 +64,58 @@
             z-index: 20;
             background: rgba(255, 255, 255, 0.96);
             backdrop-filter: blur(8px);
-            border-bottom: 1px solid #eef0f2;
-            padding: 14px 20px;
+            padding: 10px 12px;
             display: flex;
             align-items: center;
             justify-content: space-between;
         }
-        .portal-brand {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 17px;
-            font-weight: 700;
-            color: #202124;
-            letter-spacing: -0.01em;
-        }
-        .portal-brand-badge {
-            width: 30px;
-            height: 30px;
-            border-radius: 9px;
-            background: linear-gradient(135deg, #01875f, #10b981);
-            display: flex;
+        .header-icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: none;
+            background: transparent;
+            color: #3c4043;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
-            color: #fff;
+            cursor: pointer;
         }
-        .portal-tag {
-            font-size: 11.5px;
-            font-weight: 600;
-            color: var(--emerald);
-            background: var(--emerald-soft);
-            padding: 4px 10px;
-            border-radius: 999px;
+        .header-icon-btn:active {
+            background: #f1f3f4;
+        }
+        .header-menu-wrap {
+            position: relative;
+        }
+        .header-menu-dropdown {
+            display: none;
+            position: absolute;
+            right: 4px;
+            top: 44px;
+            min-width: 195px;
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.14);
+            padding: 6px;
+            z-index: 40;
+        }
+        .header-menu-item {
+            width: 100%;
+            border: none;
+            background: none;
+            text-align: left;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 13.5px;
+            color: #202124;
+            cursor: pointer;
+            font-family: inherit;
+            display: block;
+            text-decoration: none;
+        }
+        .header-menu-item:hover {
+            background: #f8fafc;
         }
 
         .content {
@@ -249,19 +285,28 @@
             margin-bottom: 20px;
         }
 
-        /* Carrossel de Prévias */
+        /* Carrossel de Prévias (2 fotos visíveis por vez com arraste lateral) */
         .shots-strip {
             display: flex;
             gap: 12px;
             overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            -webkit-overflow-scrolling: touch;
             padding-bottom: 8px;
             margin-bottom: 22px;
-            scrollbar-width: thin;
+            scrollbar-width: none;
+        }
+        .shots-strip::-webkit-scrollbar {
+            display: none;
         }
         .shot-card {
-            width: 156px;
-            min-width: 156px;
-            height: 276px;
+            flex: 0 0 calc((100% - 12px) / 2);
+            width: calc((100% - 12px) / 2);
+            min-width: calc((100% - 12px) / 2);
+            aspect-ratio: 9 / 16;
+            height: auto;
+            max-height: 360px;
+            scroll-snap-align: start;
             border-radius: 14px;
             overflow: hidden;
             border: 1px solid #e5e7eb;
@@ -680,13 +725,19 @@
 <body>
     <div class="page-shell">
         <header class="portal-header">
-            <div class="portal-brand">
-                <div class="portal-brand-badge">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <button type="button" class="header-icon-btn" onclick="if(window.history.length > 1){ window.history.back(); } else { window.location.href='index.html'; }" aria-label="Voltar">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+            </button>
+            <div class="header-menu-wrap">
+                <button type="button" class="header-icon-btn" id="btnHeaderMoreMenu" onclick="togglePortalMoreMenu(event)" aria-label="Mais opções">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
+                </button>
+                <div class="header-menu-dropdown" id="portalMoreMenuDropdown">
+                    <button type="button" class="header-menu-item" onclick="togglePortalMoreMenu();sharePortalPage()">Compartilhar link</button>
+                    <button type="button" class="header-menu-item" onclick="togglePortalMoreMenu();openInfoModal('about')">Sobre este app</button>
+                    <button type="button" class="header-menu-item" onclick="togglePortalMoreMenu();openInfoModal('safety')">Segurança dos dados</button>
                 </div>
-                <span>Central de Aplicativos</span>
             </div>
-            <span class="portal-tag">Versão Atual</span>
         </header>
 
         <main class="content">
@@ -705,15 +756,17 @@
             <!-- Especificações técnicas -->
             <section class="specs-row">
                 <div class="spec-item">
-                    <div class="spec-val" id="portalVersionVal">5.2.0</div>
+                    <div class="spec-val" id="portalVersionVal" style="height:22px; display:flex; align-items:center; justify-content:center;">5.2.0</div>
                     <div class="spec-lbl">Versão atual</div>
                 </div>
                 <div class="spec-item">
-                    <div class="spec-val" id="portalFormatVal">WebApp</div>
-                    <div class="spec-lbl">Tipo de pacote</div>
+                    <div class="spec-val" id="portalFormatVal" style="height:22px; display:flex; align-items:center; justify-content:center;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#202124" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-label="Tamanho para download"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    </div>
+                    <div class="spec-lbl" id="portalSizeVal">5,7 MB</div>
                 </div>
                 <div class="spec-item">
-                    <div class="spec-val" style="display:flex; justify-content:center;">
+                    <div class="spec-val" style="height:22px; display:flex; align-items:center; justify-content:center;">
                         <span aria-label="Classificação Livre" title="Classificação Livre" style="display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:4px; background:#009933; color:#ffffff; font-size:13px; font-weight:800; line-height:1;">L</span>
                     </div>
                     <div class="spec-lbl">Classificação</div>
@@ -747,16 +800,22 @@
                 <span>Compatível com Android</span>
             </div>
 
-            <!-- Galeria de Prévias -->
+            <!-- Galeria de Prévias (até 5 fotos, 2 por vez com arraste lateral) -->
             <section class="shots-strip" id="portalShotsGrid">
-                <div class="shot-card" onclick="openShotModal(this.querySelector('img').src)">
+                <div class="shot-card" id="portalShotCard1" onclick="openShotModal(this.querySelector('img').src)">
                     <img id="portalShot1" src="app/cnh-slide1.jpg" alt="Prévia 1">
                 </div>
-                <div class="shot-card" onclick="openShotModal(this.querySelector('img').src)">
+                <div class="shot-card" id="portalShotCard2" onclick="openShotModal(this.querySelector('img').src)">
                     <img id="portalShot2" src="app/cnh-slide2.jpg" alt="Prévia 2">
                 </div>
-                <div class="shot-card" onclick="openShotModal(this.querySelector('img').src)">
+                <div class="shot-card" id="portalShotCard3" onclick="openShotModal(this.querySelector('img').src)">
                     <img id="portalShot3" src="app/cnh-slide3.jpg" alt="Prévia 3">
+                </div>
+                <div class="shot-card" id="portalShotCard4" onclick="openShotModal(this.querySelector('img').src)">
+                    <img id="portalShot4" src="app/cnh-slide1.jpg" alt="Prévia 4">
+                </div>
+                <div class="shot-card" id="portalShotCard5" onclick="openShotModal(this.querySelector('img').src)">
+                    <img id="portalShot5" src="app/cnh-slide2.jpg" alt="Prévia 5">
                 </div>
             </section>
 
@@ -999,32 +1058,54 @@
             if (iconEl) {
                 iconEl.src = resolveCustomMedia(cfg.logoImage, 'app/icon-512.png?v=5');
             }
+            const ogTitle = document.querySelector('meta[property="og:title"]');
+            const twTitle = document.querySelector('meta[name="twitter:title"]');
+            if (ogTitle) ogTitle.setAttribute('content', title);
+            if (twTitle) twTitle.setAttribute('content', title);
+            if (cfg.logoImage && /^https?:\/\//i.test(cfg.logoImage.trim())) {
+                const ogImg = document.querySelector('meta[property="og:image"]');
+                const ogSec = document.querySelector('meta[property="og:image:secure_url"]');
+                const twImg = document.querySelector('meta[name="twitter:image"]');
+                const imgSrc = document.querySelector('link[rel="image_src"]');
+                if (ogImg) ogImg.setAttribute('content', cfg.logoImage.trim());
+                if (ogSec) ogSec.setAttribute('content', cfg.logoImage.trim());
+                if (twImg) twImg.setAttribute('content', cfg.logoImage.trim());
+                if (imgSrc) imgSrc.setAttribute('href', cfg.logoImage.trim());
+            }
 
             if (Array.isArray(cfg.storeShots)) {
-                const defs = ['app/cnh-slide1.jpg', 'app/cnh-slide2.jpg', 'app/cnh-slide3.jpg'];
-                [0, 1, 2].forEach(i => {
+                const defs = ['app/cnh-slide1.jpg', 'app/cnh-slide2.jpg', 'app/cnh-slide3.jpg', 'app/cnh-slide1.jpg', 'app/cnh-slide2.jpg'];
+                const hasCustomShot = cfg.storeShots.some(s => typeof s === 'string' && s.trim() !== '');
+                [0, 1, 2, 3, 4].forEach(i => {
+                    const card = document.getElementById('portalShotCard' + (i + 1));
                     const el = document.getElementById('portalShot' + (i + 1));
-                    if (el) el.src = resolveCustomMedia(cfg.storeShots[i], defs[i]);
+                    const customVal = (cfg.storeShots[i] || '').trim();
+                    if (hasCustomShot) {
+                        if (card) card.style.display = customVal ? 'block' : 'none';
+                        if (el && customVal) el.src = customVal;
+                    } else {
+                        if (card) card.style.display = 'block';
+                        if (el) el.src = defs[i];
+                    }
                 });
             }
 
             const hasPackage = Boolean(cfg.appPackageData && cfg.appPackageName);
             const hasUrl = Boolean(cfg.downloadUrl && cfg.downloadUrl.trim() && cfg.downloadUrl.trim() !== '#');
-            const formatEl = document.getElementById('portalFormatVal');
+            const sizeEl = document.getElementById('portalSizeVal');
             const metaEl = document.getElementById('portalPackageMeta');
             const detailEl = document.getElementById('portalPackageDetailText');
 
             if (hasPackage && cfg.installAction !== 'pwa') {
-                const ext = (cfg.appPackageName.split('.').pop() || 'APP').toUpperCase();
-                if (formatEl) formatEl.textContent = ext;
+                if (sizeEl) sizeEl.textContent = cfg.appPackageSize || 'Arquivo';
                 if (metaEl) metaEl.textContent = cfg.appPackageName + (cfg.appPackageSize ? ' (' + cfg.appPackageSize + ')' : '');
                 if (detailEl) detailEl.textContent = 'Arquivo pronto para download: ' + cfg.appPackageName + (cfg.appPackageSize ? ' • ' + cfg.appPackageSize : '');
             } else if (hasUrl && cfg.installAction !== 'pwa') {
-                if (formatEl) formatEl.textContent = 'Download';
+                if (sizeEl) sizeEl.textContent = cfg.appPackageSize || 'Download';
                 if (metaEl) metaEl.textContent = 'Versão ' + (versionRaw.split('•')[0].trim() || '5.2.0');
                 if (detailEl) detailEl.textContent = 'Download direto configurado pelo administrador.';
             } else {
-                if (formatEl) formatEl.textContent = 'WebApp';
+                if (sizeEl) sizeEl.textContent = '5,7 MB';
                 if (metaEl) metaEl.textContent = 'Versão ' + versionRaw;
                 if (detailEl) detailEl.textContent = 'Instalação rápida do WebApp oficial (/app/).';
             }
@@ -1105,7 +1186,8 @@
             const pub = (cfg.storePublisher || 'Aplicativo Oficial WebApp').trim();
             if (kind === 'about') {
                 titleEl.textContent = 'Sobre ' + appName;
-                bodyEl.innerHTML = `<p style="margin-bottom:10px;">${document.getElementById('portalAboutText').textContent}</p><p><strong>Versão:</strong> ${ver}<br><strong>Publicador:</strong> ${pub}<br><strong>Modo de entrega:</strong> ${document.getElementById('portalFormatVal').textContent}</p>`;
+                const pkgSize = document.getElementById('portalSizeVal')?.textContent || '5,7 MB';
+                bodyEl.innerHTML = `<p style="margin-bottom:10px;">${document.getElementById('portalAboutText').textContent}</p><p><strong>Versão:</strong> ${ver}<br><strong>Publicador:</strong> ${pub}<br><strong>Tamanho:</strong> ${escapePortalHtml(pkgSize)}</p>`;
             } else if (kind === 'safety' || kind === 'privacy') {
                 titleEl.textContent = 'Segurança e privacidade dos dados';
                 bodyEl.innerHTML = '<p style="margin-bottom:10px;">O aplicativo acessa apenas os dados necessários para carregar e exibir os documentos digitais vinculados ao CPF autenticado.</p><ul style="padding-left:18px;"><li>Comunicação protegida por HTTPS.</li><li>Nenhuma comercialização de dados com redes de anúncios.</li><li>Arquivos temporários e cache podem ser removidos limpando os dados do navegador ou desinstalando o WebApp.</li></ul>';
@@ -1121,10 +1203,24 @@
             } else {
                 titleEl.textContent = 'Detalhes do pacote e instalação';
                 const pkgMeta = document.getElementById('portalPackageMeta')?.textContent || 'WebApp (/app/)';
-                bodyEl.innerHTML = `<p style="margin-bottom:10px;">Origem ativa: ${escapePortalHtml(pkgMeta)} (${escapePortalHtml(document.getElementById('portalFormatVal')?.textContent || 'WebApp')}).</p><p><strong>Compatibilidade:</strong> Android, iOS (WebApp Safari) e navegadores desktop modernos.</p>`;
+                const pkgSize = document.getElementById('portalSizeVal')?.textContent || '5,7 MB';
+                bodyEl.innerHTML = `<p style="margin-bottom:10px;">Origem ativa: ${escapePortalHtml(pkgMeta)} (${escapePortalHtml(pkgSize)}).</p><p><strong>Compatibilidade:</strong> Android, iOS (WebApp Safari) e navegadores desktop modernos.</p>`;
             }
             backdrop.style.display = 'flex';
         }
+
+        function togglePortalMoreMenu(ev) {
+            if (ev) ev.stopPropagation();
+            const menu = document.getElementById('portalMoreMenuDropdown');
+            if (!menu) return;
+            menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+        }
+        document.addEventListener('click', (ev) => {
+            const menu = document.getElementById('portalMoreMenuDropdown');
+            if (menu && menu.style.display === 'block' && !ev.target.closest('.header-menu-wrap')) {
+                menu.style.display = 'none';
+            }
+        });
 
         function sharePortalPage() {
             const url = window.location.href;
