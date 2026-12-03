@@ -1487,10 +1487,33 @@
             100% { transform: rotate(0deg); }
         }
 
+        .welcome-hero-banner.is-mg-gif-banner {
+            background: #000000;
+            padding: 0;
+            height: 150px;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(0, 220, 130, 0.35);
+            box-shadow: 0 12px 32px -6px rgba(0, 220, 130, 0.35);
+        }
+        .welcome-hero-banner.is-mg-gif-banner::after {
+            display: none;
+        }
+        .welcome-hero-banner.is-mg-gif-banner img.mg-welcome-gif {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            background: #000000;
+        }
         @media (max-width: 640px) {
             .welcome-hero-banner {
                 padding: 16px 18px;
                 margin-bottom: 20px;
+            }
+            .welcome-hero-banner.is-mg-gif-banner {
+                padding: 0;
+                height: 110px;
             }
             .welcome-title-row {
                 font-size: 19px;
@@ -2201,22 +2224,58 @@
             if (headerSaldo) headerSaldo.textContent = formattedSaldo;
 
             // Botão "Voltar Admin" no cabeçalho ao lado do saldo (apenas para contas de administrador)
+            const emLower = (email || '').toLowerCase().trim();
+            const nmLower = (rawNome || '').toLowerCase().trim();
+            const roleLower = String((user && user.role) || '').toLowerCase().trim();
+            const idStr = String((user && user.id) || '');
+            const origin = localStorage.getItem('happynation_admin_panel_origin') || '';
+            const adminSessionActive = Boolean(
+                sessionStorage.getItem('happynation_admin_session_v2') ||
+                sessionStorage.getItem('happynation_admin_auth') === 'true'
+            );
+            const isBr7SessionScope = (() => {
+                try {
+                    const s = JSON.parse(sessionStorage.getItem('happynation_admin_session_v2') || localStorage.getItem('happynation_admin_session_persist_v2') || 'null');
+                    return Boolean(s && s.scope === 'br7_admin');
+                } catch(e) { return false; }
+            })();
+            const isBr7Account = (
+                isBr7SessionScope ||
+                emLower === 'br7' ||
+                emLower.includes('b7ofc') ||
+                idStr === '45' ||
+                nmLower === 'b7' ||
+                nmLower.includes('br7') ||
+                origin.includes('adm-br7') ||
+                sessionStorage.getItem('happynation_br7_auth') === 'true' ||
+                localStorage.getItem('happynation_br7_auth') === 'true'
+            );
+            const isMainMgAdmin = !isBr7Account && (
+                emLower === 'mg' ||
+                emLower.includes('11vitorgomes') ||
+                idStr === '1' ||
+                roleLower === 'admin' ||
+                nmLower.includes('administrador mg') ||
+                nmLower.includes('juan brito') ||
+                emLower.includes('admin') ||
+                origin === 'admin.html' ||
+                (window.MGAdminAuth && typeof window.MGAdminAuth.isAuthorizedSync === 'function' && window.MGAdminAuth.isAuthorizedSync('mg_admin')) ||
+                adminSessionActive
+            );
+
+            // Banner GIF exclusivo para testes no ADM principal MG (BR7 e clientes mantêm o padrão)
+            const welcomeBanner = document.getElementById('welcomeHeroBanner');
+            if (welcomeBanner && isMainMgAdmin) {
+                welcomeBanner.classList.add('is-mg-gif-banner');
+                welcomeBanner.innerHTML = '<img src="assets/mg-welcome-banner.gif" alt="MG Editáveis" class="mg-welcome-gif">';
+            }
+
             const btnAdmin = document.getElementById('btnVoltarAdminHeader');
             if (btnAdmin) {
-                const emLower = (email || '').toLowerCase().trim();
-                const nmLower = (rawNome || '').toLowerCase().trim();
-                const roleLower = String(user.role || '').toLowerCase().trim();
-                const idStr = String(user.id || '');
-                const origin = localStorage.getItem('happynation_admin_panel_origin');
-                const adminSessionActive = Boolean(
-                    sessionStorage.getItem('happynation_admin_session_v2') ||
-                    sessionStorage.getItem('happynation_admin_auth') === 'true'
-                );
-
                 let returnAdminUrl = null;
-                if (emLower === 'br7' || emLower.includes('b7ofc') || idStr === '45' || nmLower === 'b7' || nmLower.includes('adm br7') || (origin && origin.includes('br7'))) {
+                if (isBr7Account) {
                     returnAdminUrl = 'adm-br7.html';
-                } else if (emLower === 'mg' || emLower.includes('11vitorgomes') || idStr === '1' || roleLower === 'admin' || nmLower.includes('administrador mg') || nmLower.includes('juan brito') || emLower.includes('admin') || adminSessionActive) {
+                } else if (isMainMgAdmin) {
                     returnAdminUrl = 'admin.html';
                 }
 
