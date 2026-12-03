@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+    <script src="js/admin-auth-guard.js"></script>
+    <script src="js/security-guard.js"></script>
+    <script src="js/auth-guard.js"></script>
+    <script src="js/dev-guard.js"></script>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MG Editáveis — Receitas Azuis (Lista B)</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="stylesheet" href="css/toast.css">
+    <link rel="stylesheet" href="css/receitas-dev-lista.css">
+    <script src="js/toast.js"></script>
+    <script src="saldo-sync.js"></script>
+    <script src="js/receita-especial-shell.js"></script>
+</head>
+<body>
+    <canvas id="neuralCanvas" class="neural-bg-canvas"></canvas>
+
+    <!-- MG EDITÁVEIS HEADER PADRÃO -->
+    <header class="header">
+        <div class="header-inner">
+            <a href="index.html" class="header-brand">
+                <div class="brand-logo">
+                    <img src="logo-icone.png" alt="MG Logo" class="brand-icon-img">
+                </div>
+                <span class="brand-text">MG Editáveis</span>
+            </a>
+
+            <div class="header-right">
+                <a href="recargas.html" class="saldo-pill" title="Clique para recarregar saldo">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                    <span id="userHeaderSaldo">Saldo R$ 0,00</span>
+                </a>
+
+                <a href="indicacoes.html" class="header-link">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                    <span>Indique e Ganhe</span>
+                </a>
+
+                <a href="editaveis.html" class="btn-voltar" title="Voltar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                    Voltar
+                </a>
+
+                <div class="avatar-circle" id="userHeaderAvatar" onclick="toggleAvatarDropdown(event)" title="Meu Perfil">M</div>
+
+                <div class="avatar-dropdown" id="avatarDropdown">
+                    <div class="dropdown-header">
+                        <div class="dropdown-name" id="dropUserName">MG Editáveis</div>
+                        <div class="dropdown-email" id="dropUserEmail">admin@mgeditaveis.com.br</div>
+                    </div>
+                    <div class="dropdown-menu">
+                        <a href="perfil.html" class="dropdown-item"><span>Perfil</span></a>
+                        <a href="suporte.html" class="dropdown-item"><span>Suporte</span></a>
+                        <div class="dropdown-divider"></div>
+                        <a href="login.html" class="dropdown-item danger" onclick="handleLogout(event)"><span>Sair</span></a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="page-container">
+        <div class="page-header" style="margin-bottom: 12px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+                <h1 style="font-size: 22px; font-weight: 900; color: #fff; display: flex; align-items: center; gap: 10px;">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.3"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 7h4a2 2 0 0 1 0 4H9zm0 4h4.5a2 2 0 0 1 0 4H9z"/></svg>
+                    <span>Notificações de Receita B (Azuis) Emitidas</span>
+                </h1>
+                <span class="dev-pill-tag">DEV ONLY • INVISÍVEL P/ CLIENTES</span>
+            </div>
+            <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Histórico de receitas azuis geradas, com reedição rápida de todos os campos e exportação em PDF/PNG.</p>
+        </div>
+
+        <div class="stats-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 12px;">
+            <div class="stat-card" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px;">
+                <span style="font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Total Gerados</span>
+                <span id="statTotalVal" style="font-size: 26px; font-weight: 900; color: #fff;">0</span>
+            </div>
+            <div class="stat-card" style="background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px;">
+                <span style="font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Saldo Disponível</span>
+                <span id="statSaldo" style="font-size: 26px; font-weight: 900; color: #00dc82;">R$ 0,00</span>
+            </div>
+            <div class="stat-card" style="background: linear-gradient(135deg, rgba(56,189,248,0.14) 0%, rgba(56,189,248,0.04) 100%); border: 1px solid rgba(56,189,248,0.35); border-radius: var(--radius-md); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px;">
+                <span style="font-size: 12px; font-weight: 700; color: #7dd3fc; text-transform: uppercase;">Novo Documento</span>
+                <a href="criar-receita-azul.html" style="display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: #00dc82; color: #062517; padding: 11px 18px; border-radius: 10px; font-size: 13.5px; font-weight: 800; text-decoration: none; margin-top: 6px; box-shadow: 0 4px 14px rgba(0,220,130,0.3);">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    <span>Nova Receita Azul</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="sec-title">Receitas Recentes Geradas</div>
+
+        <div class="filters-bar">
+            <div class="filter-group">
+                <label class="filter-label">Paciente</label>
+                <input type="text" class="filter-input" id="filterNome" placeholder="Buscar por paciente" oninput="applyFilters()" style="width: 175px;">
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Número / UF</label>
+                <input type="text" class="filter-input" id="filterNum" placeholder="Nº ou UF" oninput="applyFilters()" style="width: 145px;">
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Data</label>
+                <input type="date" class="filter-input" id="filterData" onchange="applyFilters()" style="width: 145px; color-scheme:dark;">
+            </div>
+            <div class="filter-group">
+                <label class="filter-label">Status</label>
+                <div class="status-pills">
+                    <button class="status-pill-btn active" id="btnStatusTodas" onclick="setStatusFilter('Todas', this)">Todas</button>
+                    <button class="status-pill-btn" onclick="setStatusFilter('Emitido', this)">Emitidas</button>
+                </div>
+            </div>
+            <button class="btn-clear-filters" onclick="clearFilters()">Limpar Filtros</button>
+            <button id="btnBulkDelete" onclick="deleteSelectedReceitas()" style="display:none; align-items:center; gap:6px; background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.4); color:#ef4444; padding:6px 14px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer;">
+                <span>Excluir (<span id="bulkDeleteCount">0</span>)</span>
+            </button>
+        </div>
+
+        <div class="table-wrap">
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width: 40px; text-align:center;"><input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll(this)" style="accent-color:var(--primary); cursor:pointer;"></th>
+                            <th style="width: 150px;">UF • Número</th>
+                            <th style="min-width: 180px;">Paciente</th>
+                            <th style="min-width: 160px;">Medicamento</th>
+                            <th style="width: 100px;">Status</th>
+                            <th style="width: 150px;">Data e Hora</th>
+                            <th style="width: 140px; text-align:right;">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tblBody"></tbody>
+                </table>
+            </div>
+            <div class="table-footer">
+                <div id="paginationInfo">Mostrando 0 de 0 Receitas</div>
+                <div class="pagination-controls">
+                    <span id="pageCurrentInfo">Página 0 de 0</span>
+                    <button class="btn-page" onclick="prevPage()">Anterior</button>
+                    <button class="btn-page" onclick="nextPage()">Próxima</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        MGEspecialRec.initRecentsPage({ tipo: 'azul', createUrl: 'criar-receita-azul.html' });
+    </script>
+</body>
+</html>

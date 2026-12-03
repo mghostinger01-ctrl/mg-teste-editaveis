@@ -10,349 +10,22 @@
     <script src="js/dev-guard.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MG Editáveis | Notificação de Receita B (Azul)</title>
+    <title>Notificação de Receita B (Azul) | MG Editáveis</title>
     <link rel="icon" type="image/png" href="favicon.png">
 
     <link rel="stylesheet" href="css/toast.css">
+    <link rel="stylesheet" href="css/receita-especial-editor.css">
     <script src="js/toast.js"></script>
-
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="saldo-sync.js"></script>
+    <script src="js/receita-especial-shell.js"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&display=swap" rel="stylesheet">
 
     <style>
-        :root {
-            --bg-page: #0b0d0e;
-            --bg-surface: #141718;
-            --border-color: #232729;
-            --primary: #38bdf8;
-            --primary-hover: #0284c7;
-            --text-primary: #ffffff;
-            --text-secondary: #9aa2a6;
-            --font-ui: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-            --paper-blue: #9ed9ea;
-        }
-
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-
-        body {
-            font-family: var(--font-ui);
-            background-color: var(--bg-page);
-            color: var(--text-primary);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            overflow-x: hidden;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        .header {
-            height: 62px;
-            background: rgba(20, 23, 24, 0.96);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid var(--border-color);
-            position: sticky;
-            top: 0;
-            z-index: 100;
-        }
-        .header-inner {
-            max-width: 1560px;
-            height: 100%;
-            margin: 0 auto;
-            padding: 0 24px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-        }
-        .header-brand {
-            display: flex;
-            align-items: center;
-            gap: 11px;
-            text-decoration: none;
-            color: #fff;
-            font-weight: 800;
-            font-size: 16px;
-        }
-        .brand-logo {
-            width: 34px;
-            height: 34px;
-            border-radius: 9px;
-            background: linear-gradient(135deg, #7dd3fc, #0284c7);
-            color: #082f49;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 900;
-            font-size: 18px;
-            box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
-        }
-        .header-right {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-        .badge-dev-admin {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 5px 12px;
-            border-radius: 999px;
-            background: rgba(56, 189, 248, 0.14);
-            border: 1px solid rgba(56, 189, 248, 0.38);
-            color: #7dd3fc;
-            font-size: 11.5px;
-            font-weight: 800;
-        }
-        .saldo-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 6px 12px;
-            border-radius: 999px;
-            background: rgba(0, 220, 130, 0.12);
-            border: 1px solid rgba(0, 220, 130, 0.28);
-            color: #00dc82;
-            font-size: 12.5px;
-            font-weight: 700;
-            text-decoration: none;
-        }
-        .btn-back {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 7px 13px;
-            border-radius: 9px;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--border-color);
-            color: #cbd5e1;
-            font-size: 12.5px;
-            font-weight: 600;
-            text-decoration: none;
-            transition: all 0.2s;
-        }
-        .btn-back:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
-
-        .workspace {
-            flex: 1;
-            max-width: 1560px;
-            width: 100%;
-            margin: 0 auto;
-            padding: 20px 24px 28px;
-            display: grid;
-            grid-template-columns: 440px 1fr;
-            gap: 22px;
-            align-items: start;
-        }
-        @media (max-width: 1160px) { .workspace { grid-template-columns: 1fr; } }
-
-        .form-panel {
-            background: var(--bg-surface);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            padding: 20px;
-            max-height: calc(100vh - 106px);
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-        }
-        @media (max-width: 1160px) { .form-panel { max-height: none; } }
-        .form-panel::-webkit-scrollbar { width: 6px; }
-        .form-panel::-webkit-scrollbar-thumb { background: #2c3135; border-radius: 3px; }
-
-        .section-card {
-            background: rgba(255, 255, 255, 0.02);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 14px;
-            display: flex;
-            flex-direction: column;
-            gap: 11px;
-        }
-        .section-title {
-            font-size: 11.5px;
-            font-weight: 800;
-            color: #7dd3fc;
-            text-transform: uppercase;
-            letter-spacing: 0.7px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-        }
-        .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .form-grid-3 { display: grid; grid-template-columns: 74px 1fr 90px; gap: 10px; }
-        .form-grid-date { display: grid; grid-template-columns: 74px 1fr 82px; gap: 10px; }
-        .form-group { display: flex; flex-direction: column; gap: 5px; }
-        .form-label {
-            font-size: 11px;
-            font-weight: 700;
-            color: var(--text-secondary);
-            text-transform: uppercase;
-            letter-spacing: 0.3px;
-        }
-        .form-input, .form-select, .form-textarea {
-            width: 100%;
-            background: #0c0e10;
-            border: 1px solid #262b2f;
-            border-radius: 8px;
-            padding: 9px 11px;
-            color: #fff;
-            font-size: 13px;
-            font-family: var(--font-ui);
-            outline: none;
-            transition: border-color 0.2s;
-        }
-        .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: #38bdf8; }
-        .form-textarea { resize: vertical; min-height: 50px; }
-
-        .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
-        .preset-chip {
-            padding: 5px 9px;
-            border-radius: 7px;
-            background: rgba(56, 189, 248, 0.1);
-            border: 1px solid rgba(56, 189, 248, 0.28);
-            color: #7dd3fc;
-            font-size: 11px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.15s;
-        }
-        .preset-chip:hover { background: #38bdf8; color: #082f49; }
-
-        .mini-btn {
-            padding: 4px 9px;
-            border-radius: 6px;
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid var(--border-color);
-            color: #cbd5e1;
-            font-size: 11px;
-            font-weight: 700;
-            cursor: pointer;
-        }
-        .mini-btn:hover { background: rgba(56, 189, 248, 0.2); border-color: rgba(56, 189, 248, 0.45); color: #7dd3fc; }
-
-        .toggle-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            font-size: 12.5px;
-            color: #cbd5e1;
-            font-weight: 600;
-        }
-
-        .sig-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-        .sig-card {
-            background: var(--paper-blue);
-            border: 2px solid transparent;
-            border-radius: 9px;
-            padding: 6px;
-            height: 64px;
-            cursor: pointer;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            transition: transform 0.15s, border-color 0.15s;
-        }
-        .sig-card:hover { transform: translateY(-1px); }
-        .sig-card.active { border-color: #38bdf8; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35); }
-        .sig-card svg { width: 100%; height: 40px; }
-        .sig-card-label { font-size: 9px; font-weight: 800; color: #1e293b; text-transform: uppercase; }
-
-        details.adv-box { border: 1px dashed #2e3439; border-radius: 10px; padding: 10px 12px; }
-        details.adv-box summary {
-            cursor: pointer;
-            font-size: 11.5px;
-            font-weight: 800;
-            color: #9aa2a6;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            user-select: none;
-        }
-        details.adv-box[open] summary { color: #7dd3fc; margin-bottom: 10px; }
-
-        .actions-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
-        .btn-primary-blue {
-            width: 100%;
-            border: none;
-            border-radius: 10px;
-            padding: 13px 16px;
-            background: linear-gradient(135deg, #38bdf8, #0284c7);
-            color: #fff;
-            font-size: 13.5px;
-            font-weight: 800;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            box-shadow: 0 4px 18px rgba(56, 189, 248, 0.28);
-            transition: transform 0.15s, filter 0.15s;
-        }
-        .btn-primary-blue:hover { filter: brightness(1.06); transform: translateY(-1px); }
-        .btn-primary-blue:disabled { opacity: 0.6; cursor: not-allowed; }
-        .btn-secondary-dark {
-            width: 100%;
-            border: 1px solid #30363b;
-            border-radius: 10px;
-            padding: 11px 14px;
-            background: #1a1e21;
-            color: #e2e8f0;
-            font-size: 13px;
-            font-weight: 700;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-        }
-        .btn-secondary-dark:hover { border-color: #38bdf8; color: #7dd3fc; }
-
-        .preview-panel {
-            background: var(--bg-surface);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-            position: sticky;
-            top: 82px;
-        }
-        .preview-toolbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-        .preview-title { font-size: 13px; font-weight: 800; color: #e2e8f0; }
-        .preview-stage {
-            width: 100%;
-            min-height: 490px;
-            background: radial-gradient(circle at top, #1b1f22, #0f1113);
-            border: 1px solid #22272a;
-            border-radius: 12px;
-            padding: 20px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-        }
-        .scale-host {
-            transform-origin: center center;
-            box-shadow: 0 22px 50px rgba(0, 0, 0, 0.72);
-            border-radius: 2px;
-        }
-
         /* ===== DOCUMENTO RÉPLICA EXATA: NOTIFICAÇÃO RECEITA B (920 x 444) ===== */
         #receitaAzulDoc {
             width: 920px;
@@ -371,465 +44,119 @@
             user-select: none;
             overflow: hidden;
         }
-
         .preview-wm {
-            position: absolute;
-            inset: 0;
-            z-index: 40;
-            pointer-events: none;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            transform: rotate(-16deg);
-            font-size: 38px;
-            font-weight: 900;
-            letter-spacing: 6px;
-            color: rgba(12, 74, 110, 0.16);
-            text-transform: uppercase;
+            position: absolute; inset: 0; z-index: 40; pointer-events: none;
+            display: none; align-items: center; justify-content: center;
+            transform: rotate(-16deg); font-size: 38px; font-weight: 900;
+            letter-spacing: 6px; color: rgba(12, 74, 110, 0.16); text-transform: uppercase;
         }
         .preview-wm.visible { display: flex; }
-
-        /* Barra preta com texto branco característica da Receita B */
         .rb-bar {
-            background: #111111;
-            color: #ffffff;
-            height: 17px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 10.2px;
-            font-weight: 700;
-            letter-spacing: 0.2px;
-            text-transform: uppercase;
-            flex-shrink: 0;
+            background: #111111; color: #ffffff; height: 17px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 10.2px; font-weight: 700; letter-spacing: 0.2px;
+            text-transform: uppercase; flex-shrink: 0;
         }
-
-        .rb-upper {
-            display: flex;
-            align-items: stretch;
-            justify-content: space-between;
-            gap: 14px;
-            height: 268px;
-            min-width: 0;
-        }
-
-        /* Coluna Esquerda: Título, UF/Número + B, Data, Carimbo/Assinatura */
-        .rb-left-col {
-            width: 242px;
-            flex-shrink: 0;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            padding-top: 2px;
-            padding-bottom: 4px;
-        }
-        .rb-title {
-            font-size: 17px;
-            font-weight: 500;
-            letter-spacing: 0.1px;
-            color: #111;
-            text-align: center;
-        }
-        .rb-num-row {
-            margin-top: 10px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-        .rb-uf-num-box {
-            width: 196px;
-            height: 52px;
-            border: 1.7px solid #151515;
-            display: flex;
-            position: relative;
-        }
-        .rb-uf-cell {
-            width: 44px;
-            border-right: 1.6px solid #151515;
-            position: relative;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .rb-num-cell {
-            flex: 1;
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding-top: 3px;
-        }
+        .rb-upper { display: flex; align-items: stretch; justify-content: space-between; gap: 14px; height: 268px; min-width: 0; }
+        .rb-left-col { width: 242px; flex-shrink: 0; display: flex; flex-direction: column; justify-content: space-between; padding-top: 2px; padding-bottom: 4px; }
+        .rb-title { font-size: 17px; font-weight: 500; letter-spacing: 0.1px; color: #111; text-align: center; }
+        .rb-num-row { margin-top: 10px; display: flex; align-items: center; gap: 10px; }
+        .rb-uf-num-box { width: 196px; height: 52px; border: 1.7px solid #151515; display: flex; position: relative; }
+        .rb-uf-cell { width: 44px; border-right: 1.6px solid #151515; position: relative; display: flex; align-items: center; justify-content: center; }
+        .rb-num-cell { flex: 1; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-top: 3px; }
         .rb-floating-lbl {
-            position: absolute;
-            top: -8px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: #9fd8ea;
-            padding: 0 3px;
-            font-size: 11.5px;
-            font-weight: 500;
-            color: #111;
-            line-height: 1;
-            white-space: nowrap;
+            position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
+            background: #9fd8ea; padding: 0 3px; font-size: 11.5px; font-weight: 500;
+            color: #111; line-height: 1; white-space: nowrap;
         }
-        .rb-uf-val {
-            font-size: 18px;
-            font-weight: 500;
-            color: #111;
-            margin-top: 2px;
-        }
-        .rb-num-val {
-            font-size: 17px;
-            font-weight: 500;
-            color: #111;
-            letter-spacing: 0.4px;
-            line-height: 1.1;
-        }
-        .rb-serie-val {
-            font-size: 7.5px;
-            font-weight: 700;
-            color: #111;
-            letter-spacing: 0.3px;
-            margin-top: 1px;
-        }
-        .rb-letter-b {
-            font-size: 38px;
-            font-weight: 800;
-            color: #181818;
-            line-height: 1;
-        }
-
-        .rb-date-row {
-            margin-top: 16px;
-            display: flex;
-            align-items: flex-end;
-            justify-content: space-between;
-            gap: 3px;
-            font-size: 11px;
-            color: #111;
-        }
-        .rb-u-slot {
-            display: inline-flex;
-            align-items: flex-end;
-            justify-content: center;
-            border-bottom: 1.3px solid #151515;
-            height: 21px;
-            line-height: 16px;
-            padding: 0 2px;
-        }
-
-        .rb-sign-block {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: flex-end;
-            position: relative;
-            height: 108px;
-        }
+        .rb-uf-val { font-size: 18px; font-weight: 500; color: #111; margin-top: 2px; }
+        .rb-num-val { font-size: 17px; font-weight: 500; color: #111; letter-spacing: 0.4px; line-height: 1.1; }
+        .rb-serie-val { font-size: 7.5px; font-weight: 700; color: #111; letter-spacing: 0.3px; margin-top: 1px; }
+        .rb-letter-b { font-size: 38px; font-weight: 800; color: #181818; line-height: 1; }
+        .rb-date-row { margin-top: 16px; display: flex; align-items: flex-end; justify-content: space-between; gap: 3px; font-size: 11px; color: #111; }
+        .rb-u-slot { display: inline-flex; align-items: flex-end; justify-content: center; border-bottom: 1.3px solid #151515; height: 21px; line-height: 16px; padding: 0 2px; }
+        .rb-sign-block { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; position: relative; height: 108px; }
         .rb-carimbo-box {
-            position: relative;
-            width: 172px;
-            border: 1.3px solid #2b3238;
-            background: rgba(255, 255, 255, 0.14);
-            padding: 5px 6px 4px;
-            text-align: center;
-            transform: rotate(-4.5deg);
-            margin-bottom: -4px;
-            z-index: 2;
+            position: relative; width: 172px; border: 1.3px solid #2b3238;
+            background: rgba(255, 255, 255, 0.14); padding: 5px 6px 4px;
+            text-align: center; transform: rotate(-4.5deg); margin-bottom: -4px; z-index: 2;
         }
-        .rb-cb-nome {
-            font-size: 8.6px;
-            font-weight: 700;
-            color: #1c2228;
-            line-height: 1.2;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-        .rb-cb-crm {
-            font-size: 14px;
-            font-weight: 800;
-            color: #1c2228;
-            letter-spacing: 0.4px;
-            line-height: 1.2;
-        }
-        .rb-cb-ctrl {
-            font-size: 8.2px;
-            font-weight: 700;
-            color: #1c2228;
-            letter-spacing: 0.4px;
-            line-height: 1.15;
-        }
-        .rb-ink-svg {
-            position: absolute;
-            left: 50%;
-            top: 48%;
-            transform: translate(-50%, -44%);
-            width: 158px;
-            height: 52px;
-            z-index: 3;
-            pointer-events: none;
-            opacity: 0.88;
-        }
-        .rb-sign-rule {
-            width: 216px;
-            border-top: 1.4px solid #151515;
-            z-index: 1;
-        }
-        .rb-sign-lbl {
-            font-size: 11.5px;
-            font-weight: 500;
-            color: #111;
-            margin-top: 3px;
-        }
-
-        /* Coluna Central: IDENTIFICAÇÃO DO EMITENTE + Paciente + Endereço */
-        .rb-center-col {
-            flex: 1;
-            min-width: 0;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            padding-bottom: 4px;
-        }
-        .rb-emit-box {
-            border: 1.6px solid #151515;
-            display: flex;
-            flex-direction: column;
-            height: 146px;
-            overflow: hidden;
-        }
-        .rb-emit-body {
-            flex: 1;
-            padding: 8px 12px 7px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: space-between;
-            text-align: center;
-        }
-        .rb-emit-dr {
-            font-size: 17px;
-            font-weight: 500;
-            color: #111;
-            line-height: 1.15;
-        }
-        .rb-emit-crm {
-            font-size: 14px;
-            font-weight: 500;
-            color: #111;
-            line-height: 1.2;
-        }
-        .rb-emit-addr {
-            font-size: 10.6px;
-            font-weight: 500;
-            color: #111;
-            line-height: 1.3;
-            margin-top: 4px;
-        }
-
-        .rb-patient-lines {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            margin-top: 8px;
-            min-width: 0;
-        }
-        .rb-p-row {
-            display: flex;
-            align-items: flex-end;
-            gap: 4px;
-            font-size: 12px;
-            color: #111;
-            min-width: 0;
-        }
-        .rb-p-line {
-            flex: 1;
-            min-width: 0;
-            border-bottom: 1.3px solid #151515;
-            min-height: 20px;
-            line-height: 1.12;
-            padding: 0 4px 1px;
-            white-space: nowrap;
-            overflow: hidden;
-        }
-
-        /* Coluna Direita: 4 Caixas Empilhadas */
-        .rb-right-col {
-            width: 256px;
-            flex-shrink: 0;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            gap: 4px;
-        }
-        .rb-med-card {
-            border: 1.6px solid #151515;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            min-width: 0;
-        }
-        .rb-med-card .rb-bar {
-            height: 16px;
-            font-size: 9.8px;
-            text-transform: none;
-            letter-spacing: 0.1px;
-        }
-        .rb-med-val-box {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            padding: 2px 8px;
-            overflow: hidden;
-            word-break: break-word;
-            line-height: 1.1;
-        }
-
-        /* Parte Inferior: IDENTIFICAÇÃO DO COMPRADOR + CARIMBO DO FORNECEDOR */
-        .rb-lower {
-            margin-top: 8px;
-            display: flex;
-            justify-content: space-between;
-            gap: 14px;
-            height: 112px;
-        }
-        .rb-comp-box {
-            flex: 1;
-            min-width: 0;
-            border: 1.6px solid #151515;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-        .rb-comp-body {
-            flex: 1;
-            padding: 5px 10px 6px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
-        .rb-comp-row {
-            display: flex;
-            align-items: flex-end;
-            gap: 4px;
-            font-size: 11.5px;
-            color: #111;
-            min-width: 0;
-        }
-        .rb-comp-line {
-            flex: 1;
-            min-width: 0;
-            border-bottom: 1.2px solid #151515;
-            min-height: 15px;
-            line-height: 14px;
-            padding: 0 3px;
-            white-space: nowrap;
-            overflow: hidden;
-        }
-
-        .rb-forn-box {
-            width: 392px;
-            flex-shrink: 0;
-            border: 1.6px solid #151515;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-        .rb-forn-body {
-            flex: 1;
-            padding: 8px 16px 6px;
-            display: flex;
-            align-items: flex-end;
-            justify-content: space-between;
-            gap: 20px;
-        }
-        .rb-forn-col-name {
-            flex: 1.5;
-            text-align: center;
-        }
-        .rb-forn-col-date {
-            flex: 1;
-            text-align: center;
-        }
-        .rb-forn-rule {
-            border-bottom: 1.3px solid #151515;
-            min-height: 18px;
-            line-height: 15px;
-            display: flex;
-            align-items: flex-end;
-            justify-content: space-evenly;
-            font-size: 13px;
-        }
-        .rb-forn-lbl {
-            font-size: 11.5px;
-            color: #111;
-            margin-top: 2px;
-        }
-
-        /* Rodapé */
-        .rb-footer {
-            margin-top: 4px;
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            font-size: 8.3px;
-            font-weight: 500;
-            line-height: 1.24;
-            color: #111;
-        }
+        .rb-cb-nome { font-size: 8.6px; font-weight: 700; color: #1c2228; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .rb-cb-crm { font-size: 14px; font-weight: 800; color: #1c2228; letter-spacing: 0.4px; line-height: 1.2; }
+        .rb-cb-ctrl { font-size: 8.2px; font-weight: 700; color: #1c2228; letter-spacing: 0.4px; line-height: 1.15; }
+        .rb-ink-svg { position: absolute; left: 50%; top: 48%; transform: translate(-50%, -44%); width: 158px; height: 52px; z-index: 3; pointer-events: none; opacity: 0.88; }
+        .rb-sign-rule { width: 216px; border-top: 1.4px solid #151515; z-index: 1; }
+        .rb-sign-lbl { font-size: 11.5px; font-weight: 500; color: #111; margin-top: 3px; }
+        .rb-center-col { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 4px; }
+        .rb-emit-box { border: 1.6px solid #151515; display: flex; flex-direction: column; height: 146px; overflow: hidden; }
+        .rb-emit-body { flex: 1; padding: 8px 12px 7px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; }
+        .rb-emit-dr { font-size: 17px; font-weight: 500; color: #111; line-height: 1.15; }
+        .rb-emit-crm { font-size: 14px; font-weight: 500; color: #111; line-height: 1.2; }
+        .rb-emit-addr { font-size: 10.6px; font-weight: 500; color: #111; line-height: 1.3; margin-top: 4px; }
+        .rb-patient-lines { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; min-width: 0; }
+        .rb-p-row { display: flex; align-items: flex-end; gap: 4px; font-size: 12px; color: #111; min-width: 0; }
+        .rb-p-line { flex: 1; min-width: 0; border-bottom: 1.3px solid #151515; min-height: 20px; line-height: 1.12; padding: 0 4px 1px; white-space: nowrap; overflow: hidden; }
+        .rb-right-col { width: 256px; flex-shrink: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
+        .rb-med-card { border: 1.6px solid #151515; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+        .rb-med-card .rb-bar { height: 16px; font-size: 9.8px; text-transform: none; letter-spacing: 0.1px; }
+        .rb-med-val-box { display: flex; align-items: center; justify-content: center; text-align: center; padding: 2px 8px; overflow: hidden; word-break: break-word; line-height: 1.1; }
+        .rb-lower { margin-top: 8px; display: flex; justify-content: space-between; gap: 14px; height: 112px; }
+        .rb-comp-box { flex: 1; min-width: 0; border: 1.6px solid #151515; display: flex; flex-direction: column; overflow: hidden; }
+        .rb-comp-body { flex: 1; padding: 5px 10px 6px; display: flex; flex-direction: column; justify-content: space-between; }
+        .rb-comp-row { display: flex; align-items: flex-end; gap: 4px; font-size: 11.5px; color: #111; min-width: 0; }
+        .rb-comp-line { flex: 1; min-width: 0; border-bottom: 1.2px solid #151515; min-height: 15px; line-height: 14px; padding: 0 3px; white-space: nowrap; overflow: hidden; }
+        .rb-forn-box { width: 392px; flex-shrink: 0; border: 1.6px solid #151515; display: flex; flex-direction: column; overflow: hidden; }
+        .rb-forn-body { flex: 1; padding: 8px 16px 6px; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+        .rb-forn-col-name { flex: 1.5; text-align: center; }
+        .rb-forn-col-date { flex: 1; text-align: center; }
+        .rb-forn-rule { border-bottom: 1.3px solid #151515; min-height: 18px; line-height: 15px; display: flex; align-items: flex-end; justify-content: space-evenly; font-size: 13px; }
+        .rb-forn-lbl { font-size: 11.5px; color: #111; margin-top: 2px; }
+        .rb-footer { margin-top: 4px; display: flex; align-items: flex-start; justify-content: space-between; font-size: 8.3px; font-weight: 500; line-height: 1.24; color: #111; }
         .rb-footer-right { text-align: right; }
-
-        /* Estilos de preenchimento */
-        .fill-ink-blue {
-            font-family: 'Caveat', cursive;
-            font-size: 20px !important;
-            font-weight: 600 !important;
-            color: #1e3a8a !important;
-        }
-        .fill-ink-black {
-            font-family: 'Caveat', cursive;
-            font-size: 20px !important;
-            font-weight: 600 !important;
-            color: #1f2937 !important;
-        }
-        .fill-typed {
-            font-family: Arial, Helvetica, sans-serif;
-            font-size: 12px !important;
-            font-weight: 600 !important;
-            color: #111111 !important;
-        }
+        .fill-ink-blue { font-family: 'Caveat', cursive; font-size: 20px !important; font-weight: 600 !important; color: #1e3a8a !important; }
+        .fill-ink-black { font-family: 'Caveat', cursive; font-size: 20px !important; font-weight: 600 !important; color: #1f2937 !important; }
+        .fill-typed { font-family: Arial, Helvetica, sans-serif; font-size: 12px !important; font-weight: 600 !important; color: #111111 !important; }
     </style>
 </head>
 <body>
+    <!-- CABEÇALHO PADRÃO -->
     <header class="header">
         <div class="header-inner">
-            <a href="editaveis.html" class="header-brand">
-                <div class="brand-logo">B</div>
-                <span>Notificação de Receita B <span style="color:#7dd3fc; font-weight:700;">(Azul)</span></span>
+            <a href="index.html" class="header-brand">
+                <div class="brand-logo">
+                    <img src="logo-icone.png" alt="MG Logo" class="brand-icon-img">
+                </div>
+                <span class="brand-text">MG Editáveis</span>
             </a>
-            <div class="header-right">
-                <span class="badge-dev-admin">🔒 MÓDULO DEV • INVISÍVEL P/ CLIENTES</span>
-                <a href="recarga.html" class="saldo-pill" title="Saldo Atual">
-                    <span>Saldo:</span>
-                    <span id="userHeaderSaldo">R$ 0,00</span>
+
+            <div class="header-actions">
+                <a href="receitas-azul.html" class="header-nav-link">Minhas Receitas</a>
+                <a href="recargas.html" class="saldo-pill" id="headerSaldoPill">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                    <span id="headerSaldoVal">R$ 0,00</span>
                 </a>
-                <a href="editaveis.html" class="btn-back">← Voltar ao Catálogo</a>
+                <div class="user-avatar" id="headerUserAvatar">U</div>
             </div>
         </div>
     </header>
 
     <main class="workspace">
-        <aside class="form-panel">
-            <div class="section-card">
-                <div class="section-title">
-                    <span>1. Talonário &amp; Data</span>
-                    <button type="button" class="mini-btn" onclick="sortearNumeroReceita()">🎲 Sortear Nº</button>
+        <aside class="editor-sidebar">
+            <div class="panel-header">
+                <h1 class="panel-header-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.4"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 7h4a2 2 0 0 1 0 4H9zm0 4h4.5a2 2 0 0 1 0 4H9z"/></svg>
+                    Receita Azul (Lista B)
+                </h1>
+                <span class="panel-header-tag">DEV ONLY</span>
+            </div>
+
+            <div class="form-card">
+                <div class="form-card-title">
+                    <span>Talonário &amp; Data</span>
+                    <button type="button" class="mini-action-btn" onclick="sortearNumeroReceita()">Gerar Novo Nº</button>
                 </div>
-                <div class="form-grid-3">
-                    <div class="form-group">
+                <div class="form-row">
+                    <div class="form-group" style="max-width:72px;">
                         <label class="form-label" for="inpUf">UF</label>
                         <input id="inpUf" class="form-input" type="text" maxlength="2" value="SP">
                     </div>
@@ -837,13 +164,13 @@
                         <label class="form-label" for="inpNumero">Número</label>
                         <input id="inpNumero" class="form-input" type="text" value="Nº 0 2476237">
                     </div>
-                    <div class="form-group">
+                    <div class="form-group" style="max-width:96px;">
                         <label class="form-label" for="inpSerie">Série</label>
                         <input id="inpSerie" class="form-input" type="text" value="SÉRIE K">
                     </div>
                 </div>
-                <div class="form-grid-date">
-                    <div class="form-group">
+                <div class="form-row">
+                    <div class="form-group" style="max-width:74px;">
                         <label class="form-label" for="inpDia">Dia</label>
                         <input id="inpDia" class="form-input" type="text" value="11">
                     </div>
@@ -851,7 +178,7 @@
                         <label class="form-label" for="inpMes">Mês</label>
                         <input id="inpMes" class="form-input" type="text" value="JAN">
                     </div>
-                    <div class="form-group">
+                    <div class="form-group" style="max-width:92px;">
                         <label class="form-label" for="inpAno">Ano</label>
                         <input id="inpAno" class="form-input" type="text" value="2025">
                     </div>
@@ -866,8 +193,8 @@
                 </div>
             </div>
 
-            <div class="section-card">
-                <div class="section-title"><span>2. Paciente</span></div>
+            <div class="form-card">
+                <div class="form-card-title">Identificação do Paciente</div>
                 <div class="form-group">
                     <label class="form-label" for="inpPaciente1">Nome do Paciente (Linha 1)</label>
                     <input id="inpPaciente1" class="form-input" type="text" value="Maria de Souza Serafim">
@@ -886,8 +213,8 @@
                 </div>
             </div>
 
-            <div class="section-card">
-                <div class="section-title"><span>3. Prescrição (Lista B / B2)</span></div>
+            <div class="form-card">
+                <div class="form-card-title">Prescrição (Lista B / B2)</div>
                 <div class="chip-row">
                     <button type="button" class="preset-chip" onclick="aplicarPresetMed('Codeína.', '36 comprimidos', '70 Mg', 'Enfisema pulmonar')">Codeína 70mg</button>
                     <button type="button" class="preset-chip" onclick="aplicarPresetMed('Alprazolam 2mg', '01 Caixa (30 comp.)', '2 mg', 'Tomar 1 comp. à noite')">Alprazolam 2mg</button>
@@ -903,9 +230,9 @@
                     <label class="form-label" for="inpQtd">Quantidade e Forma Farmacêutica</label>
                     <input id="inpQtd" class="form-input" type="text" value="36 comprimidos">
                 </div>
-                <div class="form-grid-2">
+                <div class="form-row">
                     <div class="form-group">
-                        <label class="form-label" for="inpDose">Dose por Unidade Posológica</label>
+                        <label class="form-label" for="inpDose">Dose por Unidade</label>
                         <input id="inpDose" class="form-input" type="text" value="70 Mg">
                     </div>
                     <div class="form-group">
@@ -915,8 +242,8 @@
                 </div>
             </div>
 
-            <div class="section-card">
-                <div class="section-title"><span>4. Identificação do Emitente</span></div>
+            <div class="form-card">
+                <div class="form-card-title">Emitente &amp; Carimbo Médico</div>
                 <div class="form-group">
                     <label class="form-label" for="inpEmitNome">Nome do Médico / Emitente</label>
                     <input id="inpEmitNome" class="form-input" type="text" value="Dra. Maria Cristina Cardeal Ramos">
@@ -933,14 +260,7 @@
                     <label class="form-label" for="inpEmitEnd2">Telefone / Cidade (Linha 2)</label>
                     <input id="inpEmitEnd2" class="form-input" type="text" value="Tel (11) 5464-9784 - PARAIBA">
                 </div>
-            </div>
-
-            <div class="section-card">
-                <div class="section-title">
-                    <span>5. Carimbo &amp; Assinatura</span>
-                    <button type="button" class="mini-btn" onclick="gerarNovaVariacaoAssinatura()">↻ Nova Assinatura</button>
-                </div>
-                <div class="form-grid-2">
+                <div class="form-row">
                     <div class="form-group">
                         <label class="form-label" for="inpCbCrm">Texto CRM Carimbo</label>
                         <input id="inpCbCrm" class="form-input" type="text" value="CRM PR 30076">
@@ -950,20 +270,23 @@
                         <input id="inpCbCtrl" class="form-input" type="text" value="CONTROLE 3255805">
                     </div>
                 </div>
-                <div class="toggle-row">
+                <div class="toggle-row" style="margin-top:8px;">
                     <span>Exibir Carimbo e Assinatura Azul</span>
-                    <input id="chkShowSign" type="checkbox" checked style="accent-color:#38bdf8; width:16px; height:16px; cursor:pointer;">
+                    <input id="chkShowSign" type="checkbox" checked style="accent-color:#00dc82; width:16px; height:16px; cursor:pointer;">
+                </div>
+                <div style="display:flex; justify-content:flex-end;">
+                    <button type="button" class="mini-action-btn" onclick="gerarNovaVariacaoAssinatura()">↻ Nova Assinatura</button>
                 </div>
                 <div class="sig-grid" id="sigGrid"></div>
             </div>
 
             <details class="adv-box">
                 <summary>⚙️ Opcional: Comprador, Fornecedor &amp; Rodapé Gráfica</summary>
-                <div style="display:flex; flex-direction:column; gap:10px; margin-top:6px;">
-                    <div class="form-grid-2">
+                <div style="margin-top:6px;">
+                    <div class="form-row">
                         <div class="form-group">
                             <label class="form-label" for="inpCompNome">Comprador (Nome)</label>
-                            <input id="inpCompNome" class="form-input" type="text" placeholder="Opcional (em branco)">
+                            <input id="inpCompNome" class="form-input" type="text" placeholder="Em branco">
                         </div>
                         <div class="form-group">
                             <label class="form-label" for="inpCompTel">Telefone</label>
@@ -974,7 +297,7 @@
                         <label class="form-label" for="inpCompEnd">Comprador (Endereço)</label>
                         <input id="inpCompEnd" class="form-input" type="text" placeholder="Opcional">
                     </div>
-                    <div class="form-grid-2">
+                    <div class="form-row">
                         <div class="form-group">
                             <label class="form-label" for="inpCompRg">Identidade</label>
                             <input id="inpCompRg" class="form-input" type="text" placeholder="Opcional">
@@ -984,7 +307,7 @@
                             <input id="inpCompOrgao" class="form-input" type="text" placeholder="SSP/SP">
                         </div>
                     </div>
-                    <div class="form-grid-2">
+                    <div class="form-row">
                         <div class="form-group">
                             <label class="form-label" for="inpFornNome">Nome do Vendedor</label>
                             <input id="inpFornNome" class="form-input" type="text" placeholder="Opcional">
@@ -1002,7 +325,7 @@
                         <label class="form-label" for="inpGrafica2">Gráfica (Linha 2)</label>
                         <input id="inpGrafica2" class="form-input" type="text" value="Telefone: (11) 3443-5698 - São Paulo - SP - CNPJ 45.806.296/0001-70">
                     </div>
-                    <div class="form-grid-2">
+                    <div class="form-row">
                         <div class="form-group">
                             <label class="form-label" for="inpVisa1">Numeração Talonário</label>
                             <input id="inpVisa1" class="form-input" type="text" value="Numeração de 02.475.401 até 02.476.400">
@@ -1015,18 +338,32 @@
                 </div>
             </details>
 
-            <div class="actions-stack">
-                <div class="toggle-row" style="padding:2px 4px;">
-                    <span style="font-size:12px; color:#9aa2a6;">Formato PDF</span>
+            <!-- CARD FINAL DE CHECKOUT PADRÃO -->
+            <div class="checkout-actions-card">
+                <div class="checkout-price-row">
+                    <div>
+                        <div class="price-label">Valor da Emissão (Dev):</div>
+                        <div class="price-value" id="custoReceitaDisplay">R$ 15,00</div>
+                    </div>
+                    <button type="button" class="btn-reset-defaults" onclick="restaurarModeloPadrao()">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>
+                        <span>Restaurar Padrão</span>
+                    </button>
+                </div>
+
+                <div class="toggle-row" style="margin-bottom:0;">
+                    <span style="font-size:12px; color:#94a3b8;">Formato PDF</span>
                     <select id="selPdfLayout" class="form-select" style="width:auto; padding:5px 10px; font-size:12px;">
-                        <option value="a4-real" selected>Folha A4 (Tamanho Real 20×9,6 cm)</option>
+                        <option value="a4-real" selected>Folha A4 (20×9,6 cm)</option>
                         <option value="landscape-full">Paisagem Tela Cheia</option>
                     </select>
                 </div>
-                <button type="button" id="btnEmitirPdf" class="btn-primary-blue" onclick="exportarReceitaAzul('pdf')">
-                    <span>📄 Emitir e Baixar PDF</span>
+
+                <button type="button" class="btn-action-primary btn-gerar" id="btnEmitirPdf" onclick="exportarReceitaAzul('pdf')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Gerar PDF — Receita Azul</span>
                 </button>
-                <button type="button" id="btnEmitirPng" class="btn-secondary-dark" onclick="exportarReceitaAzul('png')">
+                <button type="button" class="btn-action-secondary" id="btnEmitirPng" onclick="exportarReceitaAzul('png')">
                     <span>🖼️ Baixar Imagem (PNG Ultra HD)</span>
                 </button>
             </div>
@@ -1034,23 +371,30 @@
 
         <section class="preview-panel">
             <div class="preview-toolbar">
-                <div class="preview-title">Pré-visualização em Tempo Real — Notificação de Receita B (Azul)</div>
+                <div class="preview-title">
+                    <span class="preview-badge-status"></span>
+                    Pré-visualização Oficial — Notificação de Receita B (Azul)
+                </div>
                 <div style="display:flex; align-items:center; gap:10px;">
                     <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#9aa2a6; cursor:pointer;">
-                        <input id="chkPreviewWm" type="checkbox" style="accent-color:#38bdf8;">
-                        <span>Marca d'água prévia</span>
+                        <input id="chkPreviewWm" type="checkbox" style="accent-color:#00dc82;">
+                        <span>Prévia</span>
                     </label>
-                    <button type="button" class="mini-btn" onclick="restaurarModeloPadrao()">↺ Restaurar Modelo</button>
+                    <div class="zoom-wrap">
+                        <button type="button" class="btn-zoom" onclick="changeZoom(-0.05)" title="Afastar (−)">−</button>
+                        <span id="zoomDisp">100%</span>
+                        <button type="button" class="btn-zoom" onclick="changeZoom(0.05)" title="Aproximar (+)">+</button>
+                        <button type="button" class="btn-zoom btn-zoom-reset" onclick="resetZoom()" title="Ajustar">Ajustar</button>
+                    </div>
                 </div>
             </div>
 
-            <div class="preview-stage" id="previewStage">
-                <div class="scale-host" id="scaleHost">
+            <div class="recipe-viewport-container">
+                <div class="recipe-sheet-wrapper" id="zoomSheetWrapper">
                     <div id="receitaAzulDoc">
                         <div class="preview-wm" id="previewWmOverlay">PRÉVIA • MG EDITÁVEIS</div>
 
                         <div class="rb-upper">
-                            <!-- ESQUERDA -->
                             <div class="rb-left-col">
                                 <div>
                                     <div class="rb-title">NOTIFICAÇÃO RECEITA</div>
@@ -1090,7 +434,6 @@
                                 </div>
                             </div>
 
-                            <!-- CENTRO -->
                             <div class="rb-center-col">
                                 <div class="rb-emit-box">
                                     <div class="rb-bar">IDENTIFICAÇÃO DO EMITENTE</div>
@@ -1124,7 +467,6 @@
                                 </div>
                             </div>
 
-                            <!-- DIREITA: 4 CAIXAS -->
                             <div class="rb-right-col">
                                 <div class="rb-med-card" style="height:70px;">
                                     <div class="rb-bar">Medicamento ou Substância</div>
@@ -1145,7 +487,6 @@
                             </div>
                         </div>
 
-                        <!-- INFERIOR -->
                         <div class="rb-lower">
                             <div class="rb-comp-box">
                                 <div class="rb-bar">IDENTIFICAÇÃO DO COMPRADOR</div>
@@ -1186,7 +527,6 @@
                             </div>
                         </div>
 
-                        <!-- RODAPÉ -->
                         <div class="rb-footer">
                             <div>
                                 <div id="docGrafica1">GRAFICA SAO PAULO BURITAMA LTDA. - Rua Cap Vicente Goncalves, 493 - Centro, Buritama</div>
@@ -1207,74 +547,17 @@
         let selectedSigStyle = 0;
         let sigSeed = 23;
 
-        const SIG_PRESETS = [
-            { label: 'Rubrica Rápida', mode: 'rubrica' },
-            { label: 'Cursiva Fluida', mode: 'fluida' },
-            { label: 'Laço Clássico', mode: 'laco' },
-            { label: 'Traço Fino', mode: 'fino' }
-        ];
-
-        function buildOrganicSignatureSvg(doctorName, presetIndex, seed) {
-            const safeName = (doctorName || 'Maria Cristina').replace(/[^a-zA-ZÀ-ÿ ]/g, '').trim() || 'Medico';
-            let hash = seed * 131;
-            for (let i = 0; i < safeName.length; i++) {
-                hash = (hash * 31 + safeName.charCodeAt(i)) % 100000;
-            }
-            const j = (n, amp) => (((hash + n * 47) % 100) / 100 - 0.5) * amp;
-
-            let paths = '';
-            const color = '#1e3a8a';
-            const mode = SIG_PRESETS[presetIndex % SIG_PRESETS.length].mode;
-
-            if (mode === 'rubrica') {
-                paths = `
-                    <path d="M 16 ${34 + j(1,4)} C ${34 + j(2,6)} ${10 + j(3,4)}, ${62 + j(4,6)} ${46 + j(5,4)}, ${78 + j(6,6)} ${22 + j(7,5)}
-                             C ${88 + j(8,5)} ${12 + j(9,4)}, ${94 + j(10,5)} ${38 + j(11,4)}, ${112 + j(12,6)} ${26 + j(13,4)}
-                             C ${128 + j(14,5)} ${17 + j(15,4)}, ${145 + j(16,5)} ${36 + j(17,4)}, ${178 + j(18,8)} ${16 + j(19,5)}"
-                          fill="none" stroke="${color}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path d="M 38 ${40 + j(20,3)} Q ${96 + j(21,8)} ${29 + j(22,3)} ${162 + j(23,6)} ${26 + j(24,4)}"
-                          fill="none" stroke="${color}" stroke-width="1.2" stroke-linecap="round" opacity="0.85"/>
-                `;
-            } else if (mode === 'fluida') {
-                paths = `
-                    <path d="M 14 ${32 + j(1,4)} Q ${28 + j(2,5)} ${12 + j(3,4)} ${44 + j(4,5)} ${34 + j(5,4)}
-                             T ${76 + j(6,5)} ${24 + j(7,4)}
-                             C ${88 + j(8,5)} ${14 + j(9,3)}, ${98 + j(10,4)} ${40 + j(11,4)}, ${118 + j(12,5)} ${25 + j(13,4)}
-                             S ${148 + j(14,5)} ${36 + j(15,3)}, ${174 + j(16,6)} ${19 + j(17,4)}"
-                          fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round"/>
-                    <path d="M 24 ${42 + j(18,3)} C ${72 + j(19,6)} ${38 + j(20,3)}, ${124 + j(21,6)} ${34 + j(22,3)}, ${168 + j(23,6)} ${29 + j(24,3)}"
-                          fill="none" stroke="${color}" stroke-width="1.15" stroke-linecap="round" opacity="0.8"/>
-                `;
-            } else if (mode === 'laco') {
-                paths = `
-                    <path d="M 22 ${26 + j(1,3)} C ${12 + j(2,4)} ${10 + j(3,4)}, ${52 + j(4,5)} ${8 + j(5,4)}, ${46 + j(6,5)} ${34 + j(7,4)}
-                             C ${42 + j(8,4)} ${46 + j(9,3)}, ${82 + j(10,5)} ${14 + j(11,4)}, ${96 + j(12,5)} ${28 + j(13,4)}
-                             C ${108 + j(14,4)} ${38 + j(15,3)}, ${134 + j(16,5)} ${16 + j(17,4)}, ${168 + j(18,6)} ${25 + j(19,4)}"
-                          fill="none" stroke="${color}" stroke-width="1.9" stroke-linecap="round"/>
-                    <path d="M 60 ${35 + j(20,3)} Q ${116 + j(21,6)} ${30 + j(22,3)} ${175 + j(23,6)} ${22 + j(24,3)}"
-                          fill="none" stroke="${color}" stroke-width="1.2" stroke-linecap="round" opacity="0.85"/>
-                `;
-            } else {
-                paths = `
-                    <path d="M 18 ${35 + j(1,4)} C ${42 + j(2,6)} ${16 + j(3,4)}, ${54 + j(4,5)} ${38 + j(5,4)}, ${82 + j(6,5)} ${24 + j(7,4)}
-                             C ${98 + j(8,5)} ${18 + j(9,4)}, ${110 + j(10,5)} ${35 + j(11,4)}, ${136 + j(12,5)} ${24 + j(13,4)}
-                             L ${172 + j(14,6)} ${20 + j(15,4)}"
-                          fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round"/>
-                `;
-            }
-            return `<svg viewBox="0 0 190 54" xmlns="http://www.w3.org/2000/svg">${paths}</svg>`;
-        }
-
         function renderSigCards() {
             const grid = document.getElementById('sigGrid');
             const docName = document.getElementById('inpEmitNome').value;
-            if (!grid) return;
+            if (!grid || !window.MGEspecialRec) return;
             grid.innerHTML = '';
-            SIG_PRESETS.forEach((p, idx) => {
+            window.MGEspecialRec.SIG_PRESETS.forEach((p, idx) => {
                 const card = document.createElement('div');
                 card.className = 'sig-card' + (idx === selectedSigStyle ? ' active' : '');
+                card.style.background = '#9ed9ea';
                 card.onclick = () => { selectedSigStyle = idx; renderSigCards(); atualizarPreview(); };
-                card.innerHTML = buildOrganicSignatureSvg(docName, idx, sigSeed) + `<span class="sig-card-label">${p.label}</span>`;
+                card.innerHTML = window.MGEspecialRec.buildOrganicSignatureSvg(docName, idx, sigSeed) + `<span class="sig-card-label">${p.label}</span>`;
                 grid.appendChild(card);
             });
         }
@@ -1286,8 +569,7 @@
         }
 
         function sortearNumeroReceita() {
-            const n = Math.floor(1000000 + Math.random() * 8999999);
-            document.getElementById('inpNumero').value = 'Nº 0 ' + n;
+            document.getElementById('inpNumero').value = 'Nº 0 ' + Math.floor(1000000 + Math.random() * 8999999);
             atualizarPreview();
         }
 
@@ -1359,7 +641,9 @@
 
             const showSign = document.getElementById('chkShowSign').checked;
             document.getElementById('docCarimboWrap').style.visibility = showSign ? 'visible' : 'hidden';
-            document.getElementById('docInkSignature').innerHTML = buildOrganicSignatureSvg(emitNome, selectedSigStyle, sigSeed);
+            if (window.MGEspecialRec) {
+                document.getElementById('docInkSignature').innerHTML = window.MGEspecialRec.buildOrganicSignatureSvg(emitNome, selectedSigStyle, sigSeed);
+            }
 
             applyFillStyle(document.getElementById('docPaciente1'), g('inpPaciente1'));
             applyFillStyle(document.getElementById('docPaciente2'), g('inpPaciente2'));
@@ -1381,11 +665,8 @@
             const fornDataEl = document.getElementById('docFornData');
             const fornDataVal = g('inpFornData');
             fornDataEl.classList.remove('fill-ink-blue', 'fill-ink-black', 'fill-typed');
-            if (fornDataVal) {
-                applyFillStyle(fornDataEl, fornDataVal);
-            } else {
-                fornDataEl.innerHTML = '<span>/</span><span>/</span>';
-            }
+            if (fornDataVal) applyFillStyle(fornDataEl, fornDataVal);
+            else fornDataEl.innerHTML = '<span>/</span><span>/</span>';
 
             document.getElementById('docGrafica1').textContent = g('inpGrafica1');
             document.getElementById('docGrafica2').textContent = g('inpGrafica2');
@@ -1395,100 +676,55 @@
             document.getElementById('previewWmOverlay').classList.toggle('visible', Boolean(document.getElementById('chkPreviewWm').checked));
         }
 
-        function ajustarEscalaPreview() {
-            const stage = document.getElementById('previewStage');
-            const host = document.getElementById('scaleHost');
-            if (!stage || !host) return;
-            const availW = Math.max(260, stage.clientWidth - 40);
-            const scale = Math.min(1, availW / 920);
-            host.style.transform = `scale(${scale})`;
-            stage.style.height = Math.round(444 * scale + 48) + 'px';
+        function collectSnapshot() {
+            const fields = ['inpUf','inpNumero','inpSerie','inpDia','inpMes','inpAno','selEstiloTexto','inpPaciente1','inpPaciente2','inpEnd1','inpEnd2','inpMed','inpQtd','inpDose','inpPos','inpEmitNome','inpEmitCrm','inpEmitEnd1','inpEmitEnd2','inpCbCrm','inpCbCtrl','inpCompNome','inpCompTel','inpCompEnd','inpCompRg','inpCompOrgao','inpFornNome','inpFornData','inpGrafica1','inpGrafica2','inpVisa1','inpVisa2'];
+            const dados = { chkShowSign: document.getElementById('chkShowSign').checked, selectedSigStyle, sigSeed };
+            fields.forEach(id => { dados[id] = document.getElementById(id)?.value || ''; });
+            return {
+                id: window.__editReceitaId || ('RB-' + Date.now().toString(36).toUpperCase()),
+                numero: dados.inpNumero || 'Nº 0 2476237',
+                uf: dados.inpUf || 'SP',
+                paciente: (dados.inpPaciente1 || 'PACIENTE').trim() || 'PACIENTE',
+                medicamento: dados.inpMed || 'Notificação Lista B',
+                dados: dados
+            };
         }
 
-        async function exportarReceitaAzul(formato) {
-            const docEl = document.getElementById('receitaAzulDoc');
-            const host = document.getElementById('scaleHost');
-            const wm = document.getElementById('previewWmOverlay');
-            const btnPdf = document.getElementById('btnEmitirPdf');
-            const btnPng = document.getElementById('btnEmitirPng');
-            if (!docEl) return;
-
-            btnPdf.disabled = true;
-            btnPng.disabled = true;
-            const prevTransform = host.style.transform;
-            const wmWasVisible = wm.classList.contains('visible');
-
-            try {
-                wm.classList.remove('visible');
-                host.style.transform = 'scale(1)';
-
-                const canvas = await html2canvas(docEl, {
-                    scale: 3,
-                    useCORS: true,
-                    logging: false,
-                    backgroundColor: '#9ed9ea'
-                });
-
-                const num = (document.getElementById('inpNumero').value || '2476237').replace(/[^0-9a-zA-Z]/g, '');
-                const pac = (document.getElementById('inpPaciente1').value || 'receita').trim().replace(/\s+/g, '_');
-
-                if (formato === 'png') {
-                    const link = document.createElement('a');
-                    link.download = `Receita_B_${num}_${pac}.png`;
-                    link.href = canvas.toDataURL('image/png');
-                    link.click();
-                } else {
-                    const { jsPDF } = window.jspdf;
-                    const layoutMode = document.getElementById('selPdfLayout').value;
-                    const imgData = canvas.toDataURL('image/png');
-
-                    if (layoutMode === 'landscape-full') {
-                        const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: [210, 101] });
-                        pdf.addImage(imgData, 'PNG', 0, 0, 210, 101);
-                        pdf.save(`Receita_B_${num}_${pac}.pdf`);
-                    } else {
-                        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-                        const w = 200;
-                        const h = (canvas.height * w) / canvas.width;
-                        const x = (210 - w) / 2;
-                        pdf.addImage(imgData, 'PNG', x, 14, w, h);
-                        pdf.save(`Receita_B_${num}_${pac}.pdf`);
-                    }
+        function carregarParaEdicao() {
+            if (!window.MGEspecialRec) return;
+            const d = window.MGEspecialRec.consumeEditPayload('azul');
+            if (!d) return;
+            Object.keys(d).forEach(k => {
+                if (k === 'chkShowSign') document.getElementById('chkShowSign').checked = Boolean(d[k]);
+                else if (k === 'selectedSigStyle') selectedSigStyle = Number(d[k]) || 0;
+                else if (k === 'sigSeed') sigSeed = Number(d[k]) || 23;
+                else {
+                    const el = document.getElementById(k);
+                    if (el && d[k] !== undefined) el.value = d[k];
                 }
+            });
+            const btnTxt = document.querySelector('#btnEmitirPdf span');
+            if (btnTxt) btnTxt.textContent = 'Salvar Alterações & Baixar PDF';
+        }
 
-                try {
-                    const uStr = localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user') || '{}';
-                    const u = JSON.parse(uStr);
-                    const email = (u.email || 'dev').toLowerCase().trim();
-                    const key = 'happynation_receitas_azul_' + email;
-                    const list = JSON.parse(localStorage.getItem(key) || '[]');
-                    list.unshift({
-                        id: 'RB-' + Date.now(),
-                        numero: num,
-                        uf: document.getElementById('inpUf').value,
-                        paciente: document.getElementById('inpPaciente1').value,
-                        medicamento: document.getElementById('inpMed').value,
-                        criadoEm: new Date().toISOString()
-                    });
-                    localStorage.setItem(key, JSON.stringify(list.slice(0, 50)));
-                } catch (eHist) {}
-
-                if (window.showToast) {
-                    showToast(formato === 'png' ? 'Imagem PNG da Notificação B baixada!' : 'PDF da Notificação B emitido com sucesso!', 'success');
-                }
-            } catch (err) {
-                console.error(err);
-                alert('Erro ao exportar: ' + (err.message || err));
-            } finally {
-                host.style.transform = prevTransform;
-                if (wmWasVisible) wm.classList.add('visible');
-                btnPdf.disabled = false;
-                btnPng.disabled = false;
-            }
+        function exportarReceitaAzul(formato) {
+            if (!window.MGEspecialRec) return;
+            const rec = collectSnapshot();
+            window.MGEspecialRec.exportPaperDocument({
+                docId: 'receitaAzulDoc',
+                bgColor: '#9ed9ea',
+                formato: formato,
+                tipo: 'azul',
+                filePrefix: 'Receita_Azul_B',
+                numero: rec.numero,
+                paciente: rec.paciente,
+                recentsUrl: 'receitas-azul.html',
+                record: rec
+            });
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            document.querySelectorAll('.form-panel input, .form-panel select, .form-panel textarea, #chkPreviewWm').forEach(el => {
+            document.querySelectorAll('.editor-sidebar input, .editor-sidebar select, .editor-sidebar textarea, #chkPreviewWm').forEach(el => {
                 el.addEventListener('input', atualizarPreview);
                 el.addEventListener('change', () => {
                     if (el.id === 'inpEmitNome') renderSigCards();
@@ -1496,10 +732,10 @@
                 });
             });
 
+            carregarParaEdicao();
             renderSigCards();
             atualizarPreview();
-            ajustarEscalaPreview();
-            window.addEventListener('resize', ajustarEscalaPreview);
+            if (window.MGEspecialRec) window.MGEspecialRec.initZoom(920);
         });
     </script>
 </body>

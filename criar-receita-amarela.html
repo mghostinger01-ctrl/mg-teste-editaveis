@@ -10,428 +10,22 @@
     <script src="js/dev-guard.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MG Editáveis | Notificação de Receita A (Amarela)</title>
+    <title>Notificação de Receita A (Amarela) | MG Editáveis</title>
     <link rel="icon" type="image/png" href="favicon.png">
 
     <link rel="stylesheet" href="css/toast.css">
+    <link rel="stylesheet" href="css/receita-especial-editor.css">
     <script src="js/toast.js"></script>
-
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="saldo-sync.js"></script>
+    <script src="js/receita-especial-shell.js"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Courier+Prime:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
 
     <style>
-        :root {
-            --bg-page: #0b0d0e;
-            --bg-surface: #141718;
-            --bg-elevated: #1a1e20;
-            --border-color: #232729;
-            --primary: #eab308;
-            --primary-hover: #ca8a04;
-            --primary-glow: rgba(234, 179, 8, 0.28);
-            --text-primary: #ffffff;
-            --text-secondary: #9aa2a6;
-            --text-muted: #64748b;
-            --font-ui: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-            --paper-yellow: #fbf29b;
-            --paper-ink: #111111;
-        }
-
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-
-        body {
-            font-family: var(--font-ui);
-            background-color: var(--bg-page);
-            color: var(--text-primary);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            overflow-x: hidden;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        /* Header */
-        .header {
-            height: 62px;
-            background: rgba(20, 23, 24, 0.96);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid var(--border-color);
-            position: sticky;
-            top: 0;
-            z-index: 100;
-        }
-        .header-inner {
-            max-width: 1560px;
-            height: 100%;
-            margin: 0 auto;
-            padding: 0 24px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-        }
-        .header-brand {
-            display: flex;
-            align-items: center;
-            gap: 11px;
-            text-decoration: none;
-            color: #fff;
-            font-weight: 800;
-            font-size: 16px;
-        }
-        .brand-logo {
-            width: 34px;
-            height: 34px;
-            border-radius: 9px;
-            background: linear-gradient(135deg, #facc15, #ca8a04);
-            color: #111;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 900;
-            font-size: 18px;
-            box-shadow: 0 0 14px rgba(234, 179, 8, 0.35);
-        }
-        .header-right {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-        .badge-dev-admin {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 5px 12px;
-            border-radius: 999px;
-            background: rgba(234, 179, 8, 0.14);
-            border: 1px solid rgba(234, 179, 8, 0.38);
-            color: #fde047;
-            font-size: 11.5px;
-            font-weight: 800;
-        }
-        .saldo-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 6px 12px;
-            border-radius: 999px;
-            background: rgba(0, 220, 130, 0.12);
-            border: 1px solid rgba(0, 220, 130, 0.28);
-            color: #00dc82;
-            font-size: 12.5px;
-            font-weight: 700;
-            text-decoration: none;
-        }
-        .btn-back {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 7px 13px;
-            border-radius: 9px;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--border-color);
-            color: #cbd5e1;
-            font-size: 12.5px;
-            font-weight: 600;
-            text-decoration: none;
-            transition: all 0.2s;
-        }
-        .btn-back:hover {
-            background: rgba(255, 255, 255, 0.1);
-            color: #fff;
-        }
-
-        /* Workspace */
-        .workspace {
-            flex: 1;
-            max-width: 1560px;
-            width: 100%;
-            margin: 0 auto;
-            padding: 20px 24px 28px;
-            display: grid;
-            grid-template-columns: 440px 1fr;
-            gap: 22px;
-            align-items: start;
-        }
-        @media (max-width: 1160px) {
-            .workspace {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        /* Form Panel */
-        .form-panel {
-            background: var(--bg-surface);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            padding: 20px;
-            max-height: calc(100vh - 106px);
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-        }
-        @media (max-width: 1160px) {
-            .form-panel {
-                max-height: none;
-            }
-        }
-        .form-panel::-webkit-scrollbar { width: 6px; }
-        .form-panel::-webkit-scrollbar-thumb { background: #2c3135; border-radius: 3px; }
-
-        .section-card {
-            background: rgba(255, 255, 255, 0.02);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 14px;
-            display: flex;
-            flex-direction: column;
-            gap: 11px;
-        }
-        .section-title {
-            font-size: 11.5px;
-            font-weight: 800;
-            color: #facc15;
-            text-transform: uppercase;
-            letter-spacing: 0.7px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-        }
-        .form-grid-2 {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-        }
-        .form-grid-3 {
-            display: grid;
-            grid-template-columns: 76px 1fr 78px;
-            gap: 10px;
-        }
-        .form-group {
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-        }
-        .form-label {
-            font-size: 11px;
-            font-weight: 700;
-            color: var(--text-secondary);
-            text-transform: uppercase;
-            letter-spacing: 0.3px;
-        }
-        .form-input, .form-select, .form-textarea {
-            width: 100%;
-            background: #0c0e10;
-            border: 1px solid #262b2f;
-            border-radius: 8px;
-            padding: 9px 11px;
-            color: #fff;
-            font-size: 13px;
-            font-family: var(--font-ui);
-            outline: none;
-            transition: border-color 0.2s;
-        }
-        .form-input:focus, .form-select:focus, .form-textarea:focus {
-            border-color: #eab308;
-        }
-        .form-textarea {
-            resize: vertical;
-            min-height: 54px;
-        }
-
-        .chip-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-        }
-        .preset-chip {
-            padding: 5px 9px;
-            border-radius: 7px;
-            background: rgba(234, 179, 8, 0.1);
-            border: 1px solid rgba(234, 179, 8, 0.28);
-            color: #fde047;
-            font-size: 11px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.15s;
-        }
-        .preset-chip:hover {
-            background: #eab308;
-            color: #111;
-        }
-
-        .mini-btn {
-            padding: 4px 9px;
-            border-radius: 6px;
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid var(--border-color);
-            color: #cbd5e1;
-            font-size: 11px;
-            font-weight: 700;
-            cursor: pointer;
-        }
-        .mini-btn:hover {
-            background: rgba(234, 179, 8, 0.2);
-            border-color: rgba(234, 179, 8, 0.45);
-            color: #fde047;
-        }
-
-        .toggle-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            font-size: 12.5px;
-            color: #cbd5e1;
-            font-weight: 600;
-        }
-
-        /* Signature grid */
-        .sig-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 8px;
-        }
-        .sig-card {
-            background: var(--paper-yellow);
-            border: 2px solid transparent;
-            border-radius: 9px;
-            padding: 6px;
-            height: 66px;
-            cursor: pointer;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            position: relative;
-            transition: transform 0.15s, border-color 0.15s;
-        }
-        .sig-card:hover { transform: translateY(-1px); }
-        .sig-card.active {
-            border-color: #eab308;
-            box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.35);
-        }
-        .sig-card svg { width: 100%; height: 42px; }
-        .sig-card-label {
-            font-size: 9px;
-            font-weight: 800;
-            color: #333;
-            text-transform: uppercase;
-        }
-
-        details.adv-box {
-            border: 1px dashed #2e3439;
-            border-radius: 10px;
-            padding: 10px 12px;
-        }
-        details.adv-box summary {
-            cursor: pointer;
-            font-size: 11.5px;
-            font-weight: 800;
-            color: #9aa2a6;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            user-select: none;
-        }
-        details.adv-box[open] summary {
-            color: #facc15;
-            margin-bottom: 10px;
-        }
-
-        .actions-stack {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            margin-top: 4px;
-        }
-        .btn-primary-yellow {
-            width: 100%;
-            border: none;
-            border-radius: 10px;
-            padding: 13px 16px;
-            background: linear-gradient(135deg, #facc15, #eab308);
-            color: #111;
-            font-size: 13.5px;
-            font-weight: 800;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            box-shadow: 0 4px 18px rgba(234, 179, 8, 0.3);
-            transition: transform 0.15s, filter 0.15s;
-        }
-        .btn-primary-yellow:hover { filter: brightness(1.04); transform: translateY(-1px); }
-        .btn-primary-yellow:disabled { opacity: 0.6; cursor: not-allowed; }
-        .btn-secondary-dark {
-            width: 100%;
-            border: 1px solid #30363b;
-            border-radius: 10px;
-            padding: 11px 14px;
-            background: #1a1e21;
-            color: #e2e8f0;
-            font-size: 13px;
-            font-weight: 700;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-        }
-        .btn-secondary-dark:hover { border-color: #eab308; color: #fde047; }
-
-        /* Preview Panel */
-        .preview-panel {
-            background: var(--bg-surface);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-            position: sticky;
-            top: 82px;
-        }
-        .preview-toolbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-        .preview-title {
-            font-size: 13px;
-            font-weight: 800;
-            color: #e2e8f0;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .preview-stage {
-            width: 100%;
-            min-height: 490px;
-            background: radial-gradient(circle at top, #1b1f22, #0f1113);
-            border: 1px solid #22272a;
-            border-radius: 12px;
-            padding: 20px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-        }
-        .scale-host {
-            transform-origin: center center;
-            box-shadow: 0 22px 50px rgba(0, 0, 0, 0.72);
-            border-radius: 2px;
-        }
-
         /* ===== DOCUMENTO RÉPLICA EXATA: NOTIFICAÇÃO DE RECEITA A (920 x 444) ===== */
         #receitaAmarelaDoc {
             width: 920px;
@@ -450,525 +44,132 @@
             user-select: none;
             overflow: hidden;
         }
-
-        /* Watermark overlay (optional) */
         .preview-wm {
-            position: absolute;
-            inset: 0;
-            z-index: 40;
-            pointer-events: none;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            transform: rotate(-16deg);
-            font-size: 38px;
-            font-weight: 900;
-            letter-spacing: 6px;
-            color: rgba(161, 98, 7, 0.16);
-            text-transform: uppercase;
+            position: absolute; inset: 0; z-index: 40; pointer-events: none;
+            display: none; align-items: center; justify-content: center;
+            transform: rotate(-16deg); font-size: 38px; font-weight: 900;
+            letter-spacing: 6px; color: rgba(161, 98, 7, 0.16); text-transform: uppercase;
         }
         .preview-wm.visible { display: flex; }
-
-        /* Upper Section: Left Column (Top-left + Date/Sign + Patient) & Right Tall Box (Especialidade Farmacêutica) */
-        .ra-upper {
-            display: flex;
-            justify-content: space-between;
-            align-items: stretch;
-            gap: 16px;
-            height: 256px;
-        }
-        .ra-upper-left {
-            flex: 1;
-            min-width: 0;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
-        .ra-top-row {
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            gap: 14px;
-        }
-
-        /* Top-Left Title + UF/Number + A */
-        .ra-header-left {
-            width: 266px;
-            padding-top: 2px;
-        }
-        .ra-main-title {
-            font-size: 18.5px;
-            font-weight: 700;
-            letter-spacing: 0.2px;
-            color: #111;
-            white-space: nowrap;
-        }
-        .ra-num-row {
-            margin-top: 17px;
-            display: flex;
-            align-items: center;
-            gap: 16px;
-        }
-        .ra-uf-num-box {
-            width: 198px;
-            height: 55px;
-            border: 1.9px solid #151515;
-            border-radius: 5px;
-            display: flex;
-            position: relative;
-        }
-        .ra-uf-cell {
-            width: 52px;
-            border-right: 1.8px solid #151515;
-            position: relative;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .ra-num-cell {
-            flex: 1;
-            position: relative;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
+        .ra-upper { display: flex; justify-content: space-between; align-items: stretch; gap: 16px; height: 256px; }
+        .ra-upper-left { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+        .ra-top-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+        .ra-header-left { width: 266px; padding-top: 2px; }
+        .ra-main-title { font-size: 18.5px; font-weight: 700; letter-spacing: 0.2px; color: #111; white-space: nowrap; }
+        .ra-num-row { margin-top: 17px; display: flex; align-items: center; gap: 16px; }
+        .ra-uf-num-box { width: 198px; height: 55px; border: 1.9px solid #151515; border-radius: 5px; display: flex; position: relative; }
+        .ra-uf-cell { width: 52px; border-right: 1.8px solid #151515; position: relative; display: flex; align-items: center; justify-content: center; }
+        .ra-num-cell { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; }
         .ra-box-floating-lbl {
-            position: absolute;
-            top: -9px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: #faf19b;
-            padding: 0 4px;
-            font-size: 13px;
-            font-weight: 700;
-            letter-spacing: 0.2px;
-            color: #111;
-            line-height: 1;
-            white-space: nowrap;
+            position: absolute; top: -9px; left: 50%; transform: translateX(-50%);
+            background: #faf19b; padding: 0 4px; font-size: 13px; font-weight: 700;
+            letter-spacing: 0.2px; color: #111; line-height: 1; white-space: nowrap;
         }
-        .ra-uf-val {
-            font-size: 22px;
-            font-weight: 500;
-            color: #151515;
-            margin-top: 3px;
-            letter-spacing: 0.5px;
-        }
+        .ra-uf-val { font-size: 22px; font-weight: 500; color: #151515; margin-top: 3px; letter-spacing: 0.5px; }
         .ra-num-val {
-            font-family: 'Courier Prime', 'Courier New', monospace;
-            font-size: 27px;
-            font-weight: 400;
-            letter-spacing: 1.5px;
-            color: #7c5b4b;
-            margin-top: 4px;
-            text-shadow: 0 0 0.5px rgba(124, 91, 75, 0.35);
+            font-family: 'Courier Prime', 'Courier New', monospace; font-size: 27px; font-weight: 400;
+            letter-spacing: 1.5px; color: #7c5b4b; margin-top: 4px; text-shadow: 0 0 0.5px rgba(124, 91, 75, 0.35);
         }
-        .ra-letter-a {
-            font-size: 50px;
-            font-weight: 800;
-            line-height: 0.9;
-            color: #111;
-            margin-top: 2px;
-        }
-
-        /* Top-Center Box: IDENTIFICAÇÃO DO EMITENTE */
+        .ra-letter-a { font-size: 50px; font-weight: 800; line-height: 0.9; color: #111; margin-top: 2px; }
         .ra-emitente-box {
-            width: 312px;
-            height: 112px;
-            border: 1.9px solid #151515;
-            border-radius: 5px;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            margin-right: 2px;
+            width: 312px; height: 112px; border: 1.9px solid #151515; border-radius: 5px;
+            display: flex; flex-direction: column; overflow: hidden; margin-right: 2px;
         }
         .ra-box-header {
-            height: 27px;
-            border-bottom: 1.8px solid #151515;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 12.2px;
-            font-weight: 700;
-            letter-spacing: 0.2px;
-            color: #111;
-            text-transform: uppercase;
-            flex-shrink: 0;
+            height: 27px; border-bottom: 1.8px solid #151515; display: flex; align-items: center;
+            justify-content: center; font-size: 12.2px; font-weight: 700; letter-spacing: 0.2px;
+            color: #111; text-transform: uppercase; flex-shrink: 0;
         }
         .ra-emitente-body {
-            flex: 1;
-            padding: 5px 10px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
+            flex: 1; padding: 5px 10px; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; text-align: center;
         }
-        .ra-emit-id {
-            font-size: 19.5px;
-            font-weight: 700;
-            line-height: 1.15;
-            color: #111;
-            letter-spacing: 0.2px;
-        }
-        .ra-emit-nome {
-            font-size: 11.5px;
-            font-weight: 700;
-            line-height: 1.25;
-            color: #111;
-            margin-top: 2px;
-        }
-        .ra-emit-end {
-            font-size: 10.6px;
-            font-weight: 700;
-            line-height: 1.25;
-            color: #111;
-            margin-top: 1px;
-            max-width: 280px;
-        }
-
-        /* Middle Strip (under header-left & emitente) */
-        .ra-mid-row {
-            display: flex;
-            align-items: flex-end;
-            justify-content: space-between;
-            gap: 18px;
-            min-width: 0;
-            padding-bottom: 6px;
-            flex: 1;
-        }
-        .ra-date-sign-col {
-            width: 242px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            height: 128px;
-            padding-top: 8px;
-        }
-        .ra-date-line {
-            font-size: 12.5px;
-            font-weight: 700;
-            color: #111;
-            display: flex;
-            align-items: flex-end;
-            gap: 3px;
-            white-space: nowrap;
-        }
-        .ra-u-slot {
-            display: inline-flex;
-            align-items: flex-end;
-            justify-content: center;
-            border-bottom: 1.4px solid #151515;
-            height: 17px;
-            line-height: 14px;
-            padding: 0 3px;
-            position: relative;
-        }
-        .ra-sign-area {
-            position: relative;
-            width: 100%;
-            height: 76px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: flex-end;
-        }
-        .ra-stamp-wrap {
-            position: relative;
-            width: 220px;
-            height: 54px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .ra-carimbo {
-            text-align: center;
-            color: #1b1b1b;
-            transform: rotate(-4deg);
-            line-height: 1.18;
-            z-index: 2;
-            pointer-events: none;
-        }
-        .ra-carimbo-nome {
-            font-size: 9.8px;
-            font-weight: 500;
-            letter-spacing: 0.1px;
-        }
-        .ra-carimbo-esp {
-            font-size: 9.2px;
-            font-weight: 400;
-        }
-        .ra-carimbo-crm {
-            font-size: 9.2px;
-            font-weight: 500;
-        }
-        .ra-ink-svg {
-            position: absolute;
-            left: 50%;
-            top: 50%;
-            transform: translate(-50%, -44%);
-            width: 172px;
-            height: 58px;
-            z-index: 3;
-            pointer-events: none;
-            opacity: 0.88;
-        }
-        .ra-sign-rule {
-            width: 214px;
-            border-top: 1.5px solid #151515;
-            margin-top: 1px;
-        }
-        .ra-sign-caption {
-            font-size: 10.2px;
-            font-weight: 700;
-            color: #111;
-            letter-spacing: 0.2px;
-            margin-top: 3px;
-            text-transform: uppercase;
-        }
-
-        /* Patient + Address Lines (middle-center) */
-        .ra-patient-col {
-            flex: 1;
-            min-width: 0;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-            justify-content: flex-end;
-            gap: 20px;
-            padding-bottom: 18px;
-        }
-        .ra-inline-field {
-            display: flex;
-            align-items: flex-end;
-            gap: 4px;
-            min-width: 0;
-            font-size: 13px;
-            font-weight: 700;
-            color: #111;
-        }
+        .ra-emit-id { font-size: 19.5px; font-weight: 700; line-height: 1.15; color: #111; letter-spacing: 0.2px; }
+        .ra-emit-nome { font-size: 11.5px; font-weight: 700; line-height: 1.25; color: #111; margin-top: 2px; }
+        .ra-emit-end { font-size: 10.6px; font-weight: 700; line-height: 1.25; color: #111; margin-top: 1px; max-width: 280px; }
+        .ra-mid-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; min-width: 0; padding-bottom: 6px; flex: 1; }
+        .ra-date-sign-col { width: 242px; display: flex; flex-direction: column; justify-content: space-between; height: 128px; padding-top: 8px; }
+        .ra-date-line { font-size: 12.5px; font-weight: 700; color: #111; display: flex; align-items: flex-end; gap: 3px; white-space: nowrap; }
+        .ra-u-slot { display: inline-flex; align-items: flex-end; justify-content: center; border-bottom: 1.4px solid #151515; height: 17px; line-height: 14px; padding: 0 3px; }
+        .ra-sign-area { position: relative; width: 100%; height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+        .ra-stamp-wrap { position: relative; width: 220px; height: 54px; display: flex; align-items: center; justify-content: center; }
+        .ra-carimbo { text-align: center; color: #1b1b1b; transform: rotate(-4deg); line-height: 1.18; z-index: 2; pointer-events: none; }
+        .ra-carimbo-nome { font-size: 9.8px; font-weight: 500; }
+        .ra-carimbo-esp { font-size: 9.2px; font-weight: 400; }
+        .ra-carimbo-crm { font-size: 9.2px; font-weight: 500; }
+        .ra-ink-svg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -44%); width: 172px; height: 58px; z-index: 3; pointer-events: none; opacity: 0.88; }
+        .ra-sign-rule { width: 214px; border-top: 1.5px solid #151515; margin-top: 1px; }
+        .ra-sign-caption { font-size: 10.2px; font-weight: 700; color: #111; letter-spacing: 0.2px; margin-top: 3px; text-transform: uppercase; }
+        .ra-patient-col { flex: 1; min-width: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 20px; padding-bottom: 18px; }
+        .ra-inline-field { display: flex; align-items: flex-end; gap: 4px; min-width: 0; font-size: 13px; font-weight: 700; color: #111; }
         .ra-inline-line {
-            flex: 1;
-            min-width: 0;
-            border-bottom: 1.4px solid #151515;
-            min-height: 18px;
-            line-height: 1.15;
-            padding: 0 4px 1px;
-            white-space: normal;
-            overflow: hidden;
-            word-break: break-word;
+            flex: 1; min-width: 0; border-bottom: 1.4px solid #151515; min-height: 18px;
+            line-height: 1.15; padding: 0 4px 1px; white-space: normal; overflow: hidden; word-break: break-word;
         }
-
-        /* Top-Right Tall Box: ESPECIALIDADE FARMACÊUTICA */
-        .ra-med-box {
-            width: 256px;
-            height: 252px;
-            border: 1.9px solid #151515;
-            border-radius: 5px;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            flex-shrink: 0;
-        }
-        .ra-med-body {
-            flex: 1;
-            min-width: 0;
-            padding: 12px 13px 10px 13px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
-        .ra-med-body > div {
-            min-width: 0;
-            max-width: 100%;
-        }
-        .ra-med-line-row {
-            display: flex;
-            align-items: flex-end;
-            gap: 4px;
-            min-width: 0;
-            font-size: 12px;
-            font-weight: 700;
-        }
-        .ra-med-subline {
-            border-bottom: 1.3px solid #151515;
-            min-height: 18px;
-            line-height: 1.15;
-            padding: 0 3px 1px;
-            width: 100%;
-            overflow: hidden;
-            white-space: normal;
-            word-break: break-word;
-        }
-        .ra-med-center-lbl {
-            text-align: center;
-            font-size: 11px;
-            font-weight: 700;
-            color: #111;
-            margin-top: 4px;
-        }
-        .ra-med-bottom-lbl {
-            text-align: center;
-            font-size: 9.8px;
-            font-weight: 700;
-            color: #111;
-            margin-top: 3px;
-            letter-spacing: 0.1px;
-        }
-
-        /* Bottom 2 Boxes: COMPRADOR + FORNECEDOR */
-        .ra-lower {
-            margin-top: 8px;
-            display: flex;
-            justify-content: space-between;
-            gap: 16px;
-            height: 120px;
-        }
-        .ra-comprador-box {
-            flex: 1;
-            border: 1.9px solid #151515;
-            border-radius: 5px;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-        .ra-comprador-body {
-            flex: 1;
-            padding: 8px 12px 9px 12px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
-        .ra-comp-row {
-            display: flex;
-            align-items: flex-end;
-            gap: 5px;
-            font-size: 11.5px;
-            font-weight: 700;
-            color: #111;
-        }
-        .ra-comp-line {
-            flex: 1;
-            border-bottom: 1.3px solid #151515;
-            min-height: 16px;
-            line-height: 14px;
-            padding: 0 3px 1px;
-            white-space: nowrap;
-            overflow: hidden;
-        }
-        .ra-fornecedor-box {
-            width: 256px;
-            border: 1.9px solid #151515;
-            border-radius: 5px;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            flex-shrink: 0;
-        }
-        .ra-forn-body {
-            flex: 1;
-            padding: 16px 18px 7px 18px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: flex-end;
-        }
-        .ra-forn-line {
-            width: 100%;
-            border-bottom: 1.3px solid #151515;
-            min-height: 16px;
-            text-align: center;
-            line-height: 14px;
-        }
-        .ra-forn-lbl {
-            font-size: 11px;
-            font-weight: 700;
-            color: #111;
-            margin-top: 2px;
-            margin-bottom: 7px;
-        }
-        .ra-forn-date {
-            width: 148px;
-            border-bottom: 1.3px solid #151515;
-            display: flex;
-            align-items: flex-end;
-            justify-content: space-evenly;
-            font-size: 13px;
-            font-weight: 700;
-            min-height: 16px;
-            line-height: 14px;
-        }
-        .ra-forn-date-lbl {
-            font-size: 11px;
-            font-weight: 700;
-            color: #111;
-            margin-top: 2px;
-        }
-
-        /* Footer */
-        .ra-footer {
-            margin-top: 4px;
-            display: flex;
-            align-items: flex-start;
-            justify-content: space-between;
-            font-size: 8.6px;
-            font-weight: 700;
-            line-height: 1.24;
-            color: #111;
-        }
-        .ra-footer-right {
-            text-align: right;
-        }
-
-        /* Ink styles for filled handwriting/typed text */
-        .fill-ink-blue {
-            font-family: 'Caveat', cursive;
-            font-size: 17.5px !important;
-            font-weight: 600 !important;
-            color: #1e3a8a !important;
-            letter-spacing: 0.1px;
-        }
-        .fill-ink-black {
-            font-family: 'Caveat', cursive;
-            font-size: 17.5px !important;
-            font-weight: 600 !important;
-            color: #1f2937 !important;
-        }
-        .fill-typed {
-            font-family: Arial, Helvetica, sans-serif;
-            font-size: 11.5px !important;
-            font-weight: 600 !important;
-            color: #111111 !important;
-        }
+        .ra-med-box { width: 256px; height: 252px; border: 1.9px solid #151515; border-radius: 5px; display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0; }
+        .ra-med-body { flex: 1; min-width: 0; padding: 12px 13px 10px 13px; display: flex; flex-direction: column; justify-content: space-between; }
+        .ra-med-body > div { min-width: 0; max-width: 100%; }
+        .ra-med-line-row { display: flex; align-items: flex-end; gap: 4px; min-width: 0; font-size: 12px; font-weight: 700; }
+        .ra-med-subline { border-bottom: 1.3px solid #151515; min-height: 18px; line-height: 1.15; padding: 0 3px 1px; width: 100%; overflow: hidden; white-space: normal; word-break: break-word; }
+        .ra-med-center-lbl { text-align: center; font-size: 11px; font-weight: 700; color: #111; margin-top: 4px; }
+        .ra-med-bottom-lbl { text-align: center; font-size: 9.8px; font-weight: 700; color: #111; margin-top: 3px; }
+        .ra-lower { margin-top: 8px; display: flex; justify-content: space-between; gap: 16px; height: 120px; }
+        .ra-comprador-box { flex: 1; border: 1.9px solid #151515; border-radius: 5px; display: flex; flex-direction: column; overflow: hidden; }
+        .ra-comprador-body { flex: 1; padding: 8px 12px 9px 12px; display: flex; flex-direction: column; justify-content: space-between; }
+        .ra-comp-row { display: flex; align-items: flex-end; gap: 5px; font-size: 11.5px; font-weight: 700; color: #111; }
+        .ra-comp-line { flex: 1; border-bottom: 1.3px solid #151515; min-height: 16px; line-height: 14px; padding: 0 3px 1px; white-space: nowrap; overflow: hidden; }
+        .ra-fornecedor-box { width: 256px; border: 1.9px solid #151515; border-radius: 5px; display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0; }
+        .ra-forn-body { flex: 1; padding: 16px 18px 7px 18px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+        .ra-forn-line { width: 100%; border-bottom: 1.3px solid #151515; min-height: 16px; text-align: center; line-height: 14px; }
+        .ra-forn-lbl { font-size: 11px; font-weight: 700; color: #111; margin-top: 2px; margin-bottom: 7px; }
+        .ra-forn-date { width: 148px; border-bottom: 1.3px solid #151515; display: flex; align-items: flex-end; justify-content: space-evenly; font-size: 13px; font-weight: 700; min-height: 16px; line-height: 14px; }
+        .ra-forn-date-lbl { font-size: 11px; font-weight: 700; color: #111; margin-top: 2px; }
+        .ra-footer { margin-top: 4px; display: flex; align-items: flex-start; justify-content: space-between; font-size: 8.6px; font-weight: 700; line-height: 1.24; color: #111; }
+        .ra-footer-right { text-align: right; }
+        .fill-ink-blue { font-family: 'Caveat', cursive; font-size: 17.5px !important; font-weight: 600 !important; color: #1e3a8a !important; }
+        .fill-ink-black { font-family: 'Caveat', cursive; font-size: 17.5px !important; font-weight: 600 !important; color: #1f2937 !important; }
+        .fill-typed { font-family: Arial, Helvetica, sans-serif; font-size: 11.5px !important; font-weight: 600 !important; color: #111111 !important; }
     </style>
 </head>
 <body>
+    <!-- CABEÇALHO PADRÃO -->
     <header class="header">
         <div class="header-inner">
-            <a href="editaveis.html" class="header-brand">
-                <div class="brand-logo">A</div>
-                <span>Notificação de Receita A <span style="color:#facc15; font-weight:700;">(Amarela)</span></span>
+            <a href="index.html" class="header-brand">
+                <div class="brand-logo">
+                    <img src="logo-icone.png" alt="MG Logo" class="brand-icon-img">
+                </div>
+                <span class="brand-text">MG Editáveis</span>
             </a>
-            <div class="header-right">
-                <span class="badge-dev-admin">🔒 MÓDULO DEV • INVISÍVEL P/ CLIENTES</span>
-                <a href="recarga.html" class="saldo-pill" title="Saldo Atual">
-                    <span>Saldo:</span>
-                    <span id="userHeaderSaldo">R$ 0,00</span>
+
+            <div class="header-actions">
+                <a href="receitas-amarela.html" class="header-nav-link">Minhas Receitas</a>
+                <a href="recargas.html" class="saldo-pill" id="headerSaldoPill">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                    <span id="headerSaldoVal">R$ 0,00</span>
                 </a>
-                <a href="editaveis.html" class="btn-back">← Voltar ao Catálogo</a>
+                <div class="user-avatar" id="headerUserAvatar">U</div>
             </div>
         </div>
     </header>
 
     <main class="workspace">
-        <!-- Painel Esquerdo: Formulário -->
-        <aside class="form-panel">
-            <div class="section-card">
-                <div class="section-title">
-                    <span>1. Talonário &amp; Identificação</span>
-                    <button type="button" class="mini-btn" onclick="sortearNumeroReceita()">🎲 Sortear Nº</button>
+        <aside class="editor-sidebar">
+            <div class="panel-header">
+                <h1 class="panel-header-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="2.4"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 17l3-8 3 8"/><line x1="10.2" y1="14.5" x2="13.8" y2="14.5"/></svg>
+                    Receita Amarela (Lista A)
+                </h1>
+                <span class="panel-header-tag">DEV ONLY</span>
+            </div>
+
+            <div class="form-card">
+                <div class="form-card-title">
+                    <span>Talonário &amp; Data</span>
+                    <button type="button" class="mini-action-btn" onclick="sortearNumeroReceita()">Gerar Novo Nº</button>
                 </div>
-                <div class="form-grid-3">
-                    <div class="form-group">
+                <div class="form-row">
+                    <div class="form-group" style="max-width:74px;">
                         <label class="form-label" for="inpUf">UF</label>
                         <input id="inpUf" class="form-input" type="text" maxlength="2" value="RJ">
                     </div>
@@ -976,17 +177,17 @@
                         <label class="form-label" for="inpNumero">Número</label>
                         <input id="inpNumero" class="form-input" type="text" maxlength="10" value="590753">
                     </div>
-                    <div class="form-group">
+                    <div class="form-group" style="max-width:76px;">
                         <label class="form-label" for="inpDia">Dia</label>
                         <input id="inpDia" class="form-input" type="text" maxlength="2" placeholder="03">
                     </div>
                 </div>
-                <div class="form-grid-2">
+                <div class="form-row">
                     <div class="form-group">
                         <label class="form-label" for="inpMes">Mês</label>
                         <input id="inpMes" class="form-input" type="text" placeholder="Dezembro">
                     </div>
-                    <div class="form-group">
+                    <div class="form-group" style="max-width:110px;">
                         <label class="form-label" for="inpAno">Ano</label>
                         <input id="inpAno" class="form-input" type="text" maxlength="4" placeholder="2026">
                     </div>
@@ -1001,8 +202,8 @@
                 </div>
             </div>
 
-            <div class="section-card">
-                <div class="section-title"><span>2. Paciente</span></div>
+            <div class="form-card">
+                <div class="form-card-title">Identificação do Paciente</div>
                 <div class="form-group">
                     <label class="form-label" for="inpPaciente">Nome do Paciente</label>
                     <input id="inpPaciente" class="form-input" type="text" placeholder="Deixe vazio ou digite o nome...">
@@ -1013,13 +214,12 @@
                 </div>
             </div>
 
-            <div class="section-card">
-                <div class="section-title"><span>3. Especialidade Farmacêutica (Lista A)</span></div>
+            <div class="form-card">
+                <div class="form-card-title">Especialidade Farmacêutica (Lista A)</div>
                 <div class="chip-row">
                     <button type="button" class="preset-chip" onclick="aplicarMedPreset('Metilfenidato 10mg (Ritalina)', '02 Caixas (60 comprimidos)', 'Tomar 1 comp. VO pela manhã e 1 após almoço')">Ritalina 10mg</button>
                     <button type="button" class="preset-chip" onclick="aplicarMedPreset('Dimesilato de Lisdexanfetamina 30mg', '01 Frasco (28 cápsulas)', 'Tomar 1 cápsula VO pela manhã por 28 dias')">Venvanse 30mg</button>
                     <button type="button" class="preset-chip" onclick="aplicarMedPreset('Dimesilato de Lisdexanfetamina 50mg', '01 Frasco (28 cápsulas)', 'Tomar 1 cápsula VO 1x ao dia pela manhã')">Venvanse 50mg</button>
-                    <button type="button" class="preset-chip" onclick="aplicarMedPreset('Cloridrato de Metilfenidato LA 20mg', '01 Caixa (30 cápsulas)', 'Tomar 1 cápsula VO ao dia pela manhã')">Ritalina LA 20mg</button>
                     <button type="button" class="preset-chip" onclick="aplicarMedPreset('', '', '')">Limpar</button>
                 </div>
                 <div class="form-group">
@@ -1027,8 +227,8 @@
                     <input id="inpMedNome" class="form-input" type="text" placeholder="Ex: Metilfenidato 10mg">
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="inpMedNome2">Complemento Medicamento (Linha 2)</label>
-                    <input id="inpMedNome2" class="form-input" type="text" placeholder="Opcional (ex: Genérico / Concentração)">
+                    <label class="form-label" for="inpMedNome2">Complemento (Linha 2)</label>
+                    <input id="inpMedNome2" class="form-input" type="text" placeholder="Opcional">
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="inpMedQtd">Qualidade e Apresentação</label>
@@ -1040,8 +240,8 @@
                 </div>
             </div>
 
-            <div class="section-card">
-                <div class="section-title"><span>4. Identificação do Emitente (Posto / Clínica)</span></div>
+            <div class="form-card">
+                <div class="form-card-title">Emitente &amp; Carimbo Médico</div>
                 <div class="form-group">
                     <label class="form-label" for="inpEmitId">CNPJ / CNES / Registro</label>
                     <input id="inpEmitId" class="form-input" type="text" value="16.676.520/0001-59">
@@ -1054,20 +254,13 @@
                     <label class="form-label" for="inpEmitEnd">Endereço Completo</label>
                     <textarea id="inpEmitEnd" class="form-textarea" rows="2">Rua Lavrador Joao Alves Filho S/N, Angra dos Reis, RJ, 23932-030</textarea>
                 </div>
-            </div>
-
-            <div class="section-card">
-                <div class="section-title">
-                    <span>5. Carimbo &amp; Assinatura Médica</span>
-                    <button type="button" class="mini-btn" onclick="gerarNovaVariacaoAssinatura()">↻ Nova Assinatura</button>
-                </div>
                 <div class="form-group">
-                    <label class="form-label" for="inpCarimboNome">Nome no Carimbo</label>
+                    <label class="form-label" for="inpCarimboNome">Médico no Carimbo</label>
                     <input id="inpCarimboNome" class="form-input" type="text" value="Dra. Luisella Nardone Ximenes">
                 </div>
-                <div class="form-grid-2">
+                <div class="form-row">
                     <div class="form-group">
-                        <label class="form-label" for="inpCarimboEsp">Especialidade / Cargo</label>
+                        <label class="form-label" for="inpCarimboEsp">Especialidade</label>
                         <input id="inpCarimboEsp" class="form-input" type="text" value="Médica">
                     </div>
                     <div class="form-group">
@@ -1075,20 +268,23 @@
                         <input id="inpCarimboCrm" class="form-input" type="text" value="CRM - RJ 74599">
                     </div>
                 </div>
-                <div class="toggle-row">
+                <div class="toggle-row" style="margin-top:8px;">
                     <span>Exibir Carimbo e Assinatura Azul</span>
-                    <input id="chkShowSign" type="checkbox" checked style="accent-color:#eab308; width:16px; height:16px; cursor:pointer;">
+                    <input id="chkShowSign" type="checkbox" checked style="accent-color:#00dc82; width:16px; height:16px; cursor:pointer;">
+                </div>
+                <div style="display:flex; justify-content:flex-end;">
+                    <button type="button" class="mini-action-btn" onclick="gerarNovaVariacaoAssinatura()">↻ Nova Assinatura</button>
                 </div>
                 <div class="sig-grid" id="sigGrid"></div>
             </div>
 
             <details class="adv-box">
                 <summary>⚙️ Opcional: Comprador, Fornecedor &amp; Rodapé Gráfica</summary>
-                <div style="display:flex; flex-direction:column; gap:10px; margin-top:6px;">
-                    <div class="form-grid-2">
+                <div style="margin-top:6px;">
+                    <div class="form-row">
                         <div class="form-group">
                             <label class="form-label" for="inpCompNome">Comprador (Nome)</label>
-                            <input id="inpCompNome" class="form-input" type="text" placeholder="Opcional (em branco)">
+                            <input id="inpCompNome" class="form-input" type="text" placeholder="Em branco">
                         </div>
                         <div class="form-group">
                             <label class="form-label" for="inpCompRg">Identidade / RG</label>
@@ -1099,7 +295,7 @@
                         <label class="form-label" for="inpCompEnd">Comprador (Endereço)</label>
                         <input id="inpCompEnd" class="form-input" type="text" placeholder="Opcional">
                     </div>
-                    <div class="form-grid-2">
+                    <div class="form-row">
                         <div class="form-group">
                             <label class="form-label" for="inpCompOrgao">Órgão Emissor</label>
                             <input id="inpCompOrgao" class="form-input" type="text" placeholder="SSP/RJ">
@@ -1109,7 +305,7 @@
                             <input id="inpCompTel" class="form-input" type="text" placeholder="(24) 99999-9999">
                         </div>
                     </div>
-                    <div class="form-grid-2">
+                    <div class="form-row">
                         <div class="form-group">
                             <label class="form-label" for="inpFornNome">Fornecedor (Nome)</label>
                             <input id="inpFornNome" class="form-input" type="text" placeholder="Opcional">
@@ -1127,7 +323,7 @@
                         <label class="form-label" for="inpGrafica2">Gráfica (Linha 2)</label>
                         <input id="inpGrafica2" class="form-input" type="text" value="Telefone: (24) 3377-6206 - Angra dos Reis - RJ - CNPJ: 21.968.667/0001-17">
                     </div>
-                    <div class="form-grid-2">
+                    <div class="form-row">
                         <div class="form-group">
                             <label class="form-label" for="inpVisa1">Numeração Talonário</label>
                             <input id="inpVisa1" class="form-input" type="text" value="Numeração de 02.475.401 até 02.476.400">
@@ -1140,47 +336,64 @@
                 </div>
             </details>
 
-            <div class="actions-stack">
-                <div class="toggle-row" style="padding:2px 4px;">
-                    <span style="font-size:12px; color:#9aa2a6;">Formato PDF</span>
+            <!-- CARD FINAL DE CHECKOUT PADRÃO -->
+            <div class="checkout-actions-card">
+                <div class="checkout-price-row">
+                    <div>
+                        <div class="price-label">Valor da Emissão (Dev):</div>
+                        <div class="price-value" id="custoReceitaDisplay">R$ 15,00</div>
+                    </div>
+                    <button type="button" class="btn-reset-defaults" onclick="preencherExemploCompleto()">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>
+                        <span>Preencher Exemplo</span>
+                    </button>
+                </div>
+
+                <div class="toggle-row" style="margin-bottom:0;">
+                    <span style="font-size:12px; color:#94a3b8;">Formato PDF</span>
                     <select id="selPdfLayout" class="form-select" style="width:auto; padding:5px 10px; font-size:12px;">
-                        <option value="a4-real" selected>Folha A4 (Tamanho Real 20×9,6 cm)</option>
+                        <option value="a4-real" selected>Folha A4 (20×9,6 cm)</option>
                         <option value="landscape-full">Paisagem Tela Cheia</option>
                     </select>
                 </div>
-                <button type="button" id="btnEmitirPdf" class="btn-primary-yellow" onclick="exportarReceitaAmarela('pdf')">
-                    <span>📄 Emitir e Baixar PDF</span>
+
+                <button type="button" class="btn-action-primary btn-gerar" id="btnEmitirPdf" onclick="exportarReceitaAmarela('pdf')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Gerar PDF — Receita Amarela</span>
                 </button>
-                <button type="button" id="btnEmitirPng" class="btn-secondary-dark" onclick="exportarReceitaAmarela('png')">
+                <button type="button" class="btn-action-secondary" id="btnEmitirPng" onclick="exportarReceitaAmarela('png')">
                     <span>🖼️ Baixar Imagem (PNG Ultra HD)</span>
                 </button>
             </div>
         </aside>
 
-        <!-- Painel Direito: Prévia ao Vivo -->
         <section class="preview-panel">
             <div class="preview-toolbar">
                 <div class="preview-title">
-                    <span>Pré-visualização em Tempo Real — Notificação de Receita A</span>
+                    <span class="preview-badge-status"></span>
+                    Pré-visualização Oficial — Notificação de Receita A
                 </div>
                 <div style="display:flex; align-items:center; gap:10px;">
                     <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#9aa2a6; cursor:pointer;">
-                        <input id="chkPreviewWm" type="checkbox" style="accent-color:#eab308;">
-                        <span>Marca d'água prévia</span>
+                        <input id="chkPreviewWm" type="checkbox" style="accent-color:#00dc82;">
+                        <span>Prévia</span>
                     </label>
-                    <button type="button" class="mini-btn" onclick="preencherExemploCompleto()">✨ Preencher Exemplo</button>
+                    <div class="zoom-wrap">
+                        <button type="button" class="btn-zoom" onclick="changeZoom(-0.05)" title="Afastar (−)">−</button>
+                        <span id="zoomDisp">100%</span>
+                        <button type="button" class="btn-zoom" onclick="changeZoom(0.05)" title="Aproximar (+)">+</button>
+                        <button type="button" class="btn-zoom btn-zoom-reset" onclick="resetZoom()" title="Ajustar">Ajustar</button>
+                    </div>
                 </div>
             </div>
 
-            <div class="preview-stage" id="previewStage">
-                <div class="scale-host" id="scaleHost">
+            <div class="recipe-viewport-container">
+                <div class="recipe-sheet-wrapper" id="zoomSheetWrapper">
                     <div id="receitaAmarelaDoc">
                         <div class="preview-wm" id="previewWmOverlay">PRÉVIA • MG EDITÁVEIS</div>
 
-                        <!-- PARTE SUPERIOR -->
                         <div class="ra-upper">
                             <div class="ra-upper-left">
-                                <!-- TOPO ESQUERDO + CENTRO -->
                                 <div class="ra-top-row">
                                     <div class="ra-header-left">
                                         <div class="ra-main-title">NOTIFICAÇÃO DE RECEITA</div>
@@ -1209,7 +422,6 @@
                                     </div>
                                 </div>
 
-                                <!-- MEIO: DATA/ASSINATURA + PACIENTE/ENDEREÇO -->
                                 <div class="ra-mid-row">
                                     <div class="ra-date-sign-col">
                                         <div class="ra-date-line">
@@ -1248,7 +460,6 @@
                                 </div>
                             </div>
 
-                            <!-- TOPO DIREITO: ESPECIALIDADE FARMACÊUTICA -->
                             <div class="ra-med-box">
                                 <div class="ra-box-header">ESPECIALIDADE FARMACÊUTICA</div>
                                 <div class="ra-med-body">
@@ -1273,7 +484,6 @@
                             </div>
                         </div>
 
-                        <!-- PARTE INFERIOR: COMPRADOR & FORNECEDOR -->
                         <div class="ra-lower">
                             <div class="ra-comprador-box">
                                 <div class="ra-box-header">IDENTIFICAÇÃO DO COMPRADOR</div>
@@ -1308,7 +518,6 @@
                             </div>
                         </div>
 
-                        <!-- RODAPÉ -->
                         <div class="ra-footer">
                             <div>
                                 <div id="docGrafica1">GGS CRIAÇÕES E SERVIÇOS LTDA. - Av Cristiano Machado , 7280 - Primeiro de Maio</div>
@@ -1329,79 +538,17 @@
         let selectedSigStyle = 0;
         let sigSeed = 17;
 
-        const SIG_PRESETS = [
-            { label: 'Rubrica Rápida', mode: 'rubrica' },
-            { label: 'Cursiva Fluida', mode: 'fluida' },
-            { label: 'Laço Clássico', mode: 'laco' },
-            { label: 'Traço Fino', mode: 'fino' }
-        ];
-
-        function buildOrganicSignatureSvg(doctorName, presetIndex, seed) {
-            const safeName = (doctorName || 'Luisella Ximenes').replace(/[^a-zA-ZÀ-ÿ ]/g, '').trim() || 'Medico';
-            let hash = seed * 131;
-            for (let i = 0; i < safeName.length; i++) {
-                hash = (hash * 31 + safeName.charCodeAt(i)) % 100000;
-            }
-            const j = (n, amp) => (((hash + n * 47) % 100) / 100 - 0.5) * amp;
-
-            let paths = '';
-            const color = '#1e3a8a';
-            const mode = SIG_PRESETS[presetIndex % SIG_PRESETS.length].mode;
-
-            if (mode === 'rubrica') {
-                paths = `
-                    <path d="M 16 ${34 + j(1,4)} C ${34 + j(2,6)} ${10 + j(3,4)}, ${62 + j(4,6)} ${46 + j(5,4)}, ${78 + j(6,6)} ${22 + j(7,5)}
-                             C ${88 + j(8,5)} ${12 + j(9,4)}, ${94 + j(10,5)} ${38 + j(11,4)}, ${112 + j(12,6)} ${26 + j(13,4)}
-                             C ${128 + j(14,5)} ${17 + j(15,4)}, ${145 + j(16,5)} ${36 + j(17,4)}, ${178 + j(18,8)} ${16 + j(19,5)}"
-                          fill="none" stroke="${color}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path d="M 38 ${40 + j(20,3)} Q ${96 + j(21,8)} ${29 + j(22,3)} ${162 + j(23,6)} ${26 + j(24,4)}"
-                          fill="none" stroke="${color}" stroke-width="1.35" stroke-linecap="round" opacity="0.85"/>
-                `;
-            } else if (mode === 'fluida') {
-                paths = `
-                    <path d="M 14 ${32 + j(1,4)} Q ${28 + j(2,5)} ${12 + j(3,4)} ${44 + j(4,5)} ${34 + j(5,4)}
-                             T ${76 + j(6,5)} ${24 + j(7,4)}
-                             C ${88 + j(8,5)} ${14 + j(9,3)}, ${98 + j(10,4)} ${40 + j(11,4)}, ${118 + j(12,5)} ${25 + j(13,4)}
-                             S ${148 + j(14,5)} ${36 + j(15,3)}, ${174 + j(16,6)} ${19 + j(17,4)}"
-                          fill="none" stroke="${color}" stroke-width="2.0" stroke-linecap="round"/>
-                    <path d="M 24 ${42 + j(18,3)} C ${72 + j(19,6)} ${38 + j(20,3)}, ${124 + j(21,6)} ${34 + j(22,3)}, ${168 + j(23,6)} ${29 + j(24,3)}"
-                          fill="none" stroke="${color}" stroke-width="1.25" stroke-linecap="round" opacity="0.8"/>
-                `;
-            } else if (mode === 'laco') {
-                paths = `
-                    <path d="M 22 ${26 + j(1,3)} C ${12 + j(2,4)} ${10 + j(3,4)}, ${52 + j(4,5)} ${8 + j(5,4)}, ${46 + j(6,5)} ${34 + j(7,4)}
-                             C ${42 + j(8,4)} ${46 + j(9,3)}, ${82 + j(10,5)} ${14 + j(11,4)}, ${96 + j(12,5)} ${28 + j(13,4)}
-                             C ${108 + j(14,4)} ${38 + j(15,3)}, ${134 + j(16,5)} ${16 + j(17,4)}, ${168 + j(18,6)} ${25 + j(19,4)}"
-                          fill="none" stroke="${color}" stroke-width="2.1" stroke-linecap="round"/>
-                    <path d="M 60 ${35 + j(20,3)} Q ${116 + j(21,6)} ${30 + j(22,3)} ${175 + j(23,6)} ${22 + j(24,3)}"
-                          fill="none" stroke="${color}" stroke-width="1.3" stroke-linecap="round" opacity="0.85"/>
-                `;
-            } else {
-                paths = `
-                    <path d="M 18 ${35 + j(1,4)} C ${42 + j(2,6)} ${16 + j(3,4)}, ${54 + j(4,5)} ${38 + j(5,4)}, ${82 + j(6,5)} ${24 + j(7,4)}
-                             C ${98 + j(8,5)} ${18 + j(9,4)}, ${110 + j(10,5)} ${35 + j(11,4)}, ${136 + j(12,5)} ${24 + j(13,4)}
-                             L ${172 + j(14,6)} ${20 + j(15,4)}"
-                          fill="none" stroke="${color}" stroke-width="1.65" stroke-linecap="round"/>
-                `;
-            }
-
-            return `<svg viewBox="0 0 190 54" xmlns="http://www.w3.org/2000/svg">${paths}</svg>`;
-        }
-
         function renderSigCards() {
             const grid = document.getElementById('sigGrid');
             const docName = document.getElementById('inpCarimboNome').value;
-            if (!grid) return;
+            if (!grid || !window.MGEspecialRec) return;
             grid.innerHTML = '';
-            SIG_PRESETS.forEach((p, idx) => {
+            window.MGEspecialRec.SIG_PRESETS.forEach((p, idx) => {
                 const card = document.createElement('div');
                 card.className = 'sig-card' + (idx === selectedSigStyle ? ' active' : '');
-                card.onclick = () => {
-                    selectedSigStyle = idx;
-                    renderSigCards();
-                    atualizarPreview();
-                };
-                card.innerHTML = buildOrganicSignatureSvg(docName, idx, sigSeed) + `<span class="sig-card-label">${p.label}</span>`;
+                card.style.background = '#fbf29b';
+                card.onclick = () => { selectedSigStyle = idx; renderSigCards(); atualizarPreview(); };
+                card.innerHTML = window.MGEspecialRec.buildOrganicSignatureSvg(docName, idx, sigSeed) + `<span class="sig-card-label">${p.label}</span>`;
                 grid.appendChild(card);
             });
         }
@@ -1413,8 +560,7 @@
         }
 
         function sortearNumeroReceita() {
-            const n = Math.floor(100000 + Math.random() * 899999);
-            document.getElementById('inpNumero').value = String(n);
+            document.getElementById('inpNumero').value = String(Math.floor(100000 + Math.random() * 899999));
             atualizarPreview();
         }
 
@@ -1468,7 +614,6 @@
 
             document.getElementById('docUf').textContent = (g('inpUf') || 'RJ').toUpperCase();
             document.getElementById('docNumero').textContent = g('inpNumero') || '590753';
-
             document.getElementById('docEmitId').textContent = g('inpEmitId') || '16.676.520/0001-59';
             document.getElementById('docEmitNome').textContent = g('inpEmitNome') || 'Posto de saúde';
             document.getElementById('docEmitEnd').textContent = g('inpEmitEnd') || 'Rua Lavrador Joao Alves Filho S/N, Angra dos Reis, RJ, 23932-030';
@@ -1484,18 +629,17 @@
             applyFillStyle(document.getElementById('docMedQtd'), g('inpMedQtd'));
             applyFillStyle(document.getElementById('docMedPosologia'), g('inpMedPosologia'));
 
-            // Carimbo + assinatura azul
             const showSign = document.getElementById('chkShowSign').checked;
-            const stampWrap = document.getElementById('docStampWrap');
-            stampWrap.style.visibility = showSign ? 'visible' : 'hidden';
+            document.getElementById('docStampWrap').style.visibility = showSign ? 'visible' : 'hidden';
 
             const carimboNome = g('inpCarimboNome') || 'Dra. Luisella Nardone Ximenes';
             document.getElementById('docCarimboNome').textContent = carimboNome;
             document.getElementById('docCarimboEsp').textContent = g('inpCarimboEsp') || 'Médica';
             document.getElementById('docCarimboCrm').textContent = g('inpCarimboCrm') || 'CRM - RJ 74599';
-            document.getElementById('docInkSignature').innerHTML = buildOrganicSignatureSvg(carimboNome, selectedSigStyle, sigSeed);
+            if (window.MGEspecialRec) {
+                document.getElementById('docInkSignature').innerHTML = window.MGEspecialRec.buildOrganicSignatureSvg(carimboNome, selectedSigStyle, sigSeed);
+            }
 
-            // Comprador & Fornecedor opcionais
             applyFillStyle(document.getElementById('docCompNome'), g('inpCompNome'));
             applyFillStyle(document.getElementById('docCompEnd'), g('inpCompEnd'));
             applyFillStyle(document.getElementById('docCompRg'), g('inpCompRg'));
@@ -1506,120 +650,66 @@
             const fornDataEl = document.getElementById('docFornData');
             const fornDataVal = g('inpFornData');
             fornDataEl.classList.remove('fill-ink-blue', 'fill-ink-black', 'fill-typed');
-            if (fornDataVal) {
-                fornDataEl.textContent = fornDataVal;
-                applyFillStyle(fornDataEl, fornDataVal);
-            } else {
-                fornDataEl.innerHTML = '<span>/</span><span>/</span>';
-            }
+            if (fornDataVal) applyFillStyle(fornDataEl, fornDataVal);
+            else fornDataEl.innerHTML = '<span>/</span><span>/</span>';
 
-            // Rodapé
             document.getElementById('docGrafica1').textContent = g('inpGrafica1');
             document.getElementById('docGrafica2').textContent = g('inpGrafica2');
             document.getElementById('docVisa1').textContent = g('inpVisa1');
             document.getElementById('docVisa2').textContent = g('inpVisa2');
 
-            // Marca d'água opcional
-            const wm = document.getElementById('previewWmOverlay');
-            wm.classList.toggle('visible', Boolean(document.getElementById('chkPreviewWm').checked));
+            document.getElementById('previewWmOverlay').classList.toggle('visible', Boolean(document.getElementById('chkPreviewWm').checked));
         }
 
-        function ajustarEscalaPreview() {
-            const stage = document.getElementById('previewStage');
-            const host = document.getElementById('scaleHost');
-            if (!stage || !host) return;
-            const availW = Math.max(260, stage.clientWidth - 40);
-            const scale = Math.min(1, availW / 920);
-            host.style.transform = `scale(${scale})`;
-            stage.style.height = Math.round(444 * scale + 48) + 'px';
+        function collectSnapshot() {
+            const fields = ['inpUf','inpNumero','inpDia','inpMes','inpAno','selEstiloTexto','inpPaciente','inpEndereco','inpMedNome','inpMedNome2','inpMedQtd','inpMedPosologia','inpEmitId','inpEmitNome','inpEmitEnd','inpCarimboNome','inpCarimboEsp','inpCarimboCrm','inpCompNome','inpCompRg','inpCompEnd','inpCompOrgao','inpCompTel','inpFornNome','inpFornData','inpGrafica1','inpGrafica2','inpVisa1','inpVisa2'];
+            const dados = { chkShowSign: document.getElementById('chkShowSign').checked, selectedSigStyle, sigSeed };
+            fields.forEach(id => { dados[id] = document.getElementById(id)?.value || ''; });
+            return {
+                id: window.__editReceitaId || ('RA-' + Date.now().toString(36).toUpperCase()),
+                numero: dados.inpNumero || '590753',
+                uf: dados.inpUf || 'RJ',
+                paciente: (dados.inpPaciente || 'PACIENTE').trim() || 'PACIENTE',
+                medicamento: dados.inpMedNome || 'Notificação Lista A',
+                dados: dados
+            };
         }
 
-        async function exportarReceitaAmarela(formato) {
-            const docEl = document.getElementById('receitaAmarelaDoc');
-            const host = document.getElementById('scaleHost');
-            const wm = document.getElementById('previewWmOverlay');
-            const btnPdf = document.getElementById('btnEmitirPdf');
-            const btnPng = document.getElementById('btnEmitirPng');
-            if (!docEl) return;
-
-            btnPdf.disabled = true;
-            btnPng.disabled = true;
-            const prevTransform = host.style.transform;
-            const wmWasVisible = wm.classList.contains('visible');
-
-            try {
-                wm.classList.remove('visible');
-                host.style.transform = 'scale(1)';
-
-                const canvas = await html2canvas(docEl, {
-                    scale: 3,
-                    useCORS: true,
-                    logging: false,
-                    backgroundColor: '#fbf29b'
-                });
-
-                const num = (document.getElementById('inpNumero').value || '590753').trim().replace(/\s+/g, '');
-                const pac = (document.getElementById('inpPaciente').value || 'receita').trim().replace(/\s+/g, '_');
-
-                if (formato === 'png') {
-                    const link = document.createElement('a');
-                    link.download = `Receita_A_${num}_${pac}.png`;
-                    link.href = canvas.toDataURL('image/png');
-                    link.click();
-                } else {
-                    const { jsPDF } = window.jspdf;
-                    const layoutMode = document.getElementById('selPdfLayout').value;
-                    const imgData = canvas.toDataURL('image/png');
-
-                    if (layoutMode === 'landscape-full') {
-                        const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: [210, 101] });
-                        pdf.addImage(imgData, 'PNG', 0, 0, 210, 101);
-                        pdf.save(`Receita_A_${num}_${pac}.pdf`);
-                    } else {
-                        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-                        // Tamanho real do talonário Receita A (~200mm x 96.5mm) centralizado no topo da folha A4
-                        const w = 200;
-                        const h = (canvas.height * w) / canvas.width;
-                        const x = (210 - w) / 2;
-                        pdf.addImage(imgData, 'PNG', x, 14, w, h);
-                        pdf.save(`Receita_A_${num}_${pac}.pdf`);
-                    }
+        function carregarParaEdicao() {
+            if (!window.MGEspecialRec) return;
+            const d = window.MGEspecialRec.consumeEditPayload('amarela');
+            if (!d) return;
+            Object.keys(d).forEach(k => {
+                if (k === 'chkShowSign') document.getElementById('chkShowSign').checked = Boolean(d[k]);
+                else if (k === 'selectedSigStyle') selectedSigStyle = Number(d[k]) || 0;
+                else if (k === 'sigSeed') sigSeed = Number(d[k]) || 17;
+                else {
+                    const el = document.getElementById(k);
+                    if (el && d[k] !== undefined) el.value = d[k];
                 }
+            });
+            const btnTxt = document.querySelector('#btnEmitirPdf span');
+            if (btnTxt) btnTxt.textContent = 'Salvar Alterações & Baixar PDF';
+        }
 
-                // Salva rascunho no histórico local
-                try {
-                    const uStr = localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user') || '{}';
-                    const u = JSON.parse(uStr);
-                    const email = (u.email || 'dev').toLowerCase().trim();
-                    const key = 'happynation_receitas_amarela_' + email;
-                    const list = JSON.parse(localStorage.getItem(key) || '[]');
-                    list.unshift({
-                        id: 'RA-' + Date.now(),
-                        numero: num,
-                        uf: document.getElementById('inpUf').value,
-                        paciente: document.getElementById('inpPaciente').value,
-                        medicamento: document.getElementById('inpMedNome').value,
-                        criadoEm: new Date().toISOString()
-                    });
-                    localStorage.setItem(key, JSON.stringify(list.slice(0, 50)));
-                } catch (eHist) {}
-
-                if (window.showToast) {
-                    showToast(formato === 'png' ? 'Imagem PNG da Notificação A baixada!' : 'PDF da Notificação A emitido com sucesso!', 'success');
-                }
-            } catch (err) {
-                console.error(err);
-                alert('Erro ao exportar: ' + (err.message || err));
-            } finally {
-                host.style.transform = prevTransform;
-                if (wmWasVisible) wm.classList.add('visible');
-                btnPdf.disabled = false;
-                btnPng.disabled = false;
-            }
+        function exportarReceitaAmarela(formato) {
+            if (!window.MGEspecialRec) return;
+            const rec = collectSnapshot();
+            window.MGEspecialRec.exportPaperDocument({
+                docId: 'receitaAmarelaDoc',
+                bgColor: '#fbf29b',
+                formato: formato,
+                tipo: 'amarela',
+                filePrefix: 'Receita_Amarela_A',
+                numero: rec.numero,
+                paciente: rec.paciente,
+                recentsUrl: 'receitas-amarela.html',
+                record: rec
+            });
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            document.querySelectorAll('.form-panel input, .form-panel select, .form-panel textarea, #chkPreviewWm').forEach(el => {
+            document.querySelectorAll('.editor-sidebar input, .editor-sidebar select, .editor-sidebar textarea, #chkPreviewWm').forEach(el => {
                 el.addEventListener('input', atualizarPreview);
                 el.addEventListener('change', () => {
                     if (el.id === 'inpCarimboNome') renderSigCards();
@@ -1627,10 +717,10 @@
                 });
             });
 
+            carregarParaEdicao();
             renderSigCards();
             atualizarPreview();
-            ajustarEscalaPreview();
-            window.addEventListener('resize', ajustarEscalaPreview);
+            if (window.MGEspecialRec) window.MGEspecialRec.initZoom(920);
         });
     </script>
 </body>

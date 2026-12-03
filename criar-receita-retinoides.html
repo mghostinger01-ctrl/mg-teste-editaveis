@@ -10,868 +10,161 @@
     <script src="js/dev-guard.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MG Editáveis | Notificação de Receita Especial — Retinóides</title>
+    <title>Receita Especial Branca (Retinóides) | MG Editáveis</title>
     <link rel="icon" type="image/png" href="favicon.png">
 
     <link rel="stylesheet" href="css/toast.css">
+    <link rel="stylesheet" href="css/receita-especial-editor.css">
     <script src="js/toast.js"></script>
-
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <script src="saldo-sync.js"></script>
+    <script src="js/receita-especial-shell.js"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&display=swap" rel="stylesheet">
 
     <style>
-        :root {
-            --bg-page: #0b0d0e;
-            --bg-surface: #141718;
-            --border-color: #232729;
-            --primary: #e2e8f0;
-            --accent: #f43f5e;
-            --text-primary: #ffffff;
-            --text-secondary: #9aa2a6;
-            --font-ui: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-        }
-
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-
-        body {
-            font-family: var(--font-ui);
-            background-color: var(--bg-page);
-            color: var(--text-primary);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            overflow-x: hidden;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        .header {
-            height: 62px;
-            background: rgba(20, 23, 24, 0.96);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid var(--border-color);
-            position: sticky;
-            top: 0;
-            z-index: 100;
-        }
-        .header-inner {
-            max-width: 1560px;
-            height: 100%;
-            margin: 0 auto;
-            padding: 0 24px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-        }
-        .header-brand {
-            display: flex;
-            align-items: center;
-            gap: 11px;
-            text-decoration: none;
-            color: #fff;
-            font-weight: 800;
-            font-size: 16px;
-        }
-        .brand-logo {
-            width: 34px;
-            height: 34px;
-            border-radius: 9px;
-            background: linear-gradient(135deg, #f8fafc, #cbd5e1);
-            color: #0f172a;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: 900;
-            font-size: 15px;
-            box-shadow: 0 0 14px rgba(248, 250, 252, 0.22);
-        }
-        .header-right {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-        .badge-dev-admin {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 5px 12px;
-            border-radius: 999px;
-            background: rgba(244, 63, 94, 0.14);
-            border: 1px solid rgba(244, 63, 94, 0.38);
-            color: #fda4af;
-            font-size: 11.5px;
-            font-weight: 800;
-        }
-        .saldo-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 6px 12px;
-            border-radius: 999px;
-            background: rgba(0, 220, 130, 0.12);
-            border: 1px solid rgba(0, 220, 130, 0.28);
-            color: #00dc82;
-            font-size: 12.5px;
-            font-weight: 700;
-            text-decoration: none;
-        }
-        .btn-back {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 7px 13px;
-            border-radius: 9px;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid var(--border-color);
-            color: #cbd5e1;
-            font-size: 12.5px;
-            font-weight: 600;
-            text-decoration: none;
-            transition: all 0.2s;
-        }
-        .btn-back:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
-
-        .workspace {
-            flex: 1;
-            max-width: 1560px;
-            width: 100%;
-            margin: 0 auto;
-            padding: 20px 24px 28px;
-            display: grid;
-            grid-template-columns: 440px 1fr;
-            gap: 22px;
-            align-items: start;
-        }
-        @media (max-width: 1160px) { .workspace { grid-template-columns: 1fr; } }
-
-        .form-panel {
-            background: var(--bg-surface);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            padding: 20px;
-            max-height: calc(100vh - 106px);
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-        }
-        @media (max-width: 1160px) { .form-panel { max-height: none; } }
-        .form-panel::-webkit-scrollbar { width: 6px; }
-        .form-panel::-webkit-scrollbar-thumb { background: #2c3135; border-radius: 3px; }
-
-        .section-card {
-            background: rgba(255, 255, 255, 0.02);
-            border: 1px solid var(--border-color);
-            border-radius: 12px;
-            padding: 14px;
-            display: flex;
-            flex-direction: column;
-            gap: 11px;
-        }
-        .section-title {
-            font-size: 11.5px;
-            font-weight: 800;
-            color: #fda4af;
-            text-transform: uppercase;
-            letter-spacing: 0.7px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-        }
-        .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        .form-grid-3 { display: grid; grid-template-columns: 74px 1fr 78px; gap: 10px; }
-        .form-group { display: flex; flex-direction: column; gap: 5px; }
-        .form-label {
-            font-size: 11px;
-            font-weight: 700;
-            color: var(--text-secondary);
-            text-transform: uppercase;
-            letter-spacing: 0.3px;
-        }
-        .form-input, .form-select, .form-textarea {
-            width: 100%;
-            background: #0c0e10;
-            border: 1px solid #262b2f;
-            border-radius: 8px;
-            padding: 9px 11px;
-            color: #fff;
-            font-size: 13px;
-            font-family: var(--font-ui);
-            outline: none;
-            transition: border-color 0.2s;
-        }
-        .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: #f43f5e; }
-        .form-textarea { resize: vertical; min-height: 52px; }
-
-        .mini-btn {
-            padding: 4px 9px;
-            border-radius: 6px;
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid var(--border-color);
-            color: #cbd5e1;
-            font-size: 11px;
-            font-weight: 700;
-            cursor: pointer;
-        }
-        .mini-btn:hover { background: rgba(244, 63, 94, 0.2); border-color: rgba(244, 63, 94, 0.45); color: #fda4af; }
-
-        .radio-pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
-        .check-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            padding: 6px 10px;
-            border-radius: 8px;
-            background: #0c0e10;
-            border: 1px solid #282e33;
-            color: #e2e8f0;
-            font-size: 12px;
-            font-weight: 600;
-            cursor: pointer;
-            user-select: none;
-        }
-        .check-pill input { accent-color: #f43f5e; cursor: pointer; }
-
-        .toggle-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            font-size: 12.5px;
-            color: #cbd5e1;
-            font-weight: 600;
-        }
-
-        .sig-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-        .sig-card {
-            background: #ffffff;
-            border: 2px solid transparent;
-            border-radius: 9px;
-            padding: 6px;
-            height: 62px;
-            cursor: pointer;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            transition: transform 0.15s, border-color 0.15s;
-        }
-        .sig-card:hover { transform: translateY(-1px); }
-        .sig-card.active { border-color: #f43f5e; box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.35); }
-        .sig-card svg { width: 100%; height: 38px; }
-        .sig-card-label { font-size: 9px; font-weight: 800; color: #334155; text-transform: uppercase; }
-
-        details.adv-box { border: 1px dashed #2e3439; border-radius: 10px; padding: 10px 12px; }
-        details.adv-box summary {
-            cursor: pointer;
-            font-size: 11.5px;
-            font-weight: 800;
-            color: #9aa2a6;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            user-select: none;
-        }
-        details.adv-box[open] summary { color: #fda4af; margin-bottom: 10px; }
-
-        .actions-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
-        .btn-primary-white {
-            width: 100%;
-            border: none;
-            border-radius: 10px;
-            padding: 13px 16px;
-            background: linear-gradient(135deg, #f8fafc, #cbd5e1);
-            color: #0f172a;
-            font-size: 13.5px;
-            font-weight: 800;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            box-shadow: 0 4px 18px rgba(248, 250, 252, 0.16);
-            transition: transform 0.15s, filter 0.15s;
-        }
-        .btn-primary-white:hover { filter: brightness(1.04); transform: translateY(-1px); }
-        .btn-primary-white:disabled { opacity: 0.6; cursor: not-allowed; }
-        .btn-secondary-dark {
-            width: 100%;
-            border: 1px solid #30363b;
-            border-radius: 10px;
-            padding: 11px 14px;
-            background: #1a1e21;
-            color: #e2e8f0;
-            font-size: 13px;
-            font-weight: 700;
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-        }
-        .btn-secondary-dark:hover { border-color: #fda4af; color: #fda4af; }
-
-        .preview-panel {
-            background: var(--bg-surface);
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-            position: sticky;
-            top: 82px;
-        }
-        .preview-toolbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-        .preview-title { font-size: 13px; font-weight: 800; color: #e2e8f0; }
-        .preview-stage {
-            width: 100%;
-            min-height: 490px;
-            background: radial-gradient(circle at top, #1b1f22, #0f1113);
-            border: 1px solid #22272a;
-            border-radius: 12px;
-            padding: 20px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            overflow: hidden;
-        }
-        .scale-host {
-            transform-origin: center center;
-            box-shadow: 0 22px 50px rgba(0, 0, 0, 0.72);
-            border-radius: 2px;
-        }
-
         /* ===== DOCUMENTO RÉPLICA EXATA: NOTIFICAÇÃO RETINÓIDES (940 x 442) ===== */
         #receitaRetinoidesDoc {
-            width: 940px;
-            height: 442px;
-            background: #ffffff;
-            color: #111111;
-            font-family: Arial, Helvetica, sans-serif;
-            padding: 10px 14px 8px 14px;
-            position: relative;
-            display: flex;
-            flex-direction: column;
-            user-select: none;
-            overflow: hidden;
+            width: 940px; height: 442px; background: #ffffff; color: #111111;
+            font-family: Arial, Helvetica, sans-serif; padding: 10px 14px 8px 14px;
+            position: relative; display: flex; flex-direction: column; user-select: none; overflow: hidden;
         }
-
         .preview-wm {
-            position: absolute;
-            inset: 0;
-            z-index: 40;
-            pointer-events: none;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            transform: rotate(-16deg);
-            font-size: 38px;
-            font-weight: 900;
-            letter-spacing: 6px;
-            color: rgba(244, 63, 94, 0.15);
-            text-transform: uppercase;
+            position: absolute; inset: 0; z-index: 40; pointer-events: none;
+            display: none; align-items: center; justify-content: center;
+            transform: rotate(-16deg); font-size: 38px; font-weight: 900;
+            letter-spacing: 6px; color: rgba(244, 63, 94, 0.15); text-transform: uppercase;
         }
         .preview-wm.visible { display: flex; }
-
         .rr-outer-frame {
-            flex: 1;
-            border: 1.6px solid #151515;
-            border-radius: 12px;
-            padding: 10px 13px 10px 13px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            min-height: 0;
+            flex: 1; border: 1.6px solid #151515; border-radius: 12px;
+            padding: 10px 13px 10px 13px; display: flex; flex-direction: column;
+            justify-content: space-between; min-height: 0;
         }
-
-        .rr-upper {
-            display: flex;
-            align-items: stretch;
-            justify-content: space-between;
-            gap: 12px;
-            height: 256px;
-            min-width: 0;
-        }
-
-        /* Esquerda: Título, UF/Número, Data, Assinatura */
-        .rr-left-col {
-            width: 222px;
-            flex-shrink: 0;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            padding-top: 2px;
-        }
-        .rr-main-heading {
-            text-align: center;
-            font-size: 11.4px;
-            font-weight: 700;
-            line-height: 1.24;
-            color: #111;
-        }
-        .rr-sub-heading {
-            text-align: center;
-            font-size: 10.6px;
-            font-weight: 700;
-            line-height: 1.2;
-            color: #111;
-        }
-        .rr-uf-num-box {
-            margin: 6px auto 0;
-            width: 158px;
-            height: 44px;
-            border: 1.5px solid #151515;
-            border-radius: 10px;
-            display: flex;
-            overflow: hidden;
-        }
-        .rr-uf-cell {
-            width: 54px;
-            border-right: 1.4px solid #151515;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding-top: 2px;
-        }
-        .rr-num-cell {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding-top: 2px;
-        }
-        .rr-cell-lbl {
-            font-size: 11px;
-            font-weight: 500;
-            color: #111;
-            line-height: 1.1;
-        }
-        .rr-cell-val {
-            font-size: 15px;
-            font-weight: 700;
-            color: #111;
-            margin-top: 2px;
-        }
-
-        .rr-date-line {
-            margin-top: 14px;
-            font-size: 11.5px;
-            font-weight: 500;
-            color: #111;
-            display: flex;
-            align-items: flex-end;
-            gap: 3px;
-            white-space: nowrap;
-        }
-        .rr-u-slot {
-            display: inline-flex;
-            align-items: flex-end;
-            justify-content: center;
-            border-bottom: 1.3px solid #151515;
-            height: 17px;
-            line-height: 14px;
-            padding: 0 2px;
-        }
-
-        .rr-sign-area {
-            height: 92px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: flex-end;
-            position: relative;
-        }
-        .rr-stamp-wrap {
-            position: relative;
-            width: 210px;
-            height: 52px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        .rr-carimbo {
-            text-align: center;
-            color: #1b1b1b;
-            transform: rotate(-3.5deg);
-            line-height: 1.16;
-            font-size: 9.5px;
-            z-index: 2;
-        }
-        .rr-ink-svg {
-            position: absolute;
-            left: 50%;
-            top: 50%;
-            transform: translate(-50%, -44%);
-            width: 164px;
-            height: 50px;
-            z-index: 3;
-            pointer-events: none;
-            opacity: 0.88;
-        }
-        .rr-sign-rule {
-            width: 100%;
-            border-top: 1.4px solid #151515;
-        }
-        .rr-sign-lbl {
-            font-size: 11.2px;
-            font-weight: 500;
-            color: #111;
-            margin-top: 3px;
-        }
-
-        /* Centro: Emitente + Paciente */
-        .rr-center-col {
-            flex: 1;
-            min-width: 0;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            padding-bottom: 2px;
-        }
-        .rr-emit-box {
-            border: 1.6px solid #151515;
-            border-radius: 10px;
-            height: 126px;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
+        .rr-upper { display: flex; align-items: stretch; justify-content: space-between; gap: 12px; height: 256px; min-width: 0; }
+        .rr-left-col { width: 222px; flex-shrink: 0; display: flex; flex-direction: column; justify-content: space-between; padding-top: 2px; }
+        .rr-main-heading { text-align: center; font-size: 11.4px; font-weight: 700; line-height: 1.24; color: #111; }
+        .rr-sub-heading { text-align: center; font-size: 10.6px; font-weight: 700; line-height: 1.2; color: #111; }
+        .rr-uf-num-box { margin: 6px auto 0; width: 158px; height: 44px; border: 1.5px solid #151515; border-radius: 10px; display: flex; overflow: hidden; }
+        .rr-uf-cell { width: 54px; border-right: 1.4px solid #151515; display: flex; flex-direction: column; align-items: center; padding-top: 2px; }
+        .rr-num-cell { flex: 1; display: flex; flex-direction: column; align-items: center; padding-top: 2px; }
+        .rr-cell-lbl { font-size: 11px; font-weight: 500; color: #111; line-height: 1.1; }
+        .rr-cell-val { font-size: 15px; font-weight: 700; color: #111; margin-top: 2px; }
+        .rr-date-line { margin-top: 14px; font-size: 11.5px; font-weight: 500; color: #111; display: flex; align-items: flex-end; gap: 3px; white-space: nowrap; }
+        .rr-u-slot { display: inline-flex; align-items: flex-end; justify-content: center; border-bottom: 1.3px solid #151515; height: 17px; line-height: 14px; padding: 0 2px; }
+        .rr-sign-area { height: 92px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; position: relative; }
+        .rr-stamp-wrap { position: relative; width: 210px; height: 52px; display: flex; align-items: center; justify-content: center; }
+        .rr-carimbo { text-align: center; color: #1b1b1b; transform: rotate(-3.5deg); line-height: 1.16; font-size: 9.5px; z-index: 2; }
+        .rr-ink-svg { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -44%); width: 164px; height: 50px; z-index: 3; pointer-events: none; opacity: 0.88; }
+        .rr-sign-rule { width: 100%; border-top: 1.4px solid #151515; }
+        .rr-sign-lbl { font-size: 11.2px; font-weight: 500; color: #111; margin-top: 3px; }
+        .rr-center-col { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; padding-bottom: 2px; }
+        .rr-emit-box { border: 1.6px solid #151515; border-radius: 10px; height: 126px; display: flex; flex-direction: column; overflow: hidden; }
         .rr-box-hdr {
-            height: 25px;
-            border-bottom: 1.4px solid #151515;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 11.2px;
-            font-weight: 700;
-            letter-spacing: 0.2px;
-            color: #111;
-            text-transform: uppercase;
-            flex-shrink: 0;
+            height: 25px; border-bottom: 1.4px solid #151515; display: flex; align-items: center;
+            justify-content: center; font-size: 11.2px; font-weight: 700; letter-spacing: 0.2px;
+            color: #111; text-transform: uppercase; flex-shrink: 0;
         }
-        .rr-emit-body {
-            flex: 1;
-            padding: 6px 12px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            gap: 2px;
-        }
+        .rr-emit-body { flex: 1; padding: 6px 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 2px; }
         .rr-emit-id { font-size: 15px; font-weight: 700; color: #111; }
         .rr-emit-nome { font-size: 11.5px; font-weight: 700; color: #111; }
         .rr-emit-end { font-size: 10.5px; font-weight: 500; color: #111; max-width: 310px; }
-
-        .rr-patient-block {
-            display: flex;
-            flex-direction: column;
-            gap: 9px;
-            margin-top: 6px;
-            min-width: 0;
-        }
-        .rr-p-row {
-            display: flex;
-            align-items: flex-end;
-            gap: 5px;
-            font-size: 11.5px;
-            color: #111;
-            min-width: 0;
-        }
-        .rr-p-line {
-            flex: 1;
-            min-width: 0;
-            border-bottom: 1.3px solid #151515;
-            min-height: 17px;
-            line-height: 1.12;
-            padding: 0 3px 1px;
-            white-space: nowrap;
-            overflow: hidden;
-        }
-        .rr-chk-inline {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            font-size: 11.5px;
-            color: #111;
-        }
-        .rr-chk-box {
-            width: 14px;
-            height: 12px;
-            border: 1.3px solid #151515;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 11px;
-            font-weight: 800;
-            line-height: 1;
-        }
-
-        /* Direita: Especialidade/Substância + Posologia + Gravidez Proibida */
-        .rr-right-card {
-            width: 314px;
-            flex-shrink: 0;
-            border: 1.6px solid #151515;
-            border-radius: 14px;
-            display: flex;
-            overflow: hidden;
-        }
-        .rr-right-left {
-            width: 162px;
-            border-right: 1.5px solid #151515;
-            display: flex;
-            flex-direction: column;
-        }
-        .rr-spec-hdr {
-            border-bottom: 1.5px solid #151515;
-            padding: 7px 8px;
-            text-align: center;
-            font-size: 11.2px;
-            font-weight: 700;
-            line-height: 1.18;
-            color: #111;
-            text-transform: uppercase;
-        }
-        .rr-spec-body {
-            border-bottom: 1.5px solid #151515;
-            padding: 7px 11px 10px;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
+        .rr-patient-block { display: flex; flex-direction: column; gap: 9px; margin-top: 6px; min-width: 0; }
+        .rr-p-row { display: flex; align-items: flex-end; gap: 5px; font-size: 11.5px; color: #111; min-width: 0; }
+        .rr-p-line { flex: 1; min-width: 0; border-bottom: 1.3px solid #151515; min-height: 17px; line-height: 1.12; padding: 0 3px 1px; white-space: nowrap; overflow: hidden; }
+        .rr-chk-inline { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: #111; }
+        .rr-chk-box { width: 14px; height: 12px; border: 1.3px solid #151515; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; line-height: 1; }
+        .rr-right-card { width: 314px; flex-shrink: 0; border: 1.6px solid #151515; border-radius: 14px; display: flex; overflow: hidden; }
+        .rr-right-left { width: 162px; border-right: 1.5px solid #151515; display: flex; flex-direction: column; }
+        .rr-spec-hdr { border-bottom: 1.5px solid #151515; padding: 7px 8px; text-align: center; font-size: 11.2px; font-weight: 700; line-height: 1.18; color: #111; text-transform: uppercase; }
+        .rr-spec-body { border-bottom: 1.5px solid #151515; padding: 7px 11px 10px; display: flex; flex-direction: column; gap: 10px; }
         .rr-spec-lbl { font-size: 11.5px; font-weight: 500; color: #111; }
-        .rr-med-opt {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            font-size: 11.5px;
-            color: #111;
-        }
-        .rr-pos-body {
-            flex: 1;
-            padding: 6px 10px;
-            display: flex;
-            flex-direction: column;
-            gap: 3px;
-            min-width: 0;
-        }
+        .rr-med-opt { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: #111; }
+        .rr-pos-body { flex: 1; padding: 6px 10px; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
         .rr-pos-lbl { font-size: 11.2px; font-weight: 500; color: #111; }
-        .rr-pos-val {
-            flex: 1;
-            line-height: 1.15;
-            overflow: hidden;
-            word-break: break-word;
-        }
-
-        .rr-right-warn {
-            flex: 1;
-            padding: 8px 10px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-            gap: 6px;
-        }
-        .rr-warn-title {
-            font-size: 10.6px;
-            font-weight: 700;
-            color: #111;
-            letter-spacing: 0.1px;
-        }
-        .rr-warn-sub {
-            font-size: 9.8px;
-            font-weight: 700;
-            line-height: 1.18;
-            color: #111;
-        }
-
-        /* Inferior: Comprador + Fornecedor */
-        .rr-lower {
-            margin-top: 8px;
-            display: flex;
-            justify-content: space-between;
-            gap: 12px;
-            height: 114px;
-        }
-        .rr-comp-box {
-            flex: 1;
-            min-width: 0;
-            border: 1.6px solid #151515;
-            border-radius: 12px;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-        .rr-comp-body {
-            flex: 1;
-            padding: 7px 12px 9px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
-        .rr-comp-row {
-            display: flex;
-            align-items: flex-end;
-            gap: 5px;
-            font-size: 11.5px;
-            color: #111;
-            min-width: 0;
-        }
-        .rr-comp-line {
-            flex: 1;
-            min-width: 0;
-            border-bottom: 1.3px solid #151515;
-            min-height: 15px;
-            line-height: 14px;
-            padding: 0 3px;
-            white-space: nowrap;
-            overflow: hidden;
-        }
-
-        .rr-forn-box {
-            width: 314px;
-            flex-shrink: 0;
-            border: 1.6px solid #151515;
-            border-radius: 12px;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-        .rr-forn-body {
-            flex: 1;
-            padding: 12px 24px 6px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: flex-end;
-        }
-        .rr-forn-line {
-            width: 100%;
-            border-bottom: 1.3px solid #151515;
-            min-height: 16px;
-            text-align: center;
-            line-height: 14px;
-        }
+        .rr-pos-val { flex: 1; line-height: 1.15; overflow: hidden; word-break: break-word; }
+        .rr-right-warn { flex: 1; padding: 8px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; }
+        .rr-warn-title { font-size: 10.6px; font-weight: 700; color: #111; letter-spacing: 0.1px; }
+        .rr-warn-sub { font-size: 9.8px; font-weight: 700; line-height: 1.18; color: #111; }
+        .rr-lower { margin-top: 8px; display: flex; justify-content: space-between; gap: 12px; height: 114px; }
+        .rr-comp-box { flex: 1; min-width: 0; border: 1.6px solid #151515; border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; }
+        .rr-comp-body { flex: 1; padding: 7px 12px 9px; display: flex; flex-direction: column; justify-content: space-between; }
+        .rr-comp-row { display: flex; align-items: flex-end; gap: 5px; font-size: 11.5px; color: #111; min-width: 0; }
+        .rr-comp-line { flex: 1; min-width: 0; border-bottom: 1.3px solid #151515; min-height: 15px; line-height: 14px; padding: 0 3px; white-space: nowrap; overflow: hidden; }
+        .rr-forn-box { width: 314px; flex-shrink: 0; border: 1.6px solid #151515; border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; }
+        .rr-forn-body { flex: 1; padding: 12px 24px 6px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+        .rr-forn-line { width: 100%; border-bottom: 1.3px solid #151515; min-height: 16px; text-align: center; line-height: 14px; }
         .rr-forn-lbl { font-size: 11.2px; color: #111; margin-top: 2px; margin-bottom: 6px; }
-        .rr-forn-date {
-            width: 136px;
-            border-bottom: 1.3px solid #151515;
-            display: flex;
-            align-items: flex-end;
-            justify-content: space-evenly;
-            min-height: 16px;
-            line-height: 14px;
-            font-size: 13px;
-        }
+        .rr-forn-date { width: 136px; border-bottom: 1.3px solid #151515; display: flex; align-items: flex-end; justify-content: space-evenly; min-height: 16px; line-height: 14px; font-size: 13px; }
         .rr-forn-date-lbl { font-size: 11.2px; color: #111; margin-top: 2px; }
-
-        /* Rodapé fora da moldura externa */
-        .rr-footer {
-            margin-top: 4px;
-            padding: 0 10px;
-            display: flex;
-            align-items: flex-end;
-            justify-content: space-between;
-            gap: 12px;
-            font-size: 9.8px;
-            color: #111;
-        }
-        .rr-footer-seg {
-            display: flex;
-            align-items: flex-end;
-            gap: 4px;
-            flex: 1;
-            min-width: 0;
-        }
-        .rr-footer-line {
-            flex: 1;
-            min-width: 0;
-            border-bottom: 1.2px solid #151515;
-            min-height: 13px;
-            line-height: 12px;
-            padding: 0 3px;
-            font-size: 9.2px;
-        }
-
-        .fill-ink-blue {
-            font-family: 'Caveat', cursive;
-            font-size: 18px !important;
-            font-weight: 600 !important;
-            color: #1e3a8a !important;
-        }
-        .fill-ink-black {
-            font-family: 'Caveat', cursive;
-            font-size: 18px !important;
-            font-weight: 600 !important;
-            color: #1f2937 !important;
-        }
-        .fill-typed {
-            font-family: Arial, Helvetica, sans-serif;
-            font-size: 11px !important;
-            font-weight: 600 !important;
-            color: #111111 !important;
-        }
+        .rr-footer { margin-top: 4px; padding: 0 10px; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; font-size: 9.8px; color: #111; }
+        .rr-footer-seg { display: flex; align-items: flex-end; gap: 4px; flex: 1; min-width: 0; }
+        .rr-footer-line { flex: 1; min-width: 0; border-bottom: 1.2px solid #151515; min-height: 13px; line-height: 12px; padding: 0 3px; font-size: 9.2px; }
+        .fill-ink-blue { font-family: 'Caveat', cursive; font-size: 18px !important; font-weight: 600 !important; color: #1e3a8a !important; }
+        .fill-ink-black { font-family: 'Caveat', cursive; font-size: 18px !important; font-weight: 600 !important; color: #1f2937 !important; }
+        .fill-typed { font-family: Arial, Helvetica, sans-serif; font-size: 11px !important; font-weight: 600 !important; color: #111111 !important; }
     </style>
 </head>
 <body>
+    <!-- CABEÇALHO PADRÃO -->
     <header class="header">
         <div class="header-inner">
-            <a href="editaveis.html" class="header-brand">
-                <div class="brand-logo">R</div>
-                <span>Notificação Especial — <span style="color:#fda4af;">Retinóides Sistêmicos</span></span>
+            <a href="index.html" class="header-brand">
+                <div class="brand-logo">
+                    <img src="logo-icone.png" alt="MG Logo" class="brand-icon-img">
+                </div>
+                <span class="brand-text">MG Editáveis</span>
             </a>
-            <div class="header-right">
-                <span class="badge-dev-admin">🔒 MÓDULO DEV • INVISÍVEL P/ CLIENTES</span>
-                <a href="recarga.html" class="saldo-pill" title="Saldo Atual">
-                    <span>Saldo:</span>
-                    <span id="userHeaderSaldo">R$ 0,00</span>
+
+            <div class="header-actions">
+                <a href="receitas-retinoides.html" class="header-nav-link">Minhas Receitas</a>
+                <a href="recargas.html" class="saldo-pill" id="headerSaldoPill">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                    <span id="headerSaldoVal">R$ 0,00</span>
                 </a>
-                <a href="editaveis.html" class="btn-back">← Voltar ao Catálogo</a>
+                <div class="user-avatar" id="headerUserAvatar">U</div>
             </div>
         </div>
     </header>
 
     <main class="workspace">
-        <aside class="form-panel">
-            <div class="section-card">
-                <div class="section-title">
-                    <span>1. Talonário &amp; Data</span>
-                    <button type="button" class="mini-btn" onclick="sortearNumeroReceita()">🎲 Sortear Nº</button>
+        <aside class="editor-sidebar">
+            <div class="panel-header">
+                <h1 class="panel-header-title">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f43f5e" stroke-width="2.4"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><circle cx="12" cy="15" r="3"/><line x1="9.8" y1="17.2" x2="14.2" y2="12.8"/></svg>
+                    Receita Branca (Retinóides)
+                </h1>
+                <span class="panel-header-tag">DEV ONLY</span>
+            </div>
+
+            <div class="form-card">
+                <div class="form-card-title">
+                    <span>Talonário &amp; Data</span>
+                    <button type="button" class="mini-action-btn" onclick="sortearNumeroReceita()">Gerar Novo Nº</button>
                 </div>
-                <div class="form-grid-3">
-                    <div class="form-group">
+                <div class="form-row">
+                    <div class="form-group" style="max-width:74px;">
                         <label class="form-label" for="inpUf">UF</label>
                         <input id="inpUf" class="form-input" type="text" maxlength="2" placeholder="SP">
                     </div>
                     <div class="form-group">
                         <label class="form-label" for="inpNumero">Número</label>
-                        <input id="inpNumero" class="form-input" type="text" placeholder="Ex: 048291">
+                        <input id="inpNumero" class="form-input" type="text" placeholder="Ex: 482910">
                     </div>
-                    <div class="form-group">
+                    <div class="form-group" style="max-width:76px;">
                         <label class="form-label" for="inpDia">Dia</label>
                         <input id="inpDia" class="form-input" type="text" maxlength="2" placeholder="03">
                     </div>
                 </div>
-                <div class="form-grid-2">
+                <div class="form-row">
                     <div class="form-group">
                         <label class="form-label" for="inpMes">Mês</label>
                         <input id="inpMes" class="form-input" type="text" placeholder="Dezembro">
                     </div>
-                    <div class="form-group">
+                    <div class="form-group" style="max-width:110px;">
                         <label class="form-label" for="inpAno">Ano</label>
                         <input id="inpAno" class="form-input" type="text" maxlength="4" placeholder="2026">
                     </div>
@@ -886,8 +179,8 @@
                 </div>
             </div>
 
-            <div class="section-card">
-                <div class="section-title"><span>2. Especialidade / Substância &amp; Posologia</span></div>
+            <div class="form-card">
+                <div class="form-card-title">Especialidade / Substância &amp; Posologia</div>
                 <div class="form-group">
                     <label class="form-label">Substância Prescrita</label>
                     <div class="radio-pill-row">
@@ -902,13 +195,13 @@
                 </div>
             </div>
 
-            <div class="section-card">
-                <div class="section-title"><span>3. Paciente</span></div>
+            <div class="form-card">
+                <div class="form-card-title">Identificação do Paciente</div>
                 <div class="form-group">
                     <label class="form-label" for="inpPaciente">Nome do Paciente</label>
                     <input id="inpPaciente" class="form-input" type="text" placeholder="Deixe vazio para modelo em branco">
                 </div>
-                <div class="form-grid-2">
+                <div class="form-row">
                     <div class="form-group">
                         <label class="form-label" for="inpIdade">Idade</label>
                         <input id="inpIdade" class="form-input" type="text" placeholder="Ex: 24 anos">
@@ -931,8 +224,8 @@
                 </div>
             </div>
 
-            <div class="section-card">
-                <div class="section-title"><span>4. Identificação do Emitente (Opcional)</span></div>
+            <div class="form-card">
+                <div class="form-card-title">Emitente &amp; Carimbo Médico</div>
                 <div class="form-group">
                     <label class="form-label" for="inpEmitId">CNPJ / CNES / CRM</label>
                     <input id="inpEmitId" class="form-input" type="text" placeholder="Ex: CRM-SP 142.890">
@@ -945,22 +238,15 @@
                     <label class="form-label" for="inpEmitEnd">Endereço / Telefone</label>
                     <input id="inpEmitEnd" class="form-input" type="text" placeholder="Ex: Av. Paulista, 1000 - São Paulo - SP">
                 </div>
-            </div>
-
-            <div class="section-card">
-                <div class="section-title">
-                    <span>5. Carimbo &amp; Assinatura</span>
-                    <button type="button" class="mini-btn" onclick="gerarNovaVariacaoAssinatura()">↻ Nova Assinatura</button>
-                </div>
-                <div class="toggle-row">
+                <div class="toggle-row" style="margin-top:8px;">
                     <span>Exibir Carimbo e Assinatura Azul</span>
-                    <input id="chkShowSign" type="checkbox" style="accent-color:#f43f5e; width:16px; height:16px; cursor:pointer;">
+                    <input id="chkShowSign" type="checkbox" style="accent-color:#00dc82; width:16px; height:16px; cursor:pointer;">
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="inpCarimboNome">Nome do Médico</label>
+                    <label class="form-label" for="inpCarimboNome">Nome no Carimbo</label>
                     <input id="inpCarimboNome" class="form-input" type="text" value="Dr. Rafael Mendes">
                 </div>
-                <div class="form-grid-2">
+                <div class="form-row">
                     <div class="form-group">
                         <label class="form-label" for="inpCarimboEsp">Especialidade</label>
                         <input id="inpCarimboEsp" class="form-input" type="text" value="Dermatologista">
@@ -970,27 +256,30 @@
                         <input id="inpCarimboCrm" class="form-input" type="text" value="CRM - SP 142890">
                     </div>
                 </div>
+                <div style="display:flex; justify-content:flex-end;">
+                    <button type="button" class="mini-action-btn" onclick="gerarNovaVariacaoAssinatura()">↻ Nova Assinatura</button>
+                </div>
                 <div class="sig-grid" id="sigGrid"></div>
             </div>
 
             <details class="adv-box">
                 <summary>⚙️ Opcional: Comprador, Fornecedor &amp; Rodapé Gráfica</summary>
-                <div style="display:flex; flex-direction:column; gap:10px; margin-top:6px;">
+                <div style="margin-top:6px;">
                     <div class="form-group">
                         <label class="form-label" for="inpCompNome">Comprador (Nome)</label>
-                        <input id="inpCompNome" class="form-input" type="text" placeholder="Opcional (em branco)">
+                        <input id="inpCompNome" class="form-input" type="text" placeholder="Opcional">
                     </div>
                     <div class="form-group">
                         <label class="form-label" for="inpCompEnd">Comprador (Endereço)</label>
                         <input id="inpCompEnd" class="form-input" type="text" placeholder="Opcional">
                     </div>
-                    <div class="form-grid-3" style="grid-template-columns:1fr 1fr 1fr;">
+                    <div class="form-row">
                         <div class="form-group">
                             <label class="form-label" for="inpCompRg">Identidade Nº</label>
                             <input id="inpCompRg" class="form-input" type="text" placeholder="Opcional">
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="inpCompOrgao">Órgão Emissor</label>
+                            <label class="form-label" for="inpCompOrgao">Órgão</label>
                             <input id="inpCompOrgao" class="form-input" type="text" placeholder="SSP">
                         </div>
                         <div class="form-group">
@@ -998,21 +287,21 @@
                             <input id="inpCompTel" class="form-input" type="text" placeholder="(11) 9...">
                         </div>
                     </div>
-                    <div class="form-grid-2">
+                    <div class="form-row">
                         <div class="form-group">
                             <label class="form-label" for="inpFornNome">Fornecedor (Nome)</label>
                             <input id="inpFornNome" class="form-input" type="text" placeholder="Opcional">
                         </div>
                         <div class="form-group">
-                            <label class="form-label" for="inpFornData">Fornecedor (Data)</label>
+                            <label class="form-label" for="inpFornData">Data Fornecedor</label>
                             <input id="inpFornData" class="form-input" type="text" placeholder="dd / mm / aaaa">
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="inpGrafica">Dados da Gráfica (Nome - Endereço - CCG)</label>
+                        <label class="form-label" for="inpGrafica">Dados da Gráfica</label>
                         <input id="inpGrafica" class="form-input" type="text" placeholder="Opcional">
                     </div>
-                    <div class="form-grid-2">
+                    <div class="form-row">
                         <div class="form-group">
                             <label class="form-label" for="inpNumDe">Numeração de</label>
                             <input id="inpNumDe" class="form-input" type="text" placeholder="000.001">
@@ -1025,18 +314,32 @@
                 </div>
             </details>
 
-            <div class="actions-stack">
-                <div class="toggle-row" style="padding:2px 4px;">
-                    <span style="font-size:12px; color:#9aa2a6;">Formato PDF</span>
+            <!-- CARD FINAL DE CHECKOUT PADRÃO -->
+            <div class="checkout-actions-card">
+                <div class="checkout-price-row">
+                    <div>
+                        <div class="price-label">Valor da Emissão (Dev):</div>
+                        <div class="price-value" id="custoReceitaDisplay">R$ 15,00</div>
+                    </div>
+                    <div style="display:flex; gap:6px;">
+                        <button type="button" class="btn-reset-defaults" onclick="preencherExemploCompleto()">Exemplo</button>
+                        <button type="button" class="btn-reset-defaults" onclick="limparParaModeloEmBranco()">Em Branco</button>
+                    </div>
+                </div>
+
+                <div class="toggle-row" style="margin-bottom:0;">
+                    <span style="font-size:12px; color:#94a3b8;">Formato PDF</span>
                     <select id="selPdfLayout" class="form-select" style="width:auto; padding:5px 10px; font-size:12px;">
-                        <option value="a4-real" selected>Folha A4 (Tamanho Real 20×9,4 cm)</option>
+                        <option value="a4-real" selected>Folha A4 (20×9,4 cm)</option>
                         <option value="landscape-full">Paisagem Tela Cheia</option>
                     </select>
                 </div>
-                <button type="button" id="btnEmitirPdf" class="btn-primary-white" onclick="exportarReceitaRetinoides('pdf')">
-                    <span>📄 Emitir e Baixar PDF</span>
+
+                <button type="button" class="btn-action-primary btn-gerar" id="btnEmitirPdf" onclick="exportarReceitaRetinoides('pdf')">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Gerar PDF — Receita Retinóides</span>
                 </button>
-                <button type="button" id="btnEmitirPng" class="btn-secondary-dark" onclick="exportarReceitaRetinoides('png')">
+                <button type="button" class="btn-action-secondary" id="btnEmitirPng" onclick="exportarReceitaRetinoides('png')">
                     <span>🖼️ Baixar Imagem (PNG Ultra HD)</span>
                 </button>
             </div>
@@ -1044,25 +347,31 @@
 
         <section class="preview-panel">
             <div class="preview-toolbar">
-                <div class="preview-title">Pré-visualização em Tempo Real — Notificação Especial (Retinóides Sistêmicos)</div>
+                <div class="preview-title">
+                    <span class="preview-badge-status"></span>
+                    Pré-visualização Oficial — Receita Branca (Retinóides)
+                </div>
                 <div style="display:flex; align-items:center; gap:10px;">
                     <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:#9aa2a6; cursor:pointer;">
-                        <input id="chkPreviewWm" type="checkbox" style="accent-color:#f43f5e;">
-                        <span>Marca d'água prévia</span>
+                        <input id="chkPreviewWm" type="checkbox" style="accent-color:#00dc82;">
+                        <span>Prévia</span>
                     </label>
-                    <button type="button" class="mini-btn" onclick="preencherExemploCompleto()">✨ Preencher Exemplo</button>
-                    <button type="button" class="mini-btn" onclick="limparParaModeloEmBranco()">🧹 Em Branco</button>
+                    <div class="zoom-wrap">
+                        <button type="button" class="btn-zoom" onclick="changeZoom(-0.05)" title="Afastar (−)">−</button>
+                        <span id="zoomDisp">100%</span>
+                        <button type="button" class="btn-zoom" onclick="changeZoom(0.05)" title="Aproximar (+)">+</button>
+                        <button type="button" class="btn-zoom btn-zoom-reset" onclick="resetZoom()" title="Ajustar">Ajustar</button>
+                    </div>
                 </div>
             </div>
 
-            <div class="preview-stage" id="previewStage">
-                <div class="scale-host" id="scaleHost">
+            <div class="recipe-viewport-container">
+                <div class="recipe-sheet-wrapper" id="zoomSheetWrapper">
                     <div id="receitaRetinoidesDoc">
                         <div class="preview-wm" id="previewWmOverlay">PRÉVIA • MG EDITÁVEIS</div>
 
                         <div class="rr-outer-frame">
                             <div class="rr-upper">
-                                <!-- ESQUERDA -->
                                 <div class="rr-left-col">
                                     <div>
                                         <div class="rr-main-heading">NOTIFICAÇÃO DE RECEITA ESPECIAL</div>
@@ -1104,7 +413,6 @@
                                     </div>
                                 </div>
 
-                                <!-- CENTRO -->
                                 <div class="rr-center-col">
                                     <div class="rr-emit-box">
                                         <div class="rr-box-hdr">IDENTIFICAÇÃO DO EMITENTE</div>
@@ -1143,24 +451,14 @@
                                     </div>
                                 </div>
 
-                                <!-- DIREITA: ESPECIALIDADE + POSOLOGIA + GRAVIDEZ PROIBIDA -->
                                 <div class="rr-right-card">
                                     <div class="rr-right-left">
                                         <div class="rr-spec-hdr">ESPECIALIDADE / SUBSTÂNCIA</div>
                                         <div class="rr-spec-body">
                                             <div class="rr-spec-lbl">Nome</div>
-                                            <div class="rr-med-opt">
-                                                <span class="rr-chk-box" id="docChkIso"></span>
-                                                <span>Isotretinoína</span>
-                                            </div>
-                                            <div class="rr-med-opt">
-                                                <span class="rr-chk-box" id="docChkTret"></span>
-                                                <span>Tretinoína</span>
-                                            </div>
-                                            <div class="rr-med-opt">
-                                                <span class="rr-chk-box" id="docChkAci"></span>
-                                                <span>Acitretina</span>
-                                            </div>
+                                            <div class="rr-med-opt"><span class="rr-chk-box" id="docChkIso"></span><span>Isotretinoína</span></div>
+                                            <div class="rr-med-opt"><span class="rr-chk-box" id="docChkTret"></span><span>Tretinoína</span></div>
+                                            <div class="rr-med-opt"><span class="rr-chk-box" id="docChkAci"></span><span>Acitretina</span></div>
                                         </div>
                                         <div class="rr-pos-body">
                                             <div class="rr-pos-lbl">Posologia</div>
@@ -1169,13 +467,10 @@
                                     </div>
 
                                     <div class="rr-right-warn">
-                                        <!-- Pictograma ANVISA: Gravidez Proibida -->
                                         <svg width="102" height="102" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-label="Gravidez Proibida">
                                             <circle cx="60" cy="60" r="52" fill="none" stroke="#111111" stroke-width="8"/>
-                                            <!-- Silhueta gestante voltada para a esquerda -->
                                             <circle cx="61" cy="27" r="9.5" fill="#111111"/>
                                             <path d="M55 37 C59 36, 67 39, 68 47 L67 60 C72 67, 73 78, 69 90 L70 106 L53 106 L54 88 C48 84, 46 76, 47 68 C47 62, 50 58, 52 54 L52 44 C52 40, 53 38, 55 37 Z" fill="#111111"/>
-                                            <!-- Faixa diagonal de proibição -->
                                             <line x1="25" y1="95" x2="95" y2="25" stroke="#111111" stroke-width="8" stroke-linecap="butt"/>
                                         </svg>
                                         <div class="rr-warn-title">GRAVIDEZ PROIBIDA</div>
@@ -1184,26 +479,16 @@
                                 </div>
                             </div>
 
-                            <!-- INFERIOR -->
                             <div class="rr-lower">
                                 <div class="rr-comp-box">
                                     <div class="rr-box-hdr">IDENTIFICAÇÃO DO COMPRADOR</div>
                                     <div class="rr-comp-body">
+                                        <div class="rr-comp-row"><span>Nome:</span><div class="rr-comp-line" id="docCompNome"></div></div>
+                                        <div class="rr-comp-row"><span>Endereço:</span><div class="rr-comp-line" id="docCompEnd"></div></div>
                                         <div class="rr-comp-row">
-                                            <span>Nome:</span>
-                                            <div class="rr-comp-line" id="docCompNome"></div>
-                                        </div>
-                                        <div class="rr-comp-row">
-                                            <span>Endereço:</span>
-                                            <div class="rr-comp-line" id="docCompEnd"></div>
-                                        </div>
-                                        <div class="rr-comp-row">
-                                            <span>Identidade Nº:</span>
-                                            <div class="rr-comp-line" id="docCompRg" style="flex:1.1;"></div>
-                                            <span>Órgão Emissor:</span>
-                                            <div class="rr-comp-line" id="docCompOrgao" style="flex:0.75;"></div>
-                                            <span>Telefone:</span>
-                                            <div class="rr-comp-line" id="docCompTel" style="flex:1;"></div>
+                                            <span>Identidade Nº:</span><div class="rr-comp-line" id="docCompRg" style="flex:1.1;"></div>
+                                            <span>Órgão Emissor:</span><div class="rr-comp-line" id="docCompOrgao" style="flex:0.75;"></div>
+                                            <span>Telefone:</span><div class="rr-comp-line" id="docCompTel" style="flex:1;"></div>
                                         </div>
                                     </div>
                                 </div>
@@ -1220,7 +505,6 @@
                             </div>
                         </div>
 
-                        <!-- RODAPÉ -->
                         <div class="rr-footer">
                             <div class="rr-footer-seg" style="flex:1.45;">
                                 <span style="white-space:nowrap;">Dados da Gráfica: Nome - Endereço Completo - CCG:</span>
@@ -1243,74 +527,17 @@
         let selectedSigStyle = 0;
         let sigSeed = 31;
 
-        const SIG_PRESETS = [
-            { label: 'Rubrica Rápida', mode: 'rubrica' },
-            { label: 'Cursiva Fluida', mode: 'fluida' },
-            { label: 'Laço Clássico', mode: 'laco' },
-            { label: 'Traço Fino', mode: 'fino' }
-        ];
-
-        function buildOrganicSignatureSvg(doctorName, presetIndex, seed) {
-            const safeName = (doctorName || 'Rafael Mendes').replace(/[^a-zA-ZÀ-ÿ ]/g, '').trim() || 'Medico';
-            let hash = seed * 131;
-            for (let i = 0; i < safeName.length; i++) {
-                hash = (hash * 31 + safeName.charCodeAt(i)) % 100000;
-            }
-            const j = (n, amp) => (((hash + n * 47) % 100) / 100 - 0.5) * amp;
-
-            let paths = '';
-            const color = '#1e3a8a';
-            const mode = SIG_PRESETS[presetIndex % SIG_PRESETS.length].mode;
-
-            if (mode === 'rubrica') {
-                paths = `
-                    <path d="M 16 ${34 + j(1,4)} C ${34 + j(2,6)} ${10 + j(3,4)}, ${62 + j(4,6)} ${46 + j(5,4)}, ${78 + j(6,6)} ${22 + j(7,5)}
-                             C ${88 + j(8,5)} ${12 + j(9,4)}, ${94 + j(10,5)} ${38 + j(11,4)}, ${112 + j(12,6)} ${26 + j(13,4)}
-                             C ${128 + j(14,5)} ${17 + j(15,4)}, ${145 + j(16,5)} ${36 + j(17,4)}, ${178 + j(18,8)} ${16 + j(19,5)}"
-                          fill="none" stroke="${color}" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path d="M 38 ${40 + j(20,3)} Q ${96 + j(21,8)} ${29 + j(22,3)} ${162 + j(23,6)} ${26 + j(24,4)}"
-                          fill="none" stroke="${color}" stroke-width="1.3" stroke-linecap="round" opacity="0.85"/>
-                `;
-            } else if (mode === 'fluida') {
-                paths = `
-                    <path d="M 14 ${32 + j(1,4)} Q ${28 + j(2,5)} ${12 + j(3,4)} ${44 + j(4,5)} ${34 + j(5,4)}
-                             T ${76 + j(6,5)} ${24 + j(7,4)}
-                             C ${88 + j(8,5)} ${14 + j(9,3)}, ${98 + j(10,4)} ${40 + j(11,4)}, ${118 + j(12,5)} ${25 + j(13,4)}
-                             S ${148 + j(14,5)} ${36 + j(15,3)}, ${174 + j(16,6)} ${19 + j(17,4)}"
-                          fill="none" stroke="${color}" stroke-width="1.9" stroke-linecap="round"/>
-                    <path d="M 24 ${42 + j(18,3)} C ${72 + j(19,6)} ${38 + j(20,3)}, ${124 + j(21,6)} ${34 + j(22,3)}, ${168 + j(23,6)} ${29 + j(24,3)}"
-                          fill="none" stroke="${color}" stroke-width="1.2" stroke-linecap="round" opacity="0.8"/>
-                `;
-            } else if (mode === 'laco') {
-                paths = `
-                    <path d="M 22 ${26 + j(1,3)} C ${12 + j(2,4)} ${10 + j(3,4)}, ${52 + j(4,5)} ${8 + j(5,4)}, ${46 + j(6,5)} ${34 + j(7,4)}
-                             C ${42 + j(8,4)} ${46 + j(9,3)}, ${82 + j(10,5)} ${14 + j(11,4)}, ${96 + j(12,5)} ${28 + j(13,4)}
-                             C ${108 + j(14,4)} ${38 + j(15,3)}, ${134 + j(16,5)} ${16 + j(17,4)}, ${168 + j(18,6)} ${25 + j(19,4)}"
-                          fill="none" stroke="${color}" stroke-width="2.0" stroke-linecap="round"/>
-                    <path d="M 60 ${35 + j(20,3)} Q ${116 + j(21,6)} ${30 + j(22,3)} ${175 + j(23,6)} ${22 + j(24,3)}"
-                          fill="none" stroke="${color}" stroke-width="1.25" stroke-linecap="round" opacity="0.85"/>
-                `;
-            } else {
-                paths = `
-                    <path d="M 18 ${35 + j(1,4)} C ${42 + j(2,6)} ${16 + j(3,4)}, ${54 + j(4,5)} ${38 + j(5,4)}, ${82 + j(6,5)} ${24 + j(7,4)}
-                             C ${98 + j(8,5)} ${18 + j(9,4)}, ${110 + j(10,5)} ${35 + j(11,4)}, ${136 + j(12,5)} ${24 + j(13,4)}
-                             L ${172 + j(14,6)} ${20 + j(15,4)}"
-                          fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round"/>
-                `;
-            }
-            return `<svg viewBox="0 0 190 54" xmlns="http://www.w3.org/2000/svg">${paths}</svg>`;
-        }
-
         function renderSigCards() {
             const grid = document.getElementById('sigGrid');
             const docName = document.getElementById('inpCarimboNome').value;
-            if (!grid) return;
+            if (!grid || !window.MGEspecialRec) return;
             grid.innerHTML = '';
-            SIG_PRESETS.forEach((p, idx) => {
+            window.MGEspecialRec.SIG_PRESETS.forEach((p, idx) => {
                 const card = document.createElement('div');
                 card.className = 'sig-card' + (idx === selectedSigStyle ? ' active' : '');
+                card.style.background = '#ffffff';
                 card.onclick = () => { selectedSigStyle = idx; renderSigCards(); atualizarPreview(); };
-                card.innerHTML = buildOrganicSignatureSvg(docName, idx, sigSeed) + `<span class="sig-card-label">${p.label}</span>`;
+                card.innerHTML = window.MGEspecialRec.buildOrganicSignatureSvg(docName, idx, sigSeed) + `<span class="sig-card-label">${p.label}</span>`;
                 grid.appendChild(card);
             });
         }
@@ -1423,7 +650,9 @@
             document.getElementById('docCarimboNome').textContent = carimboNome;
             document.getElementById('docCarimboEsp').textContent = g('inpCarimboEsp') || 'Dermatologista';
             document.getElementById('docCarimboCrm').textContent = g('inpCarimboCrm') || 'CRM - SP 142890';
-            document.getElementById('docInkSignature').innerHTML = buildOrganicSignatureSvg(carimboNome, selectedSigStyle, sigSeed);
+            if (window.MGEspecialRec) {
+                document.getElementById('docInkSignature').innerHTML = window.MGEspecialRec.buildOrganicSignatureSvg(carimboNome, selectedSigStyle, sigSeed);
+            }
 
             applyFillStyle(document.getElementById('docCompNome'), g('inpCompNome'));
             applyFillStyle(document.getElementById('docCompEnd'), g('inpCompEnd'));
@@ -1435,11 +664,8 @@
             const fornDataEl = document.getElementById('docFornData');
             const fornDataVal = g('inpFornData');
             fornDataEl.classList.remove('fill-ink-blue', 'fill-ink-black', 'fill-typed');
-            if (fornDataVal) {
-                applyFillStyle(fornDataEl, fornDataVal);
-            } else {
-                fornDataEl.innerHTML = '<span>/</span><span>/</span>';
-            }
+            if (fornDataVal) applyFillStyle(fornDataEl, fornDataVal);
+            else fornDataEl.innerHTML = '<span>/</span><span>/</span>';
 
             document.getElementById('docGrafica').textContent = g('inpGrafica');
             document.getElementById('docNumDe').textContent = g('inpNumDe');
@@ -1448,99 +674,63 @@
             document.getElementById('previewWmOverlay').classList.toggle('visible', Boolean(document.getElementById('chkPreviewWm').checked));
         }
 
-        function ajustarEscalaPreview() {
-            const stage = document.getElementById('previewStage');
-            const host = document.getElementById('scaleHost');
-            if (!stage || !host) return;
-            const availW = Math.max(260, stage.clientWidth - 40);
-            const scale = Math.min(1, availW / 940);
-            host.style.transform = `scale(${scale})`;
-            stage.style.height = Math.round(442 * scale + 48) + 'px';
+        function collectSnapshot() {
+            const fields = ['inpUf','inpNumero','inpDia','inpMes','inpAno','selEstiloTexto','inpPosologia','inpPaciente','inpIdade','inpSexo','inpEndereco','inpEmitId','inpEmitNome','inpEmitEnd','inpCarimboNome','inpCarimboEsp','inpCarimboCrm','inpCompNome','inpCompEnd','inpCompRg','inpCompOrgao','inpCompTel','inpFornNome','inpFornData','inpGrafica','inpNumDe','inpNumAte'];
+            const checks = ['chkIso','chkTret','chkAci','chkPrescInicial','chkPrescSub','chkShowSign'];
+            const dados = { selectedSigStyle, sigSeed };
+            fields.forEach(id => { dados[id] = document.getElementById(id)?.value || ''; });
+            checks.forEach(id => { dados[id] = Boolean(document.getElementById(id)?.checked); });
+            const subs = [];
+            if (dados.chkIso) subs.push('Isotretinoína');
+            if (dados.chkTret) subs.push('Tretinoína');
+            if (dados.chkAci) subs.push('Acitretina');
+            return {
+                id: window.__editReceitaId || ('RR-' + Date.now().toString(36).toUpperCase()),
+                numero: dados.inpNumero || 'RET-001',
+                uf: dados.inpUf || 'SP',
+                paciente: (dados.inpPaciente || 'PACIENTE').trim() || 'PACIENTE',
+                medicamento: subs.join(', ') || 'Retinóides Sistêmicos',
+                dados: dados
+            };
         }
 
-        async function exportarReceitaRetinoides(formato) {
-            const docEl = document.getElementById('receitaRetinoidesDoc');
-            const host = document.getElementById('scaleHost');
-            const wm = document.getElementById('previewWmOverlay');
-            const btnPdf = document.getElementById('btnEmitirPdf');
-            const btnPng = document.getElementById('btnEmitirPng');
-            if (!docEl) return;
-
-            btnPdf.disabled = true;
-            btnPng.disabled = true;
-            const prevTransform = host.style.transform;
-            const wmWasVisible = wm.classList.contains('visible');
-
-            try {
-                wm.classList.remove('visible');
-                host.style.transform = 'scale(1)';
-
-                const canvas = await html2canvas(docEl, {
-                    scale: 3,
-                    useCORS: true,
-                    logging: false,
-                    backgroundColor: '#ffffff'
-                });
-
-                const num = (document.getElementById('inpNumero').value || 'retinoides').trim().replace(/\s+/g, '');
-                const pac = (document.getElementById('inpPaciente').value || 'receita').trim().replace(/\s+/g, '_');
-
-                if (formato === 'png') {
-                    const link = document.createElement('a');
-                    link.download = `Receita_Retinoides_${num}_${pac}.png`;
-                    link.href = canvas.toDataURL('image/png');
-                    link.click();
-                } else {
-                    const { jsPDF } = window.jspdf;
-                    const layoutMode = document.getElementById('selPdfLayout').value;
-                    const imgData = canvas.toDataURL('image/png');
-
-                    if (layoutMode === 'landscape-full') {
-                        const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: [210, 99] });
-                        pdf.addImage(imgData, 'PNG', 0, 0, 210, 99);
-                        pdf.save(`Receita_Retinoides_${num}_${pac}.pdf`);
-                    } else {
-                        const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-                        const w = 200;
-                        const h = (canvas.height * w) / canvas.width;
-                        const x = (210 - w) / 2;
-                        pdf.addImage(imgData, 'PNG', x, 14, w, h);
-                        pdf.save(`Receita_Retinoides_${num}_${pac}.pdf`);
-                    }
+        function carregarParaEdicao() {
+            if (!window.MGEspecialRec) return;
+            const d = window.MGEspecialRec.consumeEditPayload('retinoides');
+            if (!d) return;
+            Object.keys(d).forEach(k => {
+                if (k.startsWith('chk')) {
+                    const el = document.getElementById(k);
+                    if (el) el.checked = Boolean(d[k]);
+                } else if (k === 'selectedSigStyle') selectedSigStyle = Number(d[k]) || 0;
+                else if (k === 'sigSeed') sigSeed = Number(d[k]) || 31;
+                else {
+                    const el = document.getElementById(k);
+                    if (el && d[k] !== undefined) el.value = d[k];
                 }
+            });
+            const btnTxt = document.querySelector('#btnEmitirPdf span');
+            if (btnTxt) btnTxt.textContent = 'Salvar Alterações & Baixar PDF';
+        }
 
-                try {
-                    const uStr = localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user') || '{}';
-                    const u = JSON.parse(uStr);
-                    const email = (u.email || 'dev').toLowerCase().trim();
-                    const key = 'happynation_receitas_retinoides_' + email;
-                    const list = JSON.parse(localStorage.getItem(key) || '[]');
-                    list.unshift({
-                        id: 'RR-' + Date.now(),
-                        numero: num,
-                        uf: document.getElementById('inpUf').value,
-                        paciente: document.getElementById('inpPaciente').value,
-                        criadoEm: new Date().toISOString()
-                    });
-                    localStorage.setItem(key, JSON.stringify(list.slice(0, 50)));
-                } catch (eHist) {}
-
-                if (window.showToast) {
-                    showToast(formato === 'png' ? 'Imagem PNG da Notificação Retinóides baixada!' : 'PDF da Notificação Retinóides emitido!', 'success');
-                }
-            } catch (err) {
-                console.error(err);
-                alert('Erro ao exportar: ' + (err.message || err));
-            } finally {
-                host.style.transform = prevTransform;
-                if (wmWasVisible) wm.classList.add('visible');
-                btnPdf.disabled = false;
-                btnPng.disabled = false;
-            }
+        function exportarReceitaRetinoides(formato) {
+            if (!window.MGEspecialRec) return;
+            const rec = collectSnapshot();
+            window.MGEspecialRec.exportPaperDocument({
+                docId: 'receitaRetinoidesDoc',
+                bgColor: '#ffffff',
+                formato: formato,
+                tipo: 'retinoides',
+                filePrefix: 'Receita_Retinoides',
+                numero: rec.numero,
+                paciente: rec.paciente,
+                recentsUrl: 'receitas-retinoides.html',
+                record: rec
+            });
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            document.querySelectorAll('.form-panel input, .form-panel select, .form-panel textarea, #chkPreviewWm').forEach(el => {
+            document.querySelectorAll('.editor-sidebar input, .editor-sidebar select, .editor-sidebar textarea, #chkPreviewWm').forEach(el => {
                 el.addEventListener('input', atualizarPreview);
                 el.addEventListener('change', () => {
                     if (el.id === 'inpCarimboNome') renderSigCards();
@@ -1548,10 +738,10 @@
                 });
             });
 
+            carregarParaEdicao();
             renderSigCards();
             atualizarPreview();
-            ajustarEscalaPreview();
-            window.addEventListener('resize', ajustarEscalaPreview);
+            if (window.MGEspecialRec) window.MGEspecialRec.initZoom(940);
         });
     </script>
 </body>
