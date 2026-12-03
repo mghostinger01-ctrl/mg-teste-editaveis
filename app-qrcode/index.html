@@ -278,8 +278,8 @@
             background: #ffffff;
         }
 
-        /* ─── RESULTADO TEXTO / PIX DENTRO DO APP ─── */
-        .text-result-screen {
+        /* ─── QR CODE NÃO AUTORIZADO (FORA DO SISTEMA) ─── */
+        .invalid-qr-screen {
             position: fixed;
             inset: 0;
             z-index: 55;
@@ -287,28 +287,41 @@
             align-items: center;
             justify-content: center;
             padding: 24px;
-            background: rgba(132, 189, 0, 0.96);
+            background: rgba(15, 23, 42, 0.96);
         }
-        .text-result-card {
+        .invalid-qr-card {
             width: 100%;
-            max-width: 390px;
-            background: var(--surface);
-            border: 1px solid var(--border);
+            max-width: 380px;
+            background: #181c24;
+            border: 1px solid rgba(239, 68, 68, 0.42);
             border-radius: 22px;
-            padding: 22px;
+            padding: 26px 22px;
+            text-align: center;
+            box-shadow: 0 20px 48px rgba(0, 0, 0, 0.4);
         }
-        .text-result-box {
-            margin: 14px 0 18px;
-            background: #638f00;
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 14px;
-            font-size: 13.5px;
+        .invalid-qr-icon {
+            width: 58px;
+            height: 58px;
+            border-radius: 16px;
+            margin: 0 auto 14px;
+            background: rgba(239, 68, 68, 0.14);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            color: #f87171;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .invalid-qr-title {
+            font-size: 17px;
+            font-weight: 800;
             color: #ffffff;
-            word-break: break-all;
-            max-height: 220px;
-            overflow-y: auto;
-            user-select: text;
+            margin-bottom: 8px;
+        }
+        .invalid-qr-desc {
+            font-size: 13px;
+            line-height: 1.55;
+            color: #cbd5e1;
+            margin-bottom: 20px;
         }
     </style>
 </head>
@@ -365,13 +378,18 @@
         <iframe id="qrResultFrame" src="about:blank" allow="camera *; microphone *; geolocation *" referrerpolicy="no-referrer-when-downgrade"></iframe>
     </section>
 
-    <!-- 4. RESULTADO TEXTO / CONTEÚDO NÃO-URL -->
-    <section class="text-result-screen" id="textResultScreen">
-        <div class="text-result-card">
-            <div style="font-size:16px; font-weight:800; color:#ffffff;">QR Code Lido</div>
-            <div class="text-result-box" id="textResultContent"></div>
-            <button type="button" class="btn-primary" onclick="copyTextResult()">Copiar Conteúdo</button>
-            <button type="button" class="btn-secondary" onclick="rescanQrCode()">Ler outro QR Code</button>
+    <!-- 4. QR CODE EXTERNO / NÃO GERADO PELO SISTEMA -->
+    <section class="invalid-qr-screen" id="invalidQrScreen">
+        <div class="invalid-qr-card">
+            <div class="invalid-qr-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+            </div>
+            <div class="invalid-qr-title">QR Code não reconhecido</div>
+            <div class="invalid-qr-desc">
+                Este QR Code não foi gerado pelo sistema.<br>
+                Aponte a câmera apenas para um QR Code oficial emitido pela plataforma.
+            </div>
+            <button type="button" class="btn-primary" style="background:#ef4444; color:#ffffff;" onclick="rescanQrCode()">Ler outro QR Code</button>
         </div>
     </section>
 
@@ -489,7 +507,7 @@
             stopScanner();
             document.getElementById('scannerScreen').style.display = 'none';
             document.getElementById('viewerScreen').style.display = 'none';
-            document.getElementById('textResultScreen').style.display = 'none';
+            document.getElementById('invalidQrScreen').style.display = 'none';
             document.getElementById('installScreen').style.display = 'flex';
             applySystemBarTheme('#84bd00');
         }
@@ -521,7 +539,7 @@
         function enterScannerMode() {
             document.getElementById('installScreen').style.display = 'none';
             document.getElementById('viewerScreen').style.display = 'none';
-            document.getElementById('textResultScreen').style.display = 'none';
+            document.getElementById('invalidQrScreen').style.display = 'none';
             document.getElementById('scannerScreen').style.display = 'block';
             applySystemBarTheme('#000000');
             const mini = document.getElementById('btnMiniInstall');
@@ -629,6 +647,96 @@
             scheduleNextFrame();
         }
 
+        const SUPABASE_CFG_URL = 'https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/configuracoes?chave=in.(dominioQrCode,dominioQrAtestado,dominioQrReceita,dominioQrReservista,dominioApp)&select=chave,valor';
+        const SUPABASE_CFG_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
+
+        const SYSTEM_QR_HOSTS = new Set([
+            'senatran-cnh-brasil.vercel.app',
+            'senatran-crlv-digital.vercel.app',
+            'validar-atestado.vercel.app',
+            'unimed-atestado.vercel.app',
+            'receita-unimed.vercel.app',
+            'unimed-receita-digital.vercel.app',
+            'alistasmento-militar.vercel.app',
+            'alistamento-militar.vercel.app',
+            'diploma-uninter.vercel.app',
+            'uninter-validacao.vercel.app',
+            'uninter-diploma-digital.vercel.app',
+            'estacio-diploma-digital.vercel.app',
+            'exame-toxologico.vercel.app',
+            'fieborg-br-senai.vercel.app',
+            'certificado-condutor.vercel.app',
+            'cha-marinha-brasil.vercel.app',
+            'cac-validacao.vercel.app',
+            'app-cnh-brasil.vercel.app',
+            'cnh-brasil-app.com',
+            'cnh-brasil-web-app.com',
+            'senatran-validacao-gov.com',
+            'consulta-senatran.com'
+        ]);
+
+        const SYSTEM_VALIDATOR_PATH_RE = /^\/(validar-[a-z0-9-]+|autenticacao|verificador|crlv-digital\/validar|app\/index|app)(\.html)?\/?$/i;
+        const dynamicQrHosts = new Set();
+
+        function addAllowedHostValue(raw) {
+            if (!raw || typeof raw !== 'string') return;
+            const trimmed = raw.trim();
+            if (!trimmed || trimmed === '#') return;
+            try {
+                const parsed = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : ('https://' + trimmed));
+                const host = (parsed.hostname || '').toLowerCase().replace(/^www\./, '');
+                if (host) dynamicQrHosts.add(host);
+            } catch (e) {}
+        }
+
+        function loadLocalAllowedHosts() {
+            try {
+                [
+                    'happynation_domain_qrcode',
+                    'happynation_domain_qrcode_atestado',
+                    'happynation_domain_qrcode_receita',
+                    'happynation_domain_qrcode_reservista',
+                    'happynation_domain_app'
+                ].forEach(k => addAllowedHostValue(localStorage.getItem(k)));
+
+                const domainsCfg = JSON.parse(localStorage.getItem('happynation_domains_cfg') || '{}');
+                if (domainsCfg && typeof domainsCfg === 'object') {
+                    ['dominioQrCode', 'dominioQrAtestado', 'dominioQrReceita', 'dominioQrReservista', 'dominioApp'].forEach(k => {
+                        addAllowedHostValue(domainsCfg[k]);
+                    });
+                }
+
+                const cachedHosts = JSON.parse(localStorage.getItem('mg_camera_allowed_hosts') || '[]');
+                if (Array.isArray(cachedHosts)) {
+                    cachedHosts.forEach(addAllowedHostValue);
+                }
+            } catch (e) {}
+        }
+
+        let cloudSyncPromise = null;
+
+        async function syncAllowedHostsFromCloud() {
+            try {
+                const res = await fetch(SUPABASE_CFG_URL, {
+                    headers: {
+                        'apikey': SUPABASE_CFG_KEY,
+                        'Authorization': 'Bearer ' + SUPABASE_CFG_KEY
+                    }
+                });
+                if (!res.ok) return;
+                const rows = await res.json();
+                if (Array.isArray(rows)) {
+                    rows.forEach(r => addAllowedHostValue(r && r.valor));
+                    try {
+                        localStorage.setItem('mg_camera_allowed_hosts', JSON.stringify(Array.from(dynamicQrHosts)));
+                    } catch (storageErr) {}
+                }
+            } catch (e) {}
+        }
+
+        loadLocalAllowedHosts();
+        cloudSyncPromise = syncAllowedHostsFromCloud();
+
         function normalizeQrUrl(raw) {
             const val = String(raw || '').trim();
             if (!val) return null;
@@ -639,18 +747,48 @@
             return null;
         }
 
-        function handleDecodedQr(rawValue) {
+        function isSystemQrUrl(urlStr) {
+            if (!urlStr) return false;
+            try {
+                const parsed = new URL(urlStr);
+                if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
+                const host = (parsed.hostname || '').toLowerCase().replace(/^www\./, '');
+                if (!host) return false;
+                if (SYSTEM_QR_HOSTS.has(host) || dynamicQrHosts.has(host)) {
+                    return true;
+                }
+                const currentHost = (window.location.hostname || '').toLowerCase().replace(/^www\./, '');
+                if (host === currentHost) {
+                    if (SYSTEM_VALIDATOR_PATH_RE.test(parsed.pathname)) return true;
+                    if (parsed.pathname === '/' && parsed.searchParams.has('d')) return true;
+                }
+                return false;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        async function handleDecodedQr(rawValue) {
             if (isScanningLocked) return;
             isScanningLocked = true;
             try { if (navigator.vibrate) navigator.vibrate(70); } catch(e) {}
             stopScanner();
 
             const targetUrl = normalizeQrUrl(rawValue);
-            if (targetUrl) {
+            if (targetUrl && !isSystemQrUrl(targetUrl) && cloudSyncPromise) {
+                try {
+                    await Promise.race([
+                        cloudSyncPromise,
+                        new Promise(r => setTimeout(r, 2500))
+                    ]);
+                } catch (e) {}
+            }
+
+            if (targetUrl && isSystemQrUrl(targetUrl)) {
                 const frame = document.getElementById('qrResultFrame');
                 const matchedColor = resolveViewerThemeColor(targetUrl);
                 document.getElementById('scannerScreen').style.display = 'none';
-                document.getElementById('textResultScreen').style.display = 'none';
+                document.getElementById('invalidQrScreen').style.display = 'none';
                 document.getElementById('viewerScreen').style.display = 'block';
                 applySystemBarTheme(matchedColor);
                 try { history.pushState({ qrViewerOpen: true }, '', window.location.pathname + window.location.search + '#resultado'); } catch(e) {}
@@ -659,27 +797,26 @@
             } else {
                 document.getElementById('scannerScreen').style.display = 'none';
                 document.getElementById('viewerScreen').style.display = 'none';
-                document.getElementById('textResultContent').textContent = String(rawValue);
-                document.getElementById('textResultScreen').style.display = 'flex';
-                applySystemBarTheme('#84bd00');
-                try { history.pushState({ qrViewerOpen: true }, '', window.location.pathname + window.location.search + '#texto'); } catch(e) {}
+                document.getElementById('invalidQrScreen').style.display = 'flex';
+                applySystemBarTheme('#0f172a');
+                try { history.pushState({ qrViewerOpen: true }, '', window.location.pathname + window.location.search + '#invalido'); } catch(e) {}
             }
         }
 
         function rescanQrCode(fromPopState) {
             const viewerEl = document.getElementById('viewerScreen');
-            const textEl = document.getElementById('textResultScreen');
-            const wasOpen = (viewerEl && viewerEl.style.display === 'block') || (textEl && textEl.style.display === 'flex');
+            const invalidEl = document.getElementById('invalidQrScreen');
+            const wasOpen = (viewerEl && viewerEl.style.display === 'block') || (invalidEl && invalidEl.style.display === 'flex');
             const frame = document.getElementById('qrResultFrame');
             if (frame) {
                 frame.onload = null;
                 frame.src = 'about:blank';
             }
             if (viewerEl) viewerEl.style.display = 'none';
-            if (textEl) textEl.style.display = 'none';
+            if (invalidEl) invalidEl.style.display = 'none';
             document.getElementById('scannerScreen').style.display = 'block';
             applySystemBarTheme('#000000');
-            if (!fromPopState && wasOpen && (window.location.hash === '#resultado' || window.location.hash === '#texto')) {
+            if (!fromPopState && wasOpen && (window.location.hash === '#resultado' || window.location.hash === '#invalido')) {
                 try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch(e) {}
             }
             startScanner();
@@ -695,18 +832,11 @@
 
         window.addEventListener('popstate', () => {
             const viewerVisible = document.getElementById('viewerScreen').style.display === 'block';
-            const textVisible = document.getElementById('textResultScreen').style.display === 'flex';
-            if (viewerVisible || textVisible) {
+            const invalidVisible = document.getElementById('invalidQrScreen').style.display === 'flex';
+            if (viewerVisible || invalidVisible) {
                 rescanQrCode(true);
             }
         });
-
-        function copyTextResult() {
-            const txt = document.getElementById('textResultContent').textContent || '';
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(txt).catch(() => {});
-            }
-        }
 
         document.addEventListener('DOMContentLoaded', () => {
             if (isStandalone()) {

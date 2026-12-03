@@ -1,4 +1,4 @@
-const CACHE_NAME = 'leitor-qr-v7';
+const CACHE_NAME = 'leitor-qr-v8';
 const ASSETS_TO_CACHE = [
     '/app-qrcode/',
     '/app-qrcode/index.html',
