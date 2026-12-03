@@ -183,11 +183,64 @@
                     .replace(/#047857|#065f46/gi, '#7e22ce')
                     .replace(/#062517|#08110e|#042416/gi, '#ffffff')
                     .replace(/0,\s*220,\s*130/g, '168, 85, 247')
+                    .replace(/0,\s*200,\s*110/g, '147, 51, 234')
+                    .replace(/0,\s*180,\s*100/g, '126, 34, 206')
+                    .replace(/200,\s*255,\s*230/g, '245, 220, 255')
+                    .replace(/0,\s*40,\s*22/g, '38, 10, 56')
+                    .replace(/0,\s*22,\s*14/g, '22, 6, 34')
+                    .replace(/0,\s*10,\s*6/g, '14, 4, 22')
+                    .replace(/18,\s*20,\s*20/g, '16, 12, 22')
                     .replace(/16,\s*185,\s*129/g, '168, 85, 247')
                     .replace(/52,\s*211,\s*153/g, '192, 132, 252')
                     .replace(/0,\s*179,\s*104/g, '147, 51, 234')
                     .replace(/6,\s*37,\s*23/g, '46, 16, 101');
             }
+
+            // Converte também as bolinhas/linhas do canvas de fundo (#neuralCanvas) para roxo apenas no BR7
+            (function patchNeuralCanvasToPurple() {
+                if (typeof HTMLCanvasElement === 'undefined' || typeof CanvasRenderingContext2D === 'undefined') return;
+                var origGetContext = HTMLCanvasElement.prototype.getContext;
+                var proto2d = CanvasRenderingContext2D.prototype;
+
+                function wrapGrad(g) {
+                    if (!g || g.__br7Wrapped) return g;
+                    g.__br7Wrapped = true;
+                    var origAdd = g.addColorStop;
+                    g.addColorStop = function(offset, color) {
+                        return origAdd.call(this, offset, replaceGreenCssTokens(color));
+                    };
+                    return g;
+                }
+
+                HTMLCanvasElement.prototype.getContext = function(type) {
+                    var ctx = origGetContext.apply(this, arguments);
+                    if (ctx && type === '2d' && this && this.id === 'neuralCanvas' && !ctx.__br7Patched) {
+                        ctx.__br7Patched = true;
+                        var origRad = ctx.createRadialGradient;
+                        ctx.createRadialGradient = function() {
+                            return wrapGrad(origRad.apply(this, arguments));
+                        };
+                        var origLin = ctx.createLinearGradient;
+                        ctx.createLinearGradient = function() {
+                            return wrapGrad(origLin.apply(this, arguments));
+                        };
+                        ['fillStyle', 'strokeStyle', 'shadowColor'].forEach(function(prop) {
+                            var desc = Object.getOwnPropertyDescriptor(proto2d, prop);
+                            if (desc && desc.get && desc.set) {
+                                Object.defineProperty(ctx, prop, {
+                                    configurable: true,
+                                    enumerable: true,
+                                    get: function() { return desc.get.call(this); },
+                                    set: function(v) {
+                                        return desc.set.call(this, typeof v === 'string' ? replaceGreenCssTokens(v) : v);
+                                    }
+                                });
+                            }
+                        });
+                    }
+                    return ctx;
+                };
+            })();
 
             function isInsideDocPreview(el) {
                 return Boolean(el && el.closest && el.closest('#previewArea, #docPreview, .doc-preview, .unimed-doc, .preview-panel, canvas'));
