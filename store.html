@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Store — Documentos Físicos • MG Editáveis</title>
+
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="MG Editáveis">
+    <meta property="og:title" content="Store — Documentos Físicos • MG Editáveis">
+    <meta property="og:description" content="Catálogo de documentos físicos (CNH Física, RG Físico e impressos oficiais) com atendimento direto via WhatsApp.">
+    <link rel="icon" type="image/png" href="favicon.png">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+    <script src="js/security-guard.js"></script>
+    <script src="js/auth-guard.js"></script>
+    <script src="saldo-sync.js"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-page: #0a0d10;
+            --bg-header: #141716;
+            --bg-card: #12161b;
+            --bg-card-hover: #171d24;
+            --border-color: rgba(255, 255, 255, 0.09);
+            --primary: #00dc82;
+            --primary-dark: #00b368;
+            --amber: #fbbf24;
+            --text-primary: #ffffff;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: var(--font);
+        }
+        body {
+            background-color: var(--bg-page);
+            color: var(--text-primary);
+            min-height: 100vh;
+            background-image:
+                radial-gradient(circle at 18% 12%, rgba(0, 220, 130, 0.06) 0%, transparent 45%),
+                radial-gradient(circle at 84% 85%, rgba(251, 191, 36, 0.04) 0%, transparent 45%);
+            background-attachment: fixed;
+        }
+
+        /* Header padrão */
+        .header {
+            height: 62px;
+            background: var(--bg-header);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+        .header-inner {
+            max-width: 1320px;
+            margin: 0 auto;
+            height: 100%;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: #fff;
+        }
+        .brand-logo {
+            width: 32px;
+            height: 32px;
+            background: var(--primary);
+            border-radius: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0, 220, 130, 0.25);
+        }
+        .brand-icon-img {
+            width: 22px;
+            height: 22px;
+            object-fit: contain;
+        }
+        .brand-text {
+            font-weight: 800;
+            font-size: 18px;
+            letter-spacing: -0.4px;
+        }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .saldo-pill {
+            background: #141f1a;
+            border: 1px solid #1a3f2b;
+            color: var(--primary);
+            font-weight: 700;
+            font-size: 12.5px;
+            padding: 6px 14px;
+            border-radius: 20px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .saldo-pill:hover {
+            border-color: var(--primary);
+        }
+        .btn-voltar {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-color);
+            color: #e2e8f0;
+            padding: 8px 14px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 600;
+            transition: background 0.15s;
+        }
+        .btn-voltar:hover {
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        /* Container */
+        .main-container {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 34px 24px 64px;
+        }
+
+        .hero-section {
+            margin-bottom: 28px;
+        }
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 13px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+        .hero-badge.is-soon {
+            background: rgba(251, 191, 36, 0.12);
+            border: 1px solid rgba(251, 191, 36, 0.35);
+            color: #fbbf24;
+        }
+        .hero-badge.is-active {
+            background: rgba(0, 220, 130, 0.12);
+            border: 1px solid rgba(0, 220, 130, 0.35);
+            color: var(--primary);
+        }
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+            animation: pulseDot 1.8s infinite ease-in-out;
+        }
+        @keyframes pulseDot {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.8); }
+        }
+        .hero-title {
+            font-size: clamp(24px, 3vw, 34px);
+            font-weight: 800;
+            letter-spacing: -0.6px;
+            margin-bottom: 8px;
+        }
+        .hero-subtitle {
+            font-size: 14.5px;
+            color: var(--text-secondary);
+            max-width: 720px;
+            line-height: 1.6;
+        }
+        .status-strip {
+            margin-top: 18px;
+            padding: 13px 18px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .status-strip.is-soon {
+            background: rgba(251, 191, 36, 0.08);
+            border: 1px solid rgba(251, 191, 36, 0.25);
+            color: #fde68a;
+        }
+        .status-strip.is-active {
+            background: rgba(0, 220, 130, 0.08);
+            border: 1px solid rgba(0, 220, 130, 0.25);
+            color: #a7f3d0;
+        }
+
+        /* Filtros */
+        .store-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .filter-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .filter-tab {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .filter-tab:hover {
+            color: #fff;
+            border-color: rgba(255, 255, 255, 0.22);
+        }
+        .filter-tab.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #052e16;
+            font-weight: 800;
+        }
+        .store-count {
+            font-size: 12.5px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        /* Grid de Produtos */
+        .store-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+        }
+        @media (max-width: 1020px) {
+            .store-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 640px) {
+            .store-grid { grid-template-columns: 1fr; }
+        }
+
+        .product-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 18px;
+            transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+        .product-card:hover {
+            transform: translateY(-2px);
+            border-color: rgba(255, 255, 255, 0.18);
+            background: var(--bg-card-hover);
+            box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.65);
+        }
+        .product-card.is-soon-card {
+            opacity: 0.94;
+        }
+
+        .product-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .product-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 12px;
+            background: rgba(0, 220, 130, 0.1);
+            border: 1px solid rgba(0, 220, 130, 0.26);
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+        .product-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .product-badge {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 999px;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+        .product-badge.soon {
+            background: rgba(251, 191, 36, 0.14);
+            border: 1px solid rgba(251, 191, 36, 0.35);
+            color: #fbbf24;
+        }
+        .product-badge.ready {
+            background: rgba(0, 220, 130, 0.12);
+            border: 1px solid rgba(0, 220, 130, 0.32);
+            color: var(--primary);
+        }
+
+        .product-cat {
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-top: 14px;
+            margin-bottom: 4px;
+        }
+        .product-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: #fff;
+            line-height: 1.3;
+        }
+        .product-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.55;
+            margin-top: 8px;
+        }
+        .product-specs {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+            margin-top: 14px;
+        }
+        .product-specs li {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            font-size: 12.5px;
+            color: #cbd5e1;
+            line-height: 1.4;
+        }
+        .product-specs li svg {
+            width: 14px;
+            height: 14px;
+            color: var(--primary);
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .product-footer {
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            padding-top: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .product-price-row {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .product-price-lbl {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 600;
+            display: block;
+            margin-bottom: 2px;
+        }
+        .product-price-val {
+            font-size: 22px;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: -0.4px;
+        }
+        .product-price-val span {
+            color: var(--primary);
+            font-size: 14px;
+            margin-right: 3px;
+        }
+        .product-prazo {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: #cbd5e1;
+            white-space: nowrap;
+        }
+
+        .btn-store-action {
+            width: 100%;
+            height: 44px;
+            border-radius: 11px;
+            border: none;
+            font-size: 13.5px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.18s;
+        }
+        .btn-store-action.wpp {
+            background: var(--primary);
+            color: #052e16;
+            box-shadow: 0 6px 18px -4px rgba(0, 220, 130, 0.4);
+        }
+        .btn-store-action.wpp:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+        .btn-store-action.soon {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(251, 191, 36, 0.28);
+            color: #fbbf24;
+            cursor: not-allowed;
+        }
+
+        .empty-state {
+            grid-column: 1 / -1;
+            background: var(--bg-card);
+            border: 1px dashed var(--border-color);
+            border-radius: 16px;
+            padding: 46px 24px;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        #toastContainer {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <div class="header-inner">
+            <a href="index.html" class="header-brand">
+                <div class="brand-logo"><img src="logo-icone.png" alt="MG Logo" class="brand-icon-img"></div>
+                <span class="brand-text">MG Editáveis</span>
+            </a>
+            <div class="header-right">
+                <a href="recargas.html" class="saldo-pill" title="Clique para recarregar saldo">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                    <span id="userHeaderSaldo">Saldo R$ 0,00</span>
+                </a>
+                <a href="index.html" class="btn-voltar">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>
+                    <span>Voltar</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <section class="hero-section">
+            <div class="hero-badge is-soon" id="storeHeroBadge">
+                <span class="pulse-dot"></span>
+                <span id="storeHeroBadgeText">Store Física • Em Breve</span>
+            </div>
+            <h1 class="hero-title" id="storeHeroTitle">Store — Documentos Físicos</h1>
+            <p class="hero-subtitle" id="storeHeroSubtitle">
+                Vitrine de documentos físicos oficiais (CNH Física, RG Físico e impressos especiais). Consulte valores, especificações e solicite diretamente via WhatsApp quando liberado.
+            </p>
+            <div class="status-strip is-soon" id="storeStatusStrip">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <span id="storeStatusText"><strong>Em breve:</strong> esta área está em preparação. Você já pode visualizar os modelos e valores disponíveis abaixo.</span>
+            </div>
+        </section>
+
+        <div class="store-toolbar">
+            <div class="filter-tabs" id="storeFilterTabs">
+                <button type="button" class="filter-tab active" data-cat="todos" onclick="setStoreFilter('todos', this)">Todos</button>
+                <button type="button" class="filter-tab" data-cat="transito" onclick="setStoreFilter('transito', this)">Trânsito</button>
+                <button type="button" class="filter-tab" data-cat="identidade" onclick="setStoreFilter('identidade', this)">Identidade</button>
+                <button type="button" class="filter-tab" data-cat="outros" onclick="setStoreFilter('outros', this)">Outros</button>
+            </div>
+            <div class="store-count" id="storeCountLabel">0 itens na vitrine</div>
+        </div>
+
+        <div class="store-grid" id="storeProductsGrid"></div>
+    </main>
+
+    <div id="toastContainer"></div>
+
+    <script>
+        const DEFAULT_STORE_CONFIG = {
+            mode: 'em_breve',
+            whatsapp: '',
+            title: 'Store — Documentos Físicos',
+            subtitle: 'Vitrine de documentos físicos oficiais (CNH Física, RG Físico e impressos especiais). Consulte valores, especificações e fale direto no WhatsApp sem carrinho ou burocracia.',
+            products: [
+                {
+                    id: 'cnh_fisica',
+                    title: 'CNH Física (Espelho Oficial)',
+                    category: 'transito',
+                    categoryLabel: 'TRÂNSITO • DOCUMENTO FÍSICO',
+                    price: 180.00,
+                    prazo: 'Envio c/ Rastreio',
+                    badgeText: 'Mais Procurado',
+                    description: 'Carteira Nacional de Habilitação impressa em papel moeda padrão oficial com QR Code ativo, tintas reagentes e acabamento idêntico.',
+                    specs: [
+                        'Papel de segurança com textura e marca d\'água',
+                        'QR Code funcional conectado ao validador',
+                        'Envio discreto para todo o Brasil via Correios'
+                    ],
+                    active: true
+                },
+                {
+                    id: 'rg_fisico',
+                    title: 'RG Físico (CIN / Carteira Nacional)',
+                    category: 'identidade',
+                    categoryLabel: 'IDENTIDADE • DOCUMENTO FÍSICO',
+                    price: 150.00,
+                    prazo: 'Envio c/ Rastreio',
+                    badgeText: 'Padrão Novo',
+                    description: 'Documento de identificação físico (CIN ou modelo estadual) impresso em alta definição com foto 3x4, biometria e plastificação oficial.',
+                    specs: [
+                        'Impressão em alta resolução frente e verso',
+                        'Dados conferidos e layout fiel ao modelo oficial',
+                        'Postagem rápida com código de rastreamento'
+                    ],
+                    active: true
+                },
+                {
+                    id: 'crlv_fisico',
+                    title: 'CRLV-e Físico (Papel Moeda)',
+                    category: 'transito',
+                    categoryLabel: 'VEICULAR • DOCUMENTO FÍSICO',
+                    price: 120.00,
+                    prazo: 'Envio c/ Rastreio',
+                    badgeText: 'Veicular',
+                    description: 'Certificado de Registro e Licenciamento de Veículo físico impresso com QR Code Vio dinâmico e dados completos do veículo.',
+                    specs: [
+                        'QR Code Vio funcional integrado',
+                        'Papel oficial verde ou formato A4 timbrado',
+                        'Conferência prévia da arte antes do envio'
+                    ],
+                    active: true
+                }
+            ]
+        };
+
+        let storeConfig = JSON.parse(JSON.stringify(DEFAULT_STORE_CONFIG));
+        let activeCategory = 'todos';
+
+        function showStoreToast(msg) {
+            const box = document.getElementById('toastContainer');
+            if (!box) return;
+            const el = document.createElement('div');
+            el.style.cssText = 'background:#14181d; border:1px solid rgba(251,191,36,0.45); color:#fff; padding:12px 18px; border-radius:12px; font-size:13px; font-weight:700; box-shadow:0 12px 30px rgba(0,0,0,0.65); max-width:340px;';
+            el.textContent = msg;
+            box.appendChild(el);
+            setTimeout(() => el.remove(), 3200);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function formatMoney(v) {
+            const num = parseFloat(String(v || '0').replace(',', '.'));
+            const safe = isNaN(num) ? 0 : Math.max(0, num);
+            return safe.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function getCategoryIconSvg(cat) {
+            if (cat === 'identidade') {
+                return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="11" r="2.2"/><path d="M5.5 16c.6-1.4 1.6-2 2.5-2s1.9.6 2.5 2"/><line x1="14" y1="9" x2="19" y2="9"/><line x1="14" y1="13" x2="19" y2="13"/></svg>';
+            }
+            if (cat === 'transito') {
+                return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="13" y2="13"/><line x1="7" y1="17" x2="11" y2="17"/></svg>';
+            }
+            return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>';
+        }
+
+        function resolveStoreWhatsapp() {
+            const rawStore = String((storeConfig && storeConfig.whatsapp) || '').replace(/\D/g, '');
+            if (rawStore) return rawStore;
+            const rawGlobal = String(localStorage.getItem('happynation_whatsapp') || '').replace(/\D/g, '');
+            return rawGlobal;
+        }
+
+        function buildProductWhatsappUrl(prod) {
+            let num = resolveStoreWhatsapp();
+            if (!num) return '';
+            if (num.length <= 11 && !num.startsWith('55')) num = '55' + num;
+            const priceStr = 'R$ ' + formatMoney(prod.price);
+            const msg = `Olá! Tenho interesse no item da Store:\n• *Produto:* ${prod.title}\n• *Valor:* ${priceStr}\n\nPoderia me passar mais informações para envio?`;
+            return `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
+        }
+
+        function handleStoreProductClick(prodId) {
+            const isSoon = !storeConfig || storeConfig.mode !== 'ativo';
+            if (isSoon) {
+                showStoreToast('Store em breve! Esta é uma vitrine prévia — pedidos serão liberados em breve.');
+                return;
+            }
+            const list = Array.isArray(storeConfig.products) ? storeConfig.products : [];
+            const prod = list.find(p => String(p.id) === String(prodId));
+            if (!prod) return;
+            const url = buildProductWhatsappUrl(prod);
+            if (!url) {
+                showStoreToast('WhatsApp de atendimento ainda não configurado pelo administrador.');
+                return;
+            }
+            window.open(url, '_blank', 'noopener');
+        }
+
+        function setStoreFilter(cat, btn) {
+            activeCategory = cat || 'todos';
+            document.querySelectorAll('#storeFilterTabs .filter-tab').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            renderStore();
+        }
+
+        function renderStore() {
+            const isSoon = !storeConfig || storeConfig.mode !== 'ativo';
+            const badgeEl = document.getElementById('storeHeroBadge');
+            const badgeText = document.getElementById('storeHeroBadgeText');
+            const stripEl = document.getElementById('storeStatusStrip');
+            const statusTxt = document.getElementById('storeStatusText');
+            const titleEl = document.getElementById('storeHeroTitle');
+            const subEl = document.getElementById('storeHeroSubtitle');
+
+            if (titleEl && storeConfig.title) titleEl.textContent = storeConfig.title;
+            if (subEl && storeConfig.subtitle) subEl.textContent = storeConfig.subtitle;
+
+            if (badgeEl && badgeText && stripEl && statusTxt) {
+                if (isSoon) {
+                    badgeEl.className = 'hero-badge is-soon';
+                    badgeText.textContent = 'Store Física • Em Breve';
+                    stripEl.className = 'status-strip is-soon';
+                    statusTxt.innerHTML = '<strong>Em breve:</strong> esta loja de documentos físicos está sendo preparada. Você já pode conferir os itens e valores abaixo.';
+                } else {
+                    badgeEl.className = 'hero-badge is-active';
+                    badgeText.textContent = 'Store Física • Atendimento Direto';
+                    stripEl.className = 'status-strip is-active';
+                    statusTxt.innerHTML = '<strong>Atendimento direto no WhatsApp:</strong> escolha o documento desejado abaixo e clique para negociar diretamente, sem carrinho.';
+                }
+            }
+
+            const allProducts = Array.isArray(storeConfig.products)
+                ? storeConfig.products.filter(p => p && p.active !== false)
+                : [];
+            const visible = allProducts.filter(p => {
+                if (activeCategory === 'todos') return true;
+                return String(p.category || 'outros').toLowerCase() === activeCategory;
+            });
+
+            const countEl = document.getElementById('storeCountLabel');
+            if (countEl) {
+                countEl.textContent = visible.length === 1 ? '1 item na vitrine' : `${visible.length} itens na vitrine`;
+            }
+
+            const grid = document.getElementById('storeProductsGrid');
+            if (!grid) return;
+
+            if (visible.length === 0) {
+                grid.innerHTML = '<div class="empty-state">Nenhum produto cadastrado nesta categoria no momento.</div>';
+                return;
+            }
+
+            grid.innerHTML = visible.map(prod => {
+                const specsHtml = Array.isArray(prod.specs) && prod.specs.length
+                    ? `<ul class="product-specs">${prod.specs.filter(Boolean).map(s => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg><span>${escapeHtml(s)}</span></li>`).join('')}</ul>`
+                    : '';
+
+                const iconHtml = prod.image
+                    ? `<img src="${escapeHtml(prod.image)}" alt="${escapeHtml(prod.title)}">`
+                    : getCategoryIconSvg(prod.category);
+
+                const badgeCls = isSoon ? 'soon' : 'ready';
+                const badgeLbl = isSoon ? 'EM BREVE' : (prod.badgeText || 'DISPONÍVEL');
+                const wppHref = !isSoon ? buildProductWhatsappUrl(prod) : '';
+
+                const actionBtn = isSoon
+                    ? `<button type="button" class="btn-store-action soon" onclick="handleStoreProductClick('${escapeHtml(prod.id)}')">
+                           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                           <span>Em Breve • Apenas Vitrine</span>
+                       </button>`
+                    : `<a class="btn-store-action wpp" href="${escapeHtml(wppHref || '#')}" target="_blank" rel="noopener" onclick="if(!'${escapeHtml(wppHref)}'){event.preventDefault();handleStoreProductClick('${escapeHtml(prod.id)}');}">
+                           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                           <span>Tenho Interesse • WhatsApp</span>
+                       </a>`;
+
+                return `
+                    <article class="product-card ${isSoon ? 'is-soon-card' : ''}" data-product-id="${escapeHtml(prod.id)}">
+                        <div>
+                            <div class="product-top">
+                                <div class="product-icon">${iconHtml}</div>
+                                <span class="product-badge ${badgeCls}">${escapeHtml(badgeLbl)}</span>
+                            </div>
+                            <div class="product-cat">${escapeHtml(prod.categoryLabel || 'DOCUMENTO FÍSICO')}</div>
+                            <h2 class="product-title">${escapeHtml(prod.title)}</h2>
+                            <p class="product-desc">${escapeHtml(prod.description || '')}</p>
+                            ${specsHtml}
+                        </div>
+                        <div class="product-footer">
+                            <div class="product-price-row">
+                                <div>
+                                    <span class="product-price-lbl">Valor</span>
+                                    <div class="product-price-val"><span>R$</span>${formatMoney(prod.price)}</div>
+                                </div>
+                                <span class="product-prazo">${escapeHtml(prod.prazo || 'Envio Nacional')}</span>
+                            </div>
+                            ${actionBtn}
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function applyStoreConfigObject(cfg) {
+            if (!cfg || typeof cfg !== 'object') return;
+            storeConfig = Object.assign({}, DEFAULT_STORE_CONFIG, cfg);
+            if (!Array.isArray(storeConfig.products) || storeConfig.products.length === 0) {
+                storeConfig.products = DEFAULT_STORE_CONFIG.products.slice();
+            }
+            try { localStorage.setItem('happynation_store_config', JSON.stringify(storeConfig)); } catch (e) {}
+            renderStore();
+        }
+
+        async function loadStoreConfig() {
+            try {
+                const rawLocal = localStorage.getItem('happynation_store_config');
+                if (rawLocal) applyStoreConfigObject(JSON.parse(rawLocal));
+            } catch (e) {}
+
+            renderStore();
+
+            try {
+                if (window.MGSupabase && typeof window.MGSupabase.getConfig === 'function') {
+                    const rawCloud = await window.MGSupabase.getConfig('mg_store_config');
+                    if (rawCloud) {
+                        const parsed = typeof rawCloud === 'string' ? JSON.parse(rawCloud) : rawCloud;
+                        applyStoreConfigObject(parsed);
+                        return;
+                    }
+                }
+                const res = await fetch('https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/configuracoes?chave=eq.mg_store_config&select=valor', {
+                    headers: {
+                        'apikey': 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
+                        'Authorization': 'Bearer sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd'
+                    }
+                });
+                if (res.ok) {
+                    const rows = await res.json();
+                    if (Array.isArray(rows) && rows[0] && rows[0].valor) {
+                        const parsed = typeof rows[0].valor === 'string' ? JSON.parse(rows[0].valor) : rows[0].valor;
+                        applyStoreConfigObject(parsed);
+                    }
+                }
+            } catch (e) {}
+        }
+
+        if (typeof BroadcastChannel !== 'undefined') {
+            try {
+                const bc = new BroadcastChannel('happynation_live_sync');
+                bc.onmessage = function(ev) {
+                    if (ev && ev.data && ev.data.type === 'store_updated' && ev.data.data) {
+                        applyStoreConfigObject(ev.data.data);
+                    }
+                };
+            } catch (e) {}
+        }
+
+        window.addEventListener('storage', function(e) {
+            if (e && e.key === 'happynation_store_config' && e.newValue) {
+                try { applyStoreConfigObject(JSON.parse(e.newValue)); } catch (err) {}
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', loadStoreConfig);
+    </script>
+</body>
+</html>

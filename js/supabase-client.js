@@ -665,14 +665,42 @@
         }
     };
 
-    // Sincroniza automaticamente configurações do Supabase na inicialização da página
+    // Sincroniza automaticamente configurações do Supabase na inicialização e em tempo real para clientes
     try {
         if (typeof window !== 'undefined') {
-            setTimeout(function() {
+            const runClientPriceSync = function() {
                 if (window.MGSupabase && typeof window.MGSupabase.syncPricesToLocal === 'function') {
                     window.MGSupabase.syncPricesToLocal();
                 }
-            }, 60);
+            };
+            setTimeout(runClientPriceSync, 60);
+
+            const lowPath = (window.location.pathname || '').toLowerCase();
+            const isAdminPage = lowPath.includes('admin') || lowPath.includes('adm-br7') || lowPath.includes('suporte-adm');
+            if (!isAdminPage) {
+                setInterval(runClientPriceSync, 10000);
+                window.addEventListener('focus', runClientPriceSync);
+                document.addEventListener('visibilitychange', function() {
+                    if (!document.hidden) runClientPriceSync();
+                });
+            }
+
+            if (typeof BroadcastChannel !== 'undefined') {
+                try {
+                    const bcPrice = new BroadcastChannel('happynation_live_sync');
+                    bcPrice.onmessage = function(ev) {
+                        if (!ev || !ev.data) return;
+                        if ((ev.data.type === 'price_update' || ev.data.type === 'config_update') && ev.data.chave && ev.data.valor !== undefined) {
+                            const valStr = String(ev.data.valor);
+                            try { localStorage.setItem('happynation_' + ev.data.chave, valStr); } catch(eL) {}
+                            const detail = {};
+                            detail[ev.data.chave] = valStr;
+                            try { window.dispatchEvent(new CustomEvent('mg_prices_synced', { detail: detail })); } catch(eD) {}
+                            try { window.dispatchEvent(new Event('storage')); } catch(eS) {}
+                        }
+                    };
+                } catch(eBc) {}
+            }
         }
     } catch(e) {}
 })();

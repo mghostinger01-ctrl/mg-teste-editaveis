@@ -66,14 +66,14 @@
     const headerStr = formatSaldoHeader(val);
 
     // 1. Elementos de Header (com prefixo "Saldo R$ ...")
-    const headerIds = ['userHeaderSaldo', 'headerSaldo'];
+    const headerIds = ['userHeaderSaldo', 'headerSaldo', 'headerSaldoVal', 'headerSaldoDisplay'];
     headerIds.forEach(id => {
       const el = document.getElementById(id);
       if (el) el.textContent = headerStr;
     });
 
     // 2. Elementos de valor puro ("R$ ...")
-    const valueIds = ['mainSaldoValor', 'metricSaldo', 'bottomBarSaldo', 'userSaldo', 'saldoDisplay', 'saldo-display', 'dashSaldo', 'saldoValue', 'costUserSaldo', 'statSaldo'];
+    const valueIds = ['mainSaldoValor', 'metricSaldo', 'bottomBarSaldo', 'userSaldo', 'userSaldoText', 'saldoDisplay', 'saldo-display', 'dashSaldo', 'saldoValue', 'costUserSaldo', 'statSaldo'];
     valueIds.forEach(id => {
       const el = document.getElementById(id);
       if (el) el.textContent = moneyStr;
@@ -357,6 +357,7 @@
           if (row.plano_validade !== undefined && row.plano_validade !== user.plano_validade) { user.plano_validade = row.plano_validade; userChanged = true; }
           if (userChanged) {
             try { localStorage.setItem(USER_KEY, JSON.stringify(user)); } catch(e){}
+            try { window.dispatchEvent(new CustomEvent('mg_prices_synced', { detail: {} })); } catch(e){}
           }
           // Atualiza status se bloqueado
           if (row.status === 'blocked' && user.status !== 'blocked') {

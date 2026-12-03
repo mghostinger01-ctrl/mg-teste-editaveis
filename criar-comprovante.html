@@ -1643,15 +1643,24 @@ function generateRandomData() {
     </script>
 <script>
 // Preço configurado no painel admin (fonte única da verdade) — padrão R$ 10,00
-function getValorComprovante() { return parseFloat(localStorage.getItem('happynation_comprovante_price')) || 10.00; }
+function getValorComprovante() {
+    var raw = localStorage.getItem('happynation_comprovante_price');
+    var parsed = (raw !== null && raw !== '') ? parseFloat(String(raw).replace(',', '.')) : NaN;
+    var base = (!isNaN(parsed) && parsed >= 0) ? parsed : 10.00;
+    return (window.MGSaldo && typeof window.MGSaldo.calcDiscount === 'function') ? window.MGSaldo.calcDiscount(base) : base;
+}
 (function () {
     function show(p) {
-        var v = (p !== undefined && p !== null && !isNaN(parseFloat(p))) ? parseFloat(p) : getValorComprovante();
+        var parsedNovo = (p !== undefined && p !== null && p !== '') ? parseFloat(String(p).replace(',', '.')) : NaN;
+        var v = !isNaN(parsedNovo) && parsedNovo >= 0
+            ? ((window.MGSaldo && typeof window.MGSaldo.calcDiscount === 'function') ? window.MGSaldo.calcDiscount(parsedNovo) : parsedNovo)
+            : getValorComprovante();
         var el = document.getElementById('custoDocDisplay');
         if (el) el.textContent = 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     }
     show();
     window.addEventListener('mg_prices_synced', function (ev) { show(ev && ev.detail && ev.detail.comprovante_price); });
+    window.addEventListener('mg_saldo_updated', function () { show(); });
     window.addEventListener('storage', function () { show(); });
 })();
 </script>

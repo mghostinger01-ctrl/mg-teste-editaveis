@@ -1724,16 +1724,23 @@ function atualizarPreview() {
 
         // Preço configurado no painel admin (fonte única da verdade) — padrão R$ 15,00
         function getCustoReceita() {
-            return parseFloat(localStorage.getItem('happynation_receita_unimed_price')) || 15.00;
+            const raw = localStorage.getItem('happynation_receita_unimed_price');
+            const parsed = (raw !== null && raw !== '') ? parseFloat(String(raw).replace(',', '.')) : NaN;
+            const base = (!isNaN(parsed) && parsed >= 0) ? parsed : 15.00;
+            return (window.MGSaldo && typeof window.MGSaldo.calcDiscount === 'function') ? window.MGSaldo.calcDiscount(base) : base;
         }
         function aplicarCustoReceita(precoNovo) {
-            const v = (precoNovo !== undefined && precoNovo !== null && !isNaN(parseFloat(precoNovo))) ? parseFloat(precoNovo) : getCustoReceita();
+            const parsedNovo = (precoNovo !== undefined && precoNovo !== null && precoNovo !== '') ? parseFloat(String(precoNovo).replace(',', '.')) : NaN;
+            const v = !isNaN(parsedNovo) && parsedNovo >= 0
+                ? ((window.MGSaldo && typeof window.MGSaldo.calcDiscount === 'function') ? window.MGSaldo.calcDiscount(parsedNovo) : parsedNovo)
+                : getCustoReceita();
             const el = document.getElementById('custoReceitaDisplay');
             if (el) el.textContent = 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
         window.addEventListener('mg_prices_synced', (ev) => {
             aplicarCustoReceita(ev && ev.detail && ev.detail.receita_unimed_price);
         });
+        window.addEventListener('mg_saldo_updated', () => aplicarCustoReceita());
         window.addEventListener('storage', () => aplicarCustoReceita());
 
         function carregarReceitaParaEdicao() {

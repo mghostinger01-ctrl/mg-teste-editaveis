@@ -2644,6 +2644,15 @@
                 <div class="sidebar-title">Customização & Sistema</div>
                 <ul class="nav-list">
                     <li>
+                        <div class="nav-item" onclick="switchTab('store', this)">
+                            <div class="nav-item-left">
+                                <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span>
+                                <span>Store (Loja Física)</span>
+                            </div>
+                            <span class="nav-badge" id="badgeStoreMode" style="background:rgba(251,191,36,0.16); color:#fbbf24; border:1px solid rgba(251,191,36,0.35); font-size:9px;">BREVE</span>
+                        </div>
+                    </li>
+                    <li>
                         <div class="nav-item" onclick="switchTab('custom-webapp', this)">
                             <div class="nav-item-left">
                                 <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg></span>
@@ -3362,6 +3371,42 @@
                         <div class="cfg-input-row">
                             <input type="text" class="cfg-input" id="cfgReceitaUnimedPriceInp" value="15.00">
                             <button class="btn-save-cfg" onclick="saveReceitaUnimedPrice()">Salvar Preço</button>
+                        </div>
+                    </div>
+
+                    <div class="cfg-card">
+                        <div class="cfg-label">
+                            <span>Valor por Receita A (Amarela)</span>
+                            <span style="font-size:11px; color:#34d399; font-weight:700;">Desconto Automático</span>
+                        </div>
+                        <div class="cfg-subtext">Valor debitado do saldo do cliente cada vez que uma nova Receita A (Amarela) for emitida.</div>
+                        <div class="cfg-input-row">
+                            <input type="text" class="cfg-input" id="cfgReceitaAmarelaPriceInp" value="15.00">
+                            <button class="btn-save-cfg" onclick="saveReceitaAmarelaPrice()">Salvar Preço</button>
+                        </div>
+                    </div>
+
+                    <div class="cfg-card">
+                        <div class="cfg-label">
+                            <span>Valor por Receita B (Azul)</span>
+                            <span style="font-size:11px; color:#34d399; font-weight:700;">Desconto Automático</span>
+                        </div>
+                        <div class="cfg-subtext">Valor debitado do saldo do cliente cada vez que uma nova Receita B (Azul) for emitida.</div>
+                        <div class="cfg-input-row">
+                            <input type="text" class="cfg-input" id="cfgReceitaAzulPriceInp" value="15.00">
+                            <button class="btn-save-cfg" onclick="saveReceitaAzulPrice()">Salvar Preço</button>
+                        </div>
+                    </div>
+
+                    <div class="cfg-card">
+                        <div class="cfg-label">
+                            <span>Valor por Receita Especial (Branca)</span>
+                            <span style="font-size:11px; color:#34d399; font-weight:700;">Desconto Automático</span>
+                        </div>
+                        <div class="cfg-subtext">Valor debitado do saldo do cliente cada vez que uma nova Receita Especial (Branca) for emitida.</div>
+                        <div class="cfg-input-row">
+                            <input type="text" class="cfg-input" id="cfgReceitaRetinoidesPriceInp" value="15.00">
+                            <button class="btn-save-cfg" onclick="saveReceitaRetinoidesPrice()">Salvar Preço</button>
                         </div>
                     </div>
 
@@ -4478,6 +4523,116 @@
                 </div>
             </div>
 
+            <!-- TAB: STORE (DOCUMENTOS FÍSICOS) -->
+            <div class="view-panel" id="view-store">
+                <div class="section-header" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                    <div class="sec-title-group">
+                        <div class="sec-title">Store — Loja de Documentos Físicos</div>
+                        <div class="sec-subtitle">Cadastre CNH Física, RG Físico e impressos especiais com preço, descrição e redirecionamento direto para o seu WhatsApp (sem carrinho).</div>
+                    </div>
+                    <a href="store.html" target="_blank" style="background:#1b232a; color:#34d399; border:1px solid rgba(52,211,153,0.35); padding:8px 14px; border-radius:8px; font-size:12px; font-weight:700; text-decoration:none;">Abrir Store (/store.html) ↗</a>
+                </div>
+
+                <div class="grid-2" style="gap:18px;">
+                    <!-- CONFIGURAÇÕES GERAIS DA STORE -->
+                    <div class="cfg-card" style="border:1px solid rgba(251,191,36,0.3);">
+                        <div class="cfg-label" style="margin-bottom:8px;">
+                            <span>Configurações da Vitrine &amp; WhatsApp</span>
+                            <span id="adminStoreStatusPill" style="font-size:11px; padding:2px 9px; border-radius:12px; background:rgba(251,191,36,0.15); color:#fbbf24; font-weight:700;">Em Breve</span>
+                        </div>
+                        <div style="display:flex; flex-direction:column; gap:12px; margin-top:10px;">
+                            <div>
+                                <label style="font-size:11.5px; color:var(--text-secondary); display:block; margin-bottom:4px; font-weight:600;">Modo de Exibição para Clientes</label>
+                                <select class="cfg-input" id="adminStoreModeSelect" style="cursor:pointer; height:40px;">
+                                    <option value="em_breve">⏳ Em Breve (Vitrine — Somente Visualização)</option>
+                                    <option value="ativo">🟢 Ativa (Liberar Botão "Tenho Interesse" → WhatsApp)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label style="font-size:11.5px; color:var(--text-secondary); display:block; margin-bottom:4px; font-weight:600;">WhatsApp de Vendas da Store (somente números c/ DDI+DDD)</label>
+                                <input type="text" class="cfg-input" id="adminStoreWhatsappInp" placeholder="Ex: 5521999999999" style="font-family:monospace;">
+                            </div>
+                            <div>
+                                <label style="font-size:11.5px; color:var(--text-secondary); display:block; margin-bottom:4px; font-weight:600;">Título da Store</label>
+                                <input type="text" class="cfg-input" id="adminStoreTitleInp" value="Store — Documentos Físicos">
+                            </div>
+                            <div>
+                                <label style="font-size:11.5px; color:var(--text-secondary); display:block; margin-bottom:4px; font-weight:600;">Descrição / Subtítulo da Vitrine</label>
+                                <textarea class="cfg-input" id="adminStoreSubtitleInp" rows="3" style="height:auto; padding:10px 12px; resize:vertical;"></textarea>
+                            </div>
+                            <button type="button" class="btn-save-cfg" id="btnSaveStoreSettings" onclick="saveAdminStoreSettings(this)" style="background:#00dc82; color:#052e16; font-weight:800; align-self:flex-start; padding:10px 20px;">Salvar Configurações da Store</button>
+                        </div>
+                    </div>
+
+                    <!-- ADICIONAR / EDITAR PRODUTO -->
+                    <div class="cfg-card" style="border:1px solid rgba(0,220,130,0.28);">
+                        <div class="cfg-label" style="margin-bottom:8px;">
+                            <span id="adminStoreFormTitle">Adicionar Novo Item à Store</span>
+                            <button type="button" onclick="resetAdminStoreProductForm()" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12); color:#cbd5e1; padding:3px 9px; border-radius:6px; font-size:11px; cursor:pointer;">+ Novo Item</button>
+                        </div>
+                        <input type="hidden" id="adminStoreProdId">
+                        <div style="display:flex; flex-direction:column; gap:10px; margin-top:8px;">
+                            <div style="display:grid; grid-template-columns:1.4fr 1fr; gap:10px;">
+                                <div>
+                                    <label style="font-size:11px; color:var(--text-secondary); display:block; margin-bottom:4px; font-weight:600;">Nome do Produto *</label>
+                                    <input type="text" class="cfg-input" id="adminStoreProdTitle" placeholder="Ex: CNH Física (Espelho Oficial)">
+                                </div>
+                                <div>
+                                    <label style="font-size:11px; color:var(--text-secondary); display:block; margin-bottom:4px; font-weight:600;">Preço (R$) *</label>
+                                    <input type="text" class="cfg-input" id="adminStoreProdPrice" placeholder="Ex: 180.00">
+                                </div>
+                            </div>
+                            <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+                                <div>
+                                    <label style="font-size:11px; color:var(--text-secondary); display:block; margin-bottom:4px; font-weight:600;">Categoria</label>
+                                    <select class="cfg-input" id="adminStoreProdCat">
+                                        <option value="transito">Trânsito</option>
+                                        <option value="identidade">Identidade</option>
+                                        <option value="outros">Outros</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label style="font-size:11px; color:var(--text-secondary); display:block; margin-bottom:4px; font-weight:600;">Prazo / Envio</label>
+                                    <input type="text" class="cfg-input" id="adminStoreProdPrazo" placeholder="Envio c/ Rastreio">
+                                </div>
+                                <div>
+                                    <label style="font-size:11px; color:var(--text-secondary); display:block; margin-bottom:4px; font-weight:600;">Selo (opcional)</label>
+                                    <input type="text" class="cfg-input" id="adminStoreProdBadge" placeholder="Ex: Mais Procurado">
+                                </div>
+                            </div>
+                            <div>
+                                <label style="font-size:11px; color:var(--text-secondary); display:block; margin-bottom:4px; font-weight:600;">Subtítulo / Etiqueta (ex: TRÂNSITO • DOCUMENTO FÍSICO)</label>
+                                <input type="text" class="cfg-input" id="adminStoreProdCatLbl" placeholder="DOCUMENTO FÍSICO">
+                            </div>
+                            <div>
+                                <label style="font-size:11px; color:var(--text-secondary); display:block; margin-bottom:4px; font-weight:600;">Descrição *</label>
+                                <textarea class="cfg-input" id="adminStoreProdDesc" rows="2" style="height:auto; padding:8px 12px; resize:vertical;" placeholder="Descreva material, acabamento, envio..."></textarea>
+                            </div>
+                            <div>
+                                <label style="font-size:11px; color:var(--text-secondary); display:block; margin-bottom:4px; font-weight:600;">Destaques / Diferenciais (1 por linha)</label>
+                                <textarea class="cfg-input" id="adminStoreProdSpecs" rows="3" style="height:auto; padding:8px 12px; resize:vertical;" placeholder="Papel de segurança oficial&#10;QR Code funcional&#10;Envio com rastreio"></textarea>
+                            </div>
+                            <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:4px;">
+                                <label style="display:inline-flex; align-items:center; gap:7px; font-size:12px; color:#cbd5e1; cursor:pointer;">
+                                    <input type="checkbox" id="adminStoreProdActive" checked style="accent-color:#00dc82;">
+                                    <span>Visível na Store</span>
+                                </label>
+                                <button type="button" class="btn-save-cfg" id="btnSaveStoreProd" onclick="saveAdminStoreProduct()" style="background:#00dc82; color:#052e16; font-weight:800; padding:10px 20px;">Salvar Item na Store</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LISTA DE PRODUTOS CADASTRADOS -->
+                <div class="cfg-card" style="margin-top:4px;">
+                    <div class="cfg-label" style="margin-bottom:12px;">
+                        <span>Itens Cadastrados na Store</span>
+                        <span id="adminStoreProdCount" style="font-size:11.5px; color:var(--text-secondary);">0 itens</span>
+                    </div>
+                    <div id="adminStoreProductsList" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:14px;"></div>
+                </div>
+            </div>
+
             <!-- TAB: CONTATO & COMUNIDADE -->
             <div class="view-panel" id="view-contato">
                 <div class="section-header">
@@ -5535,6 +5690,9 @@
             }
             if (panelId === 'indicados') {
                 renderIndicadosAdmin();
+            }
+            if (panelId === 'store') {
+                loadAdminStoreConfig();
             }
         }
 
@@ -8953,6 +9111,19 @@
                 }
             }
 
+            // Atualiza também a sessão local se o cliente alterado estiver logado neste navegador
+            try {
+                const curU = JSON.parse(localStorage.getItem('happynation_user') || 'null');
+                const sameId = curU && curU.id && String(curU.id) === String(activeUserForSaldo.id);
+                const sameMail = curU && curU.email && activeUserForSaldo.email && curU.email.toLowerCase().trim() === activeUserForSaldo.email.toLowerCase().trim();
+                if (sameId || sameMail) {
+                    curU.saldo = novoSaldo;
+                    localStorage.setItem('happynation_user', JSON.stringify(curU));
+                    localStorage.setItem('happynation_saldo_cache', String(novoSaldo));
+                    if (sessionStorage.getItem('happynation_user')) sessionStorage.setItem('happynation_user', JSON.stringify(curU));
+                }
+            } catch(eCur) {}
+
             // Sincroniza em tempo real com a tela do cliente e outras abas abertas
             try {
                 const bc = new BroadcastChannel('happynation_live_sync');
@@ -9325,17 +9496,93 @@
                 } catch(eCpfSup) {}
             }
 
+            if (idVal) {
+                const lockEntry = { saldo: saldo, nome: nome, status: status, timestamp: Date.now() };
+                _recentlyUpdatedUsers[String(idVal)] = Object.assign(_recentlyUpdatedUsers[String(idVal)] || {}, lockEntry);
+                _recentlyUpdatedUsers[cleanEmail] = Object.assign(_recentlyUpdatedUsers[cleanEmail] || {}, lockEntry);
+                try { localStorage.setItem('happynation_recently_updated_users', JSON.stringify(_recentlyUpdatedUsers)); } catch(eL) {}
+            }
+
             saveStorage();
             renderUsersTable();
             closeModal('modalUser');
 
-            // Salva diretamente no Supabase (SDK + REST nativo)
+            // Atualiza sessão local se o cliente editado estiver ativo neste navegador
+            try {
+                const curU = JSON.parse(localStorage.getItem('happynation_user') || 'null');
+                const sameId = curU && idVal && curU.id && String(curU.id) === String(idVal);
+                const sameMail = curU && curU.email && curU.email.toLowerCase().trim() === cleanEmail;
+                if (sameId || sameMail) {
+                    curU.saldo = saldo;
+                    curU.nome = nome;
+                    curU.status = status;
+                    localStorage.setItem('happynation_user', JSON.stringify(curU));
+                    localStorage.setItem('happynation_saldo_cache', String(saldo));
+                    if (sessionStorage.getItem('happynation_user')) sessionStorage.setItem('happynation_user', JSON.stringify(curU));
+                }
+            } catch(eCur) {}
+
+            // Notifica imediatamente qualquer aba do cliente com o novo saldo
+            try {
+                const bc = new BroadcastChannel('happynation_live_sync');
+                bc.postMessage({
+                    type: 'saldo_updated',
+                    user_id: savedObj ? savedObj.id : idVal,
+                    email: cleanEmail,
+                    saldo: saldo
+                });
+                bc.close();
+            } catch(eBc) {}
+
+            // Salva diretamente no Supabase (REST com validação de retorno + fallback por e-mail/SDK)
             const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
             const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
             let savedDB = false;
 
+            if (idVal) {
+                const patchPayload = { nome, email: cleanEmail, phone, saldo, status };
+                if (senhaVal) patchPayload.senha = senhaVal;
+                try {
+                    const resId = await fetch(`${SUP_URL}/rest/v1/usuarios?id=eq.${encodeURIComponent(idVal)}`, {
+                        method: 'PATCH',
+                        keepalive: true,
+                        headers: {
+                            'apikey': SUP_KEY,
+                            'Authorization': `Bearer ${SUP_KEY}`,
+                            'Content-Type': 'application/json',
+                            'Prefer': 'return=representation'
+                        },
+                        body: JSON.stringify(patchPayload)
+                    });
+                    if (resId.ok) {
+                        const rowsId = await resId.json();
+                        if (Array.isArray(rowsId) && rowsId.length > 0) savedDB = true;
+                    }
+                } catch(eRestId) {}
+
+                if (!savedDB && cleanEmail) {
+                    try {
+                        const resMail = await fetch(`${SUP_URL}/rest/v1/usuarios?email=ilike.${encodeURIComponent(cleanEmail)}`, {
+                            method: 'PATCH',
+                            keepalive: true,
+                            headers: {
+                                'apikey': SUP_KEY,
+                                'Authorization': `Bearer ${SUP_KEY}`,
+                                'Content-Type': 'application/json',
+                                'Prefer': 'return=representation'
+                            },
+                            body: JSON.stringify(patchPayload)
+                        });
+                        if (resMail.ok) {
+                            const rowsMail = await resMail.json();
+                            if (Array.isArray(rowsMail) && rowsMail.length > 0) savedDB = true;
+                        }
+                    } catch(eRestMail) {}
+                }
+            }
+
             const client = window.supabaseInstance || window.supabaseClient;
-            if (client) {
+            if (!savedDB && client) {
                 try {
                     if (idVal) {
                         const updatePayload = { nome, email: cleanEmail, phone, saldo, status };
@@ -9367,46 +9614,32 @@
                 }
             }
 
-            if (!savedDB) {
+            if (!savedDB && !idVal) {
                 try {
-                    if (idVal) {
-                        const patchPayload = { nome, email: cleanEmail, phone, saldo, status };
-                        if (senhaVal) patchPayload.senha = senhaVal;
-                        await fetch(`${SUP_URL}/rest/v1/usuarios?id=eq.${encodeURIComponent(idVal)}`, {
-                            method: 'PATCH',
-                            headers: {
-                                'apikey': SUP_KEY,
-                                'Authorization': `Bearer ${SUP_KEY}`,
-                                'Content-Type': 'application/json'
-                            },
-                            body: JSON.stringify(patchPayload)
-                        });
-                    } else {
-                        const postRes = await fetch(`${SUP_URL}/rest/v1/usuarios`, {
-                            method: 'POST',
-                            headers: {
-                                'apikey': SUP_KEY,
-                                'Authorization': `Bearer ${SUP_KEY}`,
-                                'Content-Type': 'application/json',
-                                'Prefer': 'return=representation'
-                            },
-                            body: JSON.stringify({
-                                nome: nome,
-                                email: cleanEmail,
-                                senha: senhaVal,
-                                phone: phone || null,
-                                saldo: saldo,
-                                role: 'client',
-                                status: status || 'approved'
-                            })
-                        });
-                        if (postRes.ok) {
-                            const postData = await postRes.json();
-                            if (Array.isArray(postData) && postData[0] && postData[0].id && savedObj) {
-                                savedObj.id = postData[0].id;
-                                saveStorage();
-                                renderUsersTable();
-                            }
+                    const postRes = await fetch(`${SUP_URL}/rest/v1/usuarios`, {
+                        method: 'POST',
+                        headers: {
+                            'apikey': SUP_KEY,
+                            'Authorization': `Bearer ${SUP_KEY}`,
+                            'Content-Type': 'application/json',
+                            'Prefer': 'return=representation'
+                        },
+                        body: JSON.stringify({
+                            nome: nome,
+                            email: cleanEmail,
+                            senha: senhaVal,
+                            phone: phone || null,
+                            saldo: saldo,
+                            role: 'client',
+                            status: status || 'approved'
+                        })
+                    });
+                    if (postRes.ok) {
+                        const postData = await postRes.json();
+                        if (Array.isArray(postData) && postData[0] && postData[0].id && savedObj) {
+                            savedObj.id = postData[0].id;
+                            saveStorage();
+                            renderUsersTable();
                         }
                     }
                 } catch(eREST) {
@@ -10486,6 +10719,9 @@
             { key: 'reservista_price',        ls: 'happynation_reservista_price',        inpId: 'cfgReservistaPriceInp',       def: '25.00', label: 'Certificado de Reservista' },
             { key: 'comprovante_price',       ls: 'happynation_comprovante_price',       inpId: 'cfgComprovantePriceInp',      def: '10.00', label: 'Comprovante Mercado Pago' },
             { key: 'receita_unimed_price',    ls: 'happynation_receita_unimed_price',    inpId: 'cfgReceitaUnimedPriceInp',    def: '15.00', label: 'Receita Médica Unimed' },
+            { key: 'receita_amarela_price',   ls: 'happynation_receita_amarela_price',   inpId: 'cfgReceitaAmarelaPriceInp',   def: '15.00', label: 'Receita A (Amarela)' },
+            { key: 'receita_azul_price',      ls: 'happynation_receita_azul_price',      inpId: 'cfgReceitaAzulPriceInp',      def: '15.00', label: 'Receita B (Azul)' },
+            { key: 'receita_retinoides_price',ls: 'happynation_receita_retinoides_price',inpId: 'cfgReceitaRetinoidesPriceInp',def: '15.00', label: 'Receita Especial (Branca)' },
             { key: 'icetran_price',           ls: 'happynation_icetran_price',           inpId: 'cfgIcetranPriceInp',          def: '20.00', label: 'Certificado ICETRAN' },
             { key: 'senai_price',             ls: 'happynation_senai_price',             inpId: 'cfgSenaiPriceInp',            def: '20.00', label: 'Certificado SENAI' },
             { key: 'diploma_estacio_price',   ls: 'happynation_diploma_estacio_price',   inpId: 'cfgDiplomaEstacioPriceInp',   def: '15.00', label: 'Diploma Estácio' },
@@ -10653,6 +10889,9 @@
         function saveReservistaPrice()        { return saveDocumentPrice('reservista_price'); }
         function saveComprovantePrice()       { return saveDocumentPrice('comprovante_price'); }
         function saveReceitaUnimedPrice()     { return saveDocumentPrice('receita_unimed_price'); }
+        function saveReceitaAmarelaPrice()    { return saveDocumentPrice('receita_amarela_price'); }
+        function saveReceitaAzulPrice()       { return saveDocumentPrice('receita_azul_price'); }
+        function saveReceitaRetinoidesPrice() { return saveDocumentPrice('receita_retinoides_price'); }
         function saveIcetranPrice()           { return saveDocumentPrice('icetran_price'); }
         function saveSenaiPrice()             { return saveDocumentPrice('senai_price'); }
         function saveDiplomaEstacioPrice()    { return saveDocumentPrice('diploma_estacio_price'); }
@@ -13052,6 +13291,273 @@
             const newStatus = u.status === 'blocked' ? 'approved' : 'blocked';
             closeModal('modalUserDetails');
             changeUserStatus(u.id, newStatus);
+        }
+
+        // ─── GERENCIAMENTO DA STORE (DOCUMENTOS FÍSICOS) ───
+        const ADMIN_STORE_DEFAULT = {
+            mode: 'em_breve',
+            whatsapp: '',
+            title: 'Store — Documentos Físicos',
+            subtitle: 'Vitrine de documentos físicos oficiais (CNH Física, RG Físico e impressos especiais). Consulte valores, especificações e fale direto no WhatsApp sem carrinho ou burocracia.',
+            products: [
+                {
+                    id: 'cnh_fisica',
+                    title: 'CNH Física (Espelho Oficial)',
+                    category: 'transito',
+                    categoryLabel: 'TRÂNSITO • DOCUMENTO FÍSICO',
+                    price: 180.00,
+                    prazo: 'Envio c/ Rastreio',
+                    badgeText: 'Mais Procurado',
+                    description: 'Carteira Nacional de Habilitação impressa em papel moeda padrão oficial com QR Code ativo, tintas reagentes e acabamento idêntico.',
+                    specs: [
+                        'Papel de segurança com textura e marca d\'água',
+                        'QR Code funcional conectado ao validador',
+                        'Envio discreto para todo o Brasil via Correios'
+                    ],
+                    active: true
+                },
+                {
+                    id: 'rg_fisico',
+                    title: 'RG Físico (CIN / Carteira Nacional)',
+                    category: 'identidade',
+                    categoryLabel: 'IDENTIDADE • DOCUMENTO FÍSICO',
+                    price: 150.00,
+                    prazo: 'Envio c/ Rastreio',
+                    badgeText: 'Padrão Novo',
+                    description: 'Documento de identificação físico (CIN ou modelo estadual) impresso em alta definição com foto 3x4, biometria e plastificação oficial.',
+                    specs: [
+                        'Impressão em alta resolução frente e verso',
+                        'Dados conferidos e layout fiel ao modelo oficial',
+                        'Postagem rápida com código de rastreamento'
+                    ],
+                    active: true
+                },
+                {
+                    id: 'crlv_fisico',
+                    title: 'CRLV-e Físico (Papel Moeda)',
+                    category: 'transito',
+                    categoryLabel: 'VEICULAR • DOCUMENTO FÍSICO',
+                    price: 120.00,
+                    prazo: 'Envio c/ Rastreio',
+                    badgeText: 'Veicular',
+                    description: 'Certificado de Registro e Licenciamento de Veículo físico impresso com QR Code Vio dinâmico e dados completos do veículo.',
+                    specs: [
+                        'QR Code Vio funcional integrado',
+                        'Papel oficial verde ou formato A4 timbrado',
+                        'Conferência prévia da arte antes do envio'
+                    ],
+                    active: true
+                }
+            ]
+        };
+        let adminStoreState = JSON.parse(JSON.stringify(ADMIN_STORE_DEFAULT));
+
+        function escapeStoreAdmin(s) {
+            return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function syncAdminStoreFormFields() {
+            const modeSel = document.getElementById('adminStoreModeSelect');
+            const wppInp = document.getElementById('adminStoreWhatsappInp');
+            const titleInp = document.getElementById('adminStoreTitleInp');
+            const subInp = document.getElementById('adminStoreSubtitleInp');
+            const pill = document.getElementById('adminStoreStatusPill');
+            const badgeSide = document.getElementById('badgeStoreMode');
+
+            if (modeSel) modeSel.value = adminStoreState.mode === 'ativo' ? 'ativo' : 'em_breve';
+            if (wppInp) wppInp.value = adminStoreState.whatsapp || localStorage.getItem('happynation_whatsapp') || '';
+            if (titleInp) titleInp.value = adminStoreState.title || ADMIN_STORE_DEFAULT.title;
+            if (subInp) subInp.value = adminStoreState.subtitle || ADMIN_STORE_DEFAULT.subtitle;
+
+            const isAtiva = adminStoreState.mode === 'ativo';
+            if (pill) {
+                pill.textContent = isAtiva ? 'Ativa (WhatsApp)' : 'Em Breve';
+                pill.style.background = isAtiva ? 'rgba(0,220,130,0.15)' : 'rgba(251,191,36,0.15)';
+                pill.style.color = isAtiva ? '#00dc82' : '#fbbf24';
+            }
+            if (badgeSide) {
+                badgeSide.textContent = isAtiva ? 'ATIVA' : 'BREVE';
+                badgeSide.style.background = isAtiva ? 'rgba(0,220,130,0.16)' : 'rgba(251,191,36,0.16)';
+                badgeSide.style.color = isAtiva ? '#00dc82' : '#fbbf24';
+                badgeSide.style.borderColor = isAtiva ? 'rgba(0,220,130,0.35)' : 'rgba(251,191,36,0.35)';
+            }
+            renderAdminStoreProducts();
+        }
+
+        function renderAdminStoreProducts() {
+            const listEl = document.getElementById('adminStoreProductsList');
+            const countEl = document.getElementById('adminStoreProdCount');
+            const products = Array.isArray(adminStoreState.products) ? adminStoreState.products : [];
+            if (countEl) countEl.textContent = products.length === 1 ? '1 item' : `${products.length} itens`;
+            if (!listEl) return;
+            if (products.length === 0) {
+                listEl.innerHTML = '<div style="grid-column:1/-1; color:#64748b; padding:18px; text-align:center;">Nenhum item na Store. Use o formulário ao lado para adicionar.</div>';
+                return;
+            }
+            listEl.innerHTML = products.map(p => {
+                const pr = (parseFloat(p.price) || 0).toFixed(2).replace('.', ',');
+                const visBadge = p.active !== false
+                    ? '<span style="font-size:10px; font-weight:800; color:#34d399; background:rgba(16,185,129,0.14); padding:2px 8px; border-radius:99px;">Visível</span>'
+                    : '<span style="font-size:10px; font-weight:800; color:#94a3b8; background:rgba(148,163,184,0.14); padding:2px 8px; border-radius:99px;">Oculto</span>';
+                return `
+                    <div style="background:#121417; border:1px solid #24292e; border-radius:12px; padding:14px; display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
+                        <div>
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                                <span style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">${escapeStoreAdmin(p.categoryLabel || p.category)}</span>
+                                ${visBadge}
+                            </div>
+                            <div style="font-size:14.5px; font-weight:800; color:#fff;">${escapeStoreAdmin(p.title)}</div>
+                            <div style="font-size:17px; font-weight:800; color:#00dc82; margin:4px 0;">R$ ${pr}</div>
+                            <div style="font-size:12px; color:#94a3b8; line-height:1.45;">${escapeStoreAdmin(p.description || '')}</div>
+                        </div>
+                        <div style="display:flex; gap:8px; border-top:1px solid #1f2429; padding-top:10px;">
+                            <button type="button" class="btn-act edit-btn" onclick="editAdminStoreProduct('${escapeStoreAdmin(p.id)}')" style="flex:1; padding:6px 10px; font-size:11.5px;">Editar</button>
+                            <button type="button" class="btn-act block" onclick="deleteAdminStoreProduct('${escapeStoreAdmin(p.id)}')" style="padding:6px 10px; font-size:11.5px;">Excluir</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function persistAdminStoreState() {
+            const payloadStr = JSON.stringify(adminStoreState);
+            try { localStorage.setItem('happynation_store_config', payloadStr); } catch(e) {}
+            if (typeof BroadcastChannel !== 'undefined') {
+                try {
+                    const bc = new BroadcastChannel('happynation_live_sync');
+                    bc.postMessage({ type: 'store_updated', data: adminStoreState });
+                    bc.close();
+                } catch(e) {}
+            }
+            const ok = await syncPriceToServer('mg_store_config', payloadStr);
+            return ok;
+        }
+
+        async function loadAdminStoreConfig() {
+            try {
+                const rawLocal = localStorage.getItem('happynation_store_config');
+                if (rawLocal) {
+                    const parsed = JSON.parse(rawLocal);
+                    if (parsed && typeof parsed === 'object') {
+                        adminStoreState = Object.assign({}, ADMIN_STORE_DEFAULT, parsed);
+                    }
+                }
+            } catch(e) {}
+            syncAdminStoreFormFields();
+            try {
+                if (window.MGSupabase && typeof window.MGSupabase.getConfig === 'function') {
+                    const rawCloud = await window.MGSupabase.getConfig('mg_store_config');
+                    if (rawCloud) {
+                        const parsed = typeof rawCloud === 'string' ? JSON.parse(rawCloud) : rawCloud;
+                        if (parsed && typeof parsed === 'object') {
+                            adminStoreState = Object.assign({}, ADMIN_STORE_DEFAULT, parsed);
+                            try { localStorage.setItem('happynation_store_config', JSON.stringify(adminStoreState)); } catch(e) {}
+                            syncAdminStoreFormFields();
+                        }
+                    }
+                }
+            } catch(e) {}
+        }
+
+        async function saveAdminStoreSettings(btnEl) {
+            const orig = btnEl ? btnEl.textContent : '';
+            if (btnEl) { btnEl.disabled = true; btnEl.textContent = 'Salvando...'; }
+            try {
+                adminStoreState.mode = document.getElementById('adminStoreModeSelect')?.value === 'ativo' ? 'ativo' : 'em_breve';
+                adminStoreState.whatsapp = (document.getElementById('adminStoreWhatsappInp')?.value || '').replace(/\D/g, '');
+                adminStoreState.title = (document.getElementById('adminStoreTitleInp')?.value || ADMIN_STORE_DEFAULT.title).trim();
+                adminStoreState.subtitle = (document.getElementById('adminStoreSubtitleInp')?.value || '').trim();
+                syncAdminStoreFormFields();
+                const ok = await persistAdminStoreState();
+                showToast(ok ? '✅ Store salva e sincronizada com os clientes!' : '⚠️ Store salva localmente (falha ao enviar para nuvem).');
+            } finally {
+                if (btnEl) { btnEl.disabled = false; btnEl.textContent = orig; }
+            }
+        }
+
+        function resetAdminStoreProductForm() {
+            document.getElementById('adminStoreProdId').value = '';
+            document.getElementById('adminStoreProdTitle').value = '';
+            document.getElementById('adminStoreProdPrice').value = '';
+            document.getElementById('adminStoreProdCat').value = 'transito';
+            document.getElementById('adminStoreProdPrazo').value = '';
+            document.getElementById('adminStoreProdBadge').value = '';
+            document.getElementById('adminStoreProdCatLbl').value = '';
+            document.getElementById('adminStoreProdDesc').value = '';
+            document.getElementById('adminStoreProdSpecs').value = '';
+            document.getElementById('adminStoreProdActive').checked = true;
+            const ft = document.getElementById('adminStoreFormTitle');
+            if (ft) ft.textContent = 'Adicionar Novo Item à Store';
+        }
+
+        function editAdminStoreProduct(id) {
+            const p = (adminStoreState.products || []).find(x => String(x.id) === String(id));
+            if (!p) return;
+            document.getElementById('adminStoreProdId').value = p.id;
+            document.getElementById('adminStoreProdTitle').value = p.title || '';
+            document.getElementById('adminStoreProdPrice').value = (parseFloat(p.price) || 0).toFixed(2);
+            document.getElementById('adminStoreProdCat').value = p.category || 'outros';
+            document.getElementById('adminStoreProdPrazo').value = p.prazo || '';
+            document.getElementById('adminStoreProdBadge').value = p.badgeText || '';
+            document.getElementById('adminStoreProdCatLbl').value = p.categoryLabel || '';
+            document.getElementById('adminStoreProdDesc').value = p.description || '';
+            document.getElementById('adminStoreProdSpecs').value = Array.isArray(p.specs) ? p.specs.join('\n') : '';
+            document.getElementById('adminStoreProdActive').checked = p.active !== false;
+            const ft = document.getElementById('adminStoreFormTitle');
+            if (ft) ft.textContent = `Editando: ${p.title}`;
+        }
+
+        async function saveAdminStoreProduct() {
+            const id = (document.getElementById('adminStoreProdId').value || '').trim();
+            const title = (document.getElementById('adminStoreProdTitle').value || '').trim();
+            const priceRaw = (document.getElementById('adminStoreProdPrice').value || '').trim().replace(',', '.');
+            const price = parseFloat(priceRaw);
+            const category = document.getElementById('adminStoreProdCat').value || 'outros';
+            const prazo = (document.getElementById('adminStoreProdPrazo').value || '').trim() || 'Envio c/ Rastreio';
+            const badgeText = (document.getElementById('adminStoreProdBadge').value || '').trim() || 'Disponível';
+            const categoryLabel = (document.getElementById('adminStoreProdCatLbl').value || '').trim() || 'DOCUMENTO FÍSICO';
+            const description = (document.getElementById('adminStoreProdDesc').value || '').trim();
+            const specsRaw = (document.getElementById('adminStoreProdSpecs').value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+            const active = document.getElementById('adminStoreProdActive').checked;
+
+            if (!title || isNaN(price) || price < 0) {
+                showToast('❌ Preencha pelo menos Nome e Preço válido.');
+                return;
+            }
+            if (!Array.isArray(adminStoreState.products)) adminStoreState.products = [];
+
+            const itemObj = {
+                id: id || ('prod_' + Date.now()),
+                title,
+                category,
+                categoryLabel,
+                price: Number(price.toFixed(2)),
+                prazo,
+                badgeText,
+                description,
+                specs: specsRaw,
+                active
+            };
+
+            const idx = adminStoreState.products.findIndex(x => String(x.id) === String(itemObj.id));
+            if (idx >= 0) {
+                adminStoreState.products[idx] = itemObj;
+            } else {
+                adminStoreState.products.push(itemObj);
+            }
+
+            syncAdminStoreFormFields();
+            const ok = await persistAdminStoreState();
+            resetAdminStoreProductForm();
+            showToast(ok ? `✅ Item "${title}" salvo na Store!` : `⚠️ Item "${title}" salvo localmente.`);
+        }
+
+        async function deleteAdminStoreProduct(id) {
+            if (!Array.isArray(adminStoreState.products)) return;
+            adminStoreState.products = adminStoreState.products.filter(x => String(x.id) !== String(id));
+            syncAdminStoreFormFields();
+            await persistAdminStoreState();
+            showToast('🗑️ Item removido da Store.');
         }
 
 </script>

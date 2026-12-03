@@ -7908,6 +7908,19 @@
                 }
             }
 
+            // Atualiza também a sessão local se o cliente alterado estiver logado neste navegador
+            try {
+                const curU = JSON.parse(localStorage.getItem('happynation_user') || 'null');
+                const sameId = curU && curU.id && String(curU.id) === String(activeUserForSaldo.id);
+                const sameMail = curU && curU.email && activeUserForSaldo.email && curU.email.toLowerCase().trim() === activeUserForSaldo.email.toLowerCase().trim();
+                if (sameId || sameMail) {
+                    curU.saldo = novoSaldo;
+                    localStorage.setItem('happynation_user', JSON.stringify(curU));
+                    localStorage.setItem('happynation_saldo_cache', String(novoSaldo));
+                    if (sessionStorage.getItem('happynation_user')) sessionStorage.setItem('happynation_user', JSON.stringify(curU));
+                }
+            } catch(eCur) {}
+
             // Sincroniza em tempo real com a tela do cliente e outras abas abertas
             try {
                 const bc = new BroadcastChannel('happynation_live_sync');
@@ -8267,17 +8280,91 @@
                 } catch(eCpfSup) {}
             }
 
+            if (idVal) {
+                const lockEntry = { saldo: saldo, nome: nome, status: status, timestamp: Date.now() };
+                _recentlyUpdatedUsers[String(idVal)] = Object.assign(_recentlyUpdatedUsers[String(idVal)] || {}, lockEntry);
+                _recentlyUpdatedUsers[cleanEmail] = Object.assign(_recentlyUpdatedUsers[cleanEmail] || {}, lockEntry);
+                try { localStorage.setItem('happynation_recently_updated_users', JSON.stringify(_recentlyUpdatedUsers)); } catch(eL) {}
+            }
+
             saveStorage();
             renderUsersTable();
             closeModal('modalUser');
 
-            // Salva diretamente no Supabase (SDK + REST nativo)
+            try {
+                const curU = JSON.parse(localStorage.getItem('happynation_user') || 'null');
+                const sameId = curU && idVal && curU.id && String(curU.id) === String(idVal);
+                const sameMail = curU && curU.email && curU.email.toLowerCase().trim() === cleanEmail;
+                if (sameId || sameMail) {
+                    curU.saldo = saldo;
+                    curU.nome = nome;
+                    curU.status = status;
+                    localStorage.setItem('happynation_user', JSON.stringify(curU));
+                    localStorage.setItem('happynation_saldo_cache', String(saldo));
+                    if (sessionStorage.getItem('happynation_user')) sessionStorage.setItem('happynation_user', JSON.stringify(curU));
+                }
+            } catch(eCur) {}
+
+            try {
+                const bc = new BroadcastChannel('happynation_live_sync');
+                bc.postMessage({
+                    type: 'saldo_updated',
+                    user_id: savedObj ? savedObj.id : idVal,
+                    email: cleanEmail,
+                    saldo: saldo
+                });
+                bc.close();
+            } catch(eBc) {}
+
+            // Salva diretamente no Supabase (REST com validação + fallback por e-mail/SDK)
             const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
             const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
             let savedDB = false;
 
+            if (idVal) {
+                const patchPayload = { nome, email: cleanEmail, phone, saldo, status };
+                if (senhaVal) patchPayload.senha = senhaVal;
+                try {
+                    const resId = await fetch(`${SUP_URL}/rest/v1/usuarios?id=eq.${encodeURIComponent(idVal)}`, {
+                        method: 'PATCH',
+                        keepalive: true,
+                        headers: {
+                            'apikey': SUP_KEY,
+                            'Authorization': `Bearer ${SUP_KEY}`,
+                            'Content-Type': 'application/json',
+                            'Prefer': 'return=representation'
+                        },
+                        body: JSON.stringify(patchPayload)
+                    });
+                    if (resId.ok) {
+                        const rowsId = await resId.json();
+                        if (Array.isArray(rowsId) && rowsId.length > 0) savedDB = true;
+                    }
+                } catch(eRestId) {}
+
+                if (!savedDB && cleanEmail) {
+                    try {
+                        const resMail = await fetch(`${SUP_URL}/rest/v1/usuarios?email=ilike.${encodeURIComponent(cleanEmail)}`, {
+                            method: 'PATCH',
+                            keepalive: true,
+                            headers: {
+                                'apikey': SUP_KEY,
+                                'Authorization': `Bearer ${SUP_KEY}`,
+                                'Content-Type': 'application/json',
+                                'Prefer': 'return=representation'
+                            },
+                            body: JSON.stringify(patchPayload)
+                        });
+                        if (resMail.ok) {
+                            const rowsMail = await resMail.json();
+                            if (Array.isArray(rowsMail) && rowsMail.length > 0) savedDB = true;
+                        }
+                    } catch(eRestMail) {}
+                }
+            }
+
             const client = window.supabaseInstance || window.supabaseClient;
-            if (client) {
+            if (!savedDB && client) {
                 try {
                     if (idVal) {
                         const updatePayload = { nome, email: cleanEmail, phone, saldo, status };
@@ -8309,46 +8396,32 @@
                 }
             }
 
-            if (!savedDB) {
+            if (!savedDB && !idVal) {
                 try {
-                    if (idVal) {
-                        const patchPayload = { nome, email: cleanEmail, phone, saldo, status };
-                        if (senhaVal) patchPayload.senha = senhaVal;
-                        await fetch(`${SUP_URL}/rest/v1/usuarios?id=eq.${encodeURIComponent(idVal)}`, {
-                            method: 'PATCH',
-                            headers: {
-                                'apikey': SUP_KEY,
-                                'Authorization': `Bearer ${SUP_KEY}`,
-                                'Content-Type': 'application/json'
-                            },
-                            body: JSON.stringify(patchPayload)
-                        });
-                    } else {
-                        const postRes = await fetch(`${SUP_URL}/rest/v1/usuarios`, {
-                            method: 'POST',
-                            headers: {
-                                'apikey': SUP_KEY,
-                                'Authorization': `Bearer ${SUP_KEY}`,
-                                'Content-Type': 'application/json',
-                                'Prefer': 'return=representation'
-                            },
-                            body: JSON.stringify({
-                                nome: nome,
-                                email: cleanEmail,
-                                senha: senhaVal,
-                                phone: phone || null,
-                                saldo: saldo,
-                                role: 'client',
-                                status: status || 'approved'
-                            })
-                        });
-                        if (postRes.ok) {
-                            const postData = await postRes.json();
-                            if (Array.isArray(postData) && postData[0] && postData[0].id && savedObj) {
-                                savedObj.id = postData[0].id;
-                                saveStorage();
-                                renderUsersTable();
-                            }
+                    const postRes = await fetch(`${SUP_URL}/rest/v1/usuarios`, {
+                        method: 'POST',
+                        headers: {
+                            'apikey': SUP_KEY,
+                            'Authorization': `Bearer ${SUP_KEY}`,
+                            'Content-Type': 'application/json',
+                            'Prefer': 'return=representation'
+                        },
+                        body: JSON.stringify({
+                            nome: nome,
+                            email: cleanEmail,
+                            senha: senhaVal,
+                            phone: phone || null,
+                            saldo: saldo,
+                            role: 'client',
+                            status: status || 'approved'
+                        })
+                    });
+                    if (postRes.ok) {
+                        const postData = await postRes.json();
+                        if (Array.isArray(postData) && postData[0] && postData[0].id && savedObj) {
+                            savedObj.id = postData[0].id;
+                            saveStorage();
+                            renderUsersTable();
                         }
                     }
                 } catch(eREST) {

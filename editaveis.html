@@ -2564,7 +2564,10 @@
             { id: 'priceDiploma',        keys: ['diploma_price', 'diploma'],                     ls: 'happynation_diploma_price' },
             { id: 'priceHistEscolar',    keys: ['historico_escolar_price', 'historico_escolar'], ls: 'happynation_historico_escolar_price' },
             { id: 'priceUnimed',         keys: ['unimed_price', 'unimed'],                       ls: 'happynation_unimed_price' },
-            { id: 'priceReceitaUnimed',  keys: ['receita_unimed_price', 'receita_unimed'],       ls: 'happynation_receita_unimed_price' },
+            { id: 'priceReceitaUnimed',     keys: ['receita_unimed_price', 'receita_unimed'],         ls: 'happynation_receita_unimed_price' },
+            { id: 'priceReceitaAmarela',    keys: ['receita_amarela_price', 'receita_amarela'],       ls: 'happynation_receita_amarela_price' },
+            { id: 'priceReceitaAzul',       keys: ['receita_azul_price', 'receita_azul'],             ls: 'happynation_receita_azul_price' },
+            { id: 'priceReceitaRetinoides', keys: ['receita_retinoides_price', 'receita_retinoides'], ls: 'happynation_receita_retinoides_price' },
             { id: 'priceComprovante',    keys: ['comprovante_price', 'comprovante'],             ls: 'happynation_comprovante_price' },
             { id: 'priceReservista',     keys: ['reservista_price', 'reservista'],               ls: 'happynation_reservista_price' },
             { id: 'priceIcetran',        keys: ['icetran_price', 'icetran'],                     ls: 'happynation_icetran_price' },
@@ -2658,12 +2661,21 @@
             try {
                 const bc = new BroadcastChannel('happynation_live_sync');
                 bc.onmessage = function(ev) {
-                    if (ev.data && (ev.data.type === 'price_update' || ev.data.type === 'config_update')) {
+                    if (!ev || !ev.data) return;
+                    if (ev.data.type === 'price_update' || ev.data.type === 'config_update') {
+                        if (ev.data.chave && ev.data.valor !== undefined) {
+                            try { localStorage.setItem('happynation_' + ev.data.chave, String(ev.data.valor)); } catch(eL) {}
+                        }
+                        loadConfiguredPrices();
                         syncAndLoadPrices();
+                    } else if (ev.data.type === 'saldo_updated') {
+                        loadUserBalance();
                     }
                 };
             } catch(e) {}
         }
+
+        window.addEventListener('mg_saldo_updated', loadUserBalance);
 
         window.addEventListener('focus', () => {
             loadUserBalance();

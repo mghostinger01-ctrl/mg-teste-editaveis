@@ -182,12 +182,19 @@
     }
 
     function getCustoReceita(tipo) {
+        var base = 15.00;
         try {
             var k = 'happynation_receita_' + tipo + '_price';
-            var v = parseFloat(localStorage.getItem(k));
-            if (!isNaN(v) && v >= 0) return v;
+            var raw = localStorage.getItem(k);
+            if (raw !== null && raw !== '') {
+                var v = parseFloat(String(raw).replace(',', '.'));
+                if (!isNaN(v) && v >= 0) base = v;
+            }
         } catch (e) {}
-        return 15.00;
+        if (window.MGSaldo && typeof window.MGSaldo.calcDiscount === 'function') {
+            return window.MGSaldo.calcDiscount(base);
+        }
+        return base;
     }
 
     function aplicarCustoDisplay(tipo) {
@@ -229,7 +236,21 @@
 
         aplicarCustoDisplay(tipo);
         window.addEventListener('mg_prices_synced', function () { aplicarCustoDisplay(tipo); });
+        window.addEventListener('mg_saldo_updated', function () { aplicarCustoDisplay(tipo); });
         window.addEventListener('storage', function () { aplicarCustoDisplay(tipo); });
+        if (typeof BroadcastChannel !== 'undefined') {
+            try {
+                var bcPrice = new BroadcastChannel('happynation_live_sync');
+                bcPrice.onmessage = function (ev) {
+                    if (ev && ev.data && (ev.data.type === 'price_update' || ev.data.type === 'config_update')) {
+                        if (ev.data.chave && ev.data.valor !== undefined) {
+                            try { localStorage.setItem('happynation_' + ev.data.chave, String(ev.data.valor)); } catch (e) {}
+                        }
+                        aplicarCustoDisplay(tipo);
+                    }
+                };
+            } catch (e) {}
+        }
 
         if (window.isDocLiberado) {
             liberarDocumentoUI();
