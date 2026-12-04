@@ -15,7 +15,7 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Allura&family=Caveat:wght@600;700&family=Cinzel:wght@600;700&family=Dancing+Script:wght@600;700&family=Great+Vibes&family=Montserrat:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Caveat:wght@600;700&family=Dancing+Script:wght@600;700&family=Didact+Gothic&family=Great+Vibes&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -31,6 +31,7 @@
             --primary: #00dc82;
             --accent: #0ea5e9;
             --font-ui: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-cert: 'Century Gothic', 'Didact Gothic', 'Trebuchet MS', Arial, sans-serif;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -85,7 +86,7 @@
             margin: 0 auto;
             padding: 20px 24px 36px;
             display: grid;
-            grid-template-columns: 440px 1fr;
+            grid-template-columns: 430px 1fr;
             gap: 22px;
             align-items: start;
         }
@@ -102,7 +103,7 @@
             overflow-y: auto;
             display: flex;
             flex-direction: column;
-            gap: 13px;
+            gap: 12px;
         }
         @media (max-width: 1120px) {
             .form-panel { max-height: none; }
@@ -194,26 +195,18 @@
         .btn-action-primary:hover:not(:disabled) { background: #00f590; transform: translateY(-1px); }
         .btn-action-primary:disabled { opacity: 0.65; cursor: not-allowed; }
 
-        .sig-style-bar {
-            display: flex;
-            gap: 6px;
-            flex-wrap: wrap;
-        }
         .btn-sig-opt {
             background: #0c0e10;
             border: 1px solid #2a3034;
             color: #94a3b8;
             font-size: 11px;
             font-weight: 700;
-            padding: 5px 9px;
-            border-radius: 6px;
+            padding: 7px 10px;
+            border-radius: 7px;
             cursor: pointer;
+            white-space: nowrap;
         }
-        .btn-sig-opt.active {
-            border-color: #38bdf8;
-            background: rgba(56, 189, 248, 0.14);
-            color: #38bdf8;
-        }
+        .btn-sig-opt:hover { border-color: #38bdf8; color: #38bdf8; }
 
         /* ─── PREVIEW & ZOOM ─── */
         .preview-panel {
@@ -291,296 +284,231 @@
         }
 
         /* ═════════════════════════════════════════════════════════════════════
-           FOLHA OFICIAL DO CERTIFICADO DE ENSINO MÉDIO (1200 x 848 • PAISAGEM)
+           ESPELHO EXATO 1:1 DO CERTIFICADO DE ENSINO MÉDIO (1200 x 850)
+           Base: assets/cert_em_template_clean.png
            ═════════════════════════════════════════════════════════════════════ */
         .sheet-cert-em {
             width: 1200px;
-            height: 848px;
-            background: #ffffff;
+            height: 850px;
+            background-color: #ffffff;
             position: relative;
             overflow: hidden;
             box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
             color: #111111;
-            font-family: 'Montserrat', 'Century Gothic', Arial, sans-serif;
+            font-family: var(--font-cert);
             user-select: text;
         }
 
-        .cert-bg-layer {
+        .cert-template-bg {
             position: absolute;
-            inset: 0;
+            left: 0;
+            top: 0;
             width: 1200px;
-            height: 848px;
+            height: 850px;
+            object-fit: fill;
+            display: block;
             pointer-events: none;
             z-index: 1;
         }
 
-        .cert-watermark-sp {
+        .cert-field-abs {
             position: absolute;
-            left: 50%;
-            top: 52.5%;
-            transform: translate(-50%, -50%);
-            width: 590px;
-            height: 560px;
-            pointer-events: none;
-            z-index: 2;
-            opacity: 0.15;
-        }
-
-        .cert-content-layer {
-            position: relative;
             z-index: 5;
-            width: 100%;
-            height: 100%;
-            padding: 74px 80px 66px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
+            font-family: var(--font-cert);
+            color: #111111;
         }
 
-        /* ─── TOPO (SELO P&B + ESCOLA + BRASÃO GOVERNO FEDERAL + CARIMBO DIR.) ─── */
-        .cert-header-area {
-            position: relative;
-            width: 100%;
-            min-height: 205px;
-        }
-
-        .cert-selo-pb {
-            position: absolute;
-            left: 24px;
-            top: 8px;
-            width: 148px;
-            height: 148px;
-        }
-
-        .cert-school-center {
+        /* Cabeçalho Superior Escola */
+        .f-escola-hdr {
+            left: 220px;
+            top: 132px;
+            width: 745px;
             text-align: center;
-            padding: 4px 180px 0;
-        }
-        .cert-school-name {
-            font-family: 'Montserrat', 'Century Gothic', Arial, sans-serif;
-            font-size: 24px;
-            font-weight: 800;
-            color: #111111;
-            letter-spacing: 0.3px;
-            line-height: 1.15;
-            text-transform: uppercase;
-        }
-        .cert-school-addr {
-            font-family: 'Montserrat', Arial, sans-serif;
-            font-size: 13px;
-            font-weight: 500;
-            color: #1f2328;
-            line-height: 1.38;
-            margin-top: 3px;
-        }
-        .cert-school-lei {
-            font-family: 'Montserrat', Arial, sans-serif;
-            font-size: 10px;
-            font-weight: 500;
-            color: #2b3036;
-            margin-top: 3px;
-            letter-spacing: 0.1px;
-        }
-        .cert-header-rule {
-            width: 460px;
-            height: 1px;
-            background: #2f3338;
-            margin: 3px auto 11px;
-        }
-
-        .cert-gov-row {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 13px;
-        }
-        .cert-brasao-gov {
-            width: 82px;
-            height: 82px;
-            object-fit: contain;
-            display: block;
-        }
-        .cert-gov-text {
-            text-align: left;
-            font-family: 'Times New Roman', Georgia, serif;
-            color: #111111;
-            line-height: 1.18;
-        }
-        .cert-gov-title {
-            font-family: 'Times New Roman', Georgia, serif;
-            font-size: 19.5px;
+            font-size: 27px;
             font-weight: 700;
-            letter-spacing: 0.4px;
-            color: #111111;
+            letter-spacing: 0.3px;
+            line-height: 1.12;
+            text-transform: uppercase;
+            color: #0d0d0d;
         }
-        .cert-gov-sub1 {
-            font-family: 'Times New Roman', Georgia, serif;
-            font-size: 16px;
-            font-weight: 400;
-            color: #111111;
-            margin-top: 1px;
-        }
-        .cert-gov-sub2 {
-            font-family: 'Times New Roman', Georgia, serif;
-            font-size: 14px;
-            font-weight: 400;
-            color: #111111;
-            margin-top: 1px;
-        }
-
-        /* Carimbo escolar direito inclinado */
-        .cert-stamp-right {
-            position: absolute;
-            right: 26px;
-            top: 66px;
-            width: 235px;
-            transform: rotate(22deg);
-            transform-origin: center center;
+        .f-end1 {
+            left: 325px;
+            top: 165px;
+            width: 535px;
             text-align: center;
-            color: #273248;
-            font-family: 'Montserrat', Arial, sans-serif;
-            font-size: 9.2px;
-            font-weight: 500;
-            line-height: 1.3;
+            font-size: 13.8px;
+            font-weight: 400;
+            color: #141414;
+        }
+        .f-end2 {
+            left: 325px;
+            top: 186px;
+            width: 535px;
+            text-align: center;
+            font-size: 13.8px;
+            font-weight: 400;
+            color: #141414;
+        }
+        .f-lei {
+            left: 315px;
+            top: 207px;
+            width: 555px;
+            text-align: center;
+            font-size: 9.6px;
+            font-weight: 400;
+            color: #1f1f1f;
             letter-spacing: 0.05px;
         }
 
-        /* ─── BLOCO NOME + TÍTULO ─── */
-        .cert-title-area {
+        /* Carimbo inclinado superior direito */
+        .f-stamp-right {
+            left: 842px;
+            top: 188px;
+            width: 262px;
+            transform: rotate(22deg);
+            transform-origin: center center;
             text-align: center;
-            margin-top: 4px;
-        }
-        .cert-student-hero {
-            font-family: 'Montserrat', 'Century Gothic', Arial, sans-serif;
-            font-size: 36px;
-            font-weight: 800;
-            color: #111111;
-            letter-spacing: 0.4px;
-            line-height: 1.12;
-            text-transform: uppercase;
-        }
-        .cert-doc-heading {
-            font-family: 'Montserrat', 'Century Gothic', Arial, sans-serif;
-            font-size: 21.5px;
-            font-weight: 800;
-            color: #111111;
-            letter-spacing: 0.35px;
-            line-height: 1.2;
-            text-transform: uppercase;
-            margin-top: 2px;
+            font-size: 10.6px;
+            font-weight: 400;
+            line-height: 1.3;
+            color: #1e293b;
         }
 
-        /* ─── CORPO DO TEXTO OFICIAL ─── */
-        .cert-body-area {
-            width: 100%;
-            margin-top: 12px;
-            font-family: 'Montserrat', Arial, sans-serif;
-            color: #181a1d;
-            font-size: 12.6px;
-            line-height: 1.5;
+        /* Nome em Destaque */
+        .f-aluno-hero {
+            left: 185px;
+            top: 334px;
+            width: 825px;
+            text-align: center;
+            font-size: 38px;
+            font-weight: 700;
+            letter-spacing: 0.35px;
+            line-height: 1.08;
+            text-transform: uppercase;
+            color: #0d0d0d;
         }
-        .cert-body-line1 {
+
+        /* Corpo do Texto (4 linhas exatamente posicionadas) */
+        .f-body-1 {
+            left: 93px;
+            top: 443px;
+            width: 1018px;
             display: flex;
             align-items: baseline;
             justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
+            font-size: 13.5px;
+            line-height: 1.3;
+            color: #111111;
+            white-space: nowrap;
         }
-        .cert-body-line2 {
-            margin-top: 16px;
-            text-align: justify;
-            text-align-last: center;
-            word-spacing: 0.8px;
+        .f-body-2 {
+            left: 93px;
+            top: 480px;
+            width: 1020px;
+            font-size: 13.6px;
+            line-height: 1.3;
+            color: #111111;
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            white-space: nowrap;
         }
-        .cert-body-line3 {
-            margin-top: 16px;
+        .f-body-3 {
+            left: 93px;
+            top: 519px;
+            width: 1014px;
             text-align: center;
+            font-size: 13.5px;
+            line-height: 1.3;
+            color: #111111;
         }
-        .cert-body-date {
-            margin-top: 18px;
+        .f-body-4 {
+            left: 93px;
+            top: 556px;
+            width: 1014px;
             text-align: center;
-            font-size: 12.6px;
-            font-weight: 500;
-            color: #202327;
+            font-size: 11.8px;
+            font-weight: 400;
+            color: #1a1a1a;
         }
-        .cert-b {
-            font-weight: 800;
-            color: #0e1012;
-        }
+        .cb { font-weight: 700; color: #0b0b0b; }
 
-        /* ─── RODAPÉ: ASSINATURAS E CARIMBO MEC ─── */
-        .cert-footer-area {
-            display: grid;
-            grid-template-columns: 1fr 290px 1fr;
-            align-items: end;
-            gap: 16px;
-            padding: 0 18px 4px;
-            margin-top: 10px;
-        }
-        .cert-sig-col {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            text-align: center;
-        }
-        .cert-sig-img-wrap {
-            width: 220px;
-            height: 54px;
-            margin-bottom: -10px;
-            display: flex;
-            align-items: flex-end;
-            justify-content: center;
-            pointer-events: none;
-            position: relative;
-            z-index: 2;
-        }
-        .cert-sig-img {
-            max-width: 100%;
-            max-height: 54px;
+        /* Rodapé Esquerdo: Secretário */
+        .f-sig-sec-img {
+            left: 132px;
+            top: 572px;
+            width: 236px;
+            height: 70px;
             object-fit: contain;
+            pointer-events: none;
+            z-index: 6;
         }
-        .cert-sig-line {
-            width: 242px;
+        .f-sig-sec-line {
+            left: 118px;
+            top: 642px;
+            width: 262px;
             height: 1px;
-            background: #232629;
-            margin-bottom: 5px;
+            background: #404449;
         }
-        .cert-sig-meta {
-            font-family: 'Montserrat', Arial, sans-serif;
-            font-size: 12.2px;
+        .f-sig-sec-txt {
+            left: 100px;
+            top: 646px;
+            width: 298px;
+            text-align: center;
+            font-size: 11.8px;
             line-height: 1.28;
-            color: #16181b;
-            font-weight: 500;
-        }
-        .cert-sig-name {
-            text-transform: uppercase;
-            font-weight: 500;
-            letter-spacing: 0.2px;
+            color: #121212;
         }
 
-        /* Carimbo MEC inclinado no centro */
-        .cert-stamp-mec {
+        /* Rodapé Centro: Carimbo MEC inclinado */
+        .f-stamp-mec {
+            left: 444px;
+            top: 598px;
+            width: 312px;
             transform: rotate(-13deg);
             transform-origin: center center;
             text-align: center;
-            color: #263654;
-            padding-bottom: 6px;
+            color: #25344d;
         }
-        .cert-mec-logo {
-            font-family: 'Montserrat', Arial, sans-serif;
+        .f-mec-title {
             font-size: 38px;
-            font-weight: 500;
-            letter-spacing: 2.5px;
-            line-height: 0.95;
-            color: #263654;
-            margin-bottom: 4px;
+            font-weight: 400;
+            letter-spacing: 2px;
+            line-height: 0.96;
+            color: #25344d;
+            margin-bottom: 3px;
         }
-        .cert-mec-lines {
-            font-family: 'Montserrat', Arial, sans-serif;
+        .f-mec-sub {
             font-size: 11.2px;
-            font-weight: 500;
             line-height: 1.28;
-            color: #263654;
+            color: #25344d;
+        }
+
+        /* Rodapé Direito: Diretor */
+        .f-sig-dir-img {
+            left: 848px;
+            top: 569px;
+            width: 205px;
+            height: 72px;
+            object-fit: contain;
+            pointer-events: none;
+            z-index: 6;
+        }
+        .f-sig-dir-line {
+            left: 825px;
+            top: 641px;
+            width: 235px;
+            height: 1px;
+            background: #404449;
+        }
+        .f-sig-dir-txt {
+            left: 790px;
+            top: 645px;
+            width: 300px;
+            text-align: center;
+            font-size: 11.8px;
+            line-height: 1.28;
+            color: #121212;
         }
 
         /* Overlay sutil modo dev no preview (removido no PDF final) */
@@ -595,15 +523,15 @@
         }
         .cert-dev-pill {
             transform: rotate(-16deg);
-            border: 3px dashed rgba(14, 165, 233, 0.28);
-            color: rgba(14, 165, 233, 0.28);
+            border: 3px dashed rgba(14, 165, 233, 0.25);
+            color: rgba(14, 165, 233, 0.25);
             font-size: 40px;
             font-weight: 900;
             letter-spacing: 4px;
             padding: 12px 34px;
             border-radius: 16px;
             text-transform: uppercase;
-            background: rgba(255, 255, 255, 0.05);
+            background: rgba(255, 255, 255, 0.04);
         }
     </style>
 </head>
@@ -689,21 +617,7 @@
                 </div>
             </div>
 
-            <div class="form-section-title">3. Cabeçalho Governo &amp; Carimbo Superior Direito</div>
-            <div class="form-row-3">
-                <div class="form-group">
-                    <label class="form-label">Órgão 1</label>
-                    <input type="text" class="form-input" id="inp_gov1" value="GOVERNO FEDERAL">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Órgão 2</label>
-                    <input type="text" class="form-input" id="inp_gov2" value="Ministério da Educação">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Órgão 3</label>
-                    <input type="text" class="form-input" id="inp_gov3" value="Secretaría de Educação">
-                </div>
-            </div>
+            <div class="form-section-title">3. Carimbo Superior Direito &amp; MEC</div>
             <div class="form-row">
                 <div class="form-group">
                     <label class="form-label">Carimbo Dir. (Linha 1)</label>
@@ -724,8 +638,6 @@
                     <input type="text" class="form-input" id="inp_stamp_r4" value="Publicado em D.O nº1147 20/12/00">
                 </div>
             </div>
-
-            <div class="form-section-title">4. Carimbo MEC &amp; Assinaturas</div>
             <div class="form-row">
                 <div class="form-group">
                     <label class="form-label">Autorização SEB (MEC)</label>
@@ -737,6 +649,7 @@
                 </div>
             </div>
 
+            <div class="form-section-title">4. Assinaturas</div>
             <div class="form-group">
                 <label class="form-label">Secretário(a) Geral — Nome</label>
                 <input type="text" class="form-input" id="inp_sec_nome" value="MARIA DE LOURDES OLIVEIRA">
@@ -756,7 +669,7 @@
                 </div>
             </div>
             <div class="form-group">
-                <label class="form-label">Assinatura Secretário (Rubrica)</label>
+                <label class="form-label">Rubrica Secretário</label>
                 <div style="display:flex; gap:8px; align-items:center;">
                     <input type="text" class="form-input" id="inp_sec_sig_txt" value="Daniel Silva" placeholder="Texto da rubrica">
                     <button type="button" class="btn-sig-opt" onclick="cycleSigStyle('sec')">↻ Traço</button>
@@ -782,7 +695,7 @@
                 </div>
             </div>
             <div class="form-group">
-                <label class="form-label">Assinatura Diretor (Rubrica)</label>
+                <label class="form-label">Rubrica Diretor</label>
                 <div style="display:flex; gap:8px; align-items:center;">
                     <input type="text" class="form-input" id="inp_dir_sig_txt" value="Antonio F" placeholder="Texto da rubrica">
                     <button type="button" class="btn-sig-opt" onclick="cycleSigStyle('dir')">↻ Traço</button>
@@ -806,7 +719,7 @@
             <div class="preview-toolbar">
                 <div class="preview-badge">
                     <span class="pulse-dot"></span>
-                    <span>Pré-visualização em Tempo Real • Paisagem A4 (1200×848)</span>
+                    <span>Pré-visualização Fiel ao Modelo (1200×850)</span>
                 </div>
                 <div class="zoom-controls">
                     <button type="button" class="btn-zoom" onclick="adjustZoom(-0.1)">−</button>
@@ -819,245 +732,74 @@
             <div id="canvasContainer">
                 <div id="zoomWrapper">
                     <div class="sheet-cert-em" id="sheetDoc">
+                        <!-- FUNDO OFICIAL EXATO LIMPO -->
+                        <img src="assets/cert_em_template_clean.png" alt="Template Certificado Ensino Médio" class="cert-template-bg" id="certTemplateBgImg">
 
-                        <!-- 1. MOLDURA ORNAMENTAL GUILLOCHÊ + CANTOS GEOMÉTRICOS (VETOR SVG PRECISO) -->
-                        <svg class="cert-bg-layer" viewBox="0 0 1200 848" xmlns="http://www.w3.org/2000/svg" id="certBorderSvg">
-                            <defs>
-                                <!-- Módulo horizontal da borda guillochê (70px x 32px) -->
-                                <g id="guilH">
-                                    <path d="M 0,16 C 14,1 26,1 35,16 C 44,31 56,31 70,16" fill="none" stroke="#525252" stroke-width="1.35"/>
-                                    <path d="M 0,16 C 14,31 26,31 35,16 C 44,1 56,1 70,16" fill="none" stroke="#525252" stroke-width="1.35"/>
-                                    <path d="M 0,16 C 14,5.5 26,5.5 35,16 C 44,26.5 56,26.5 70,16" fill="none" stroke="#737373" stroke-width="0.9"/>
-                                    <path d="M 0,16 C 14,26.5 26,26.5 35,16 C 44,5.5 56,5.5 70,16" fill="none" stroke="#737373" stroke-width="0.9"/>
-                                    <ellipse cx="17.5" cy="16" rx="6.5" ry="3.2" fill="#ffffff" stroke="#525252" stroke-width="1"/>
-                                    <circle cx="17.5" cy="16" r="1.4" fill="#525252"/>
-                                    <ellipse cx="52.5" cy="16" rx="6.5" ry="3.2" fill="#ffffff" stroke="#525252" stroke-width="1"/>
-                                    <circle cx="52.5" cy="16" r="1.4" fill="#525252"/>
-                                    <circle cx="35" cy="16" r="3.4" fill="#ffffff" stroke="#404040" stroke-width="1.1"/>
-                                    <circle cx="0" cy="16" r="3.4" fill="#ffffff" stroke="#404040" stroke-width="1.1"/>
-                                </g>
-                                <!-- Canto externo roseta quadrada -->
-                                <g id="guilCornerOuter">
-                                    <rect x="0" y="0" width="36" height="36" fill="#ffffff" stroke="#404040" stroke-width="1.4"/>
-                                    <rect x="4" y="4" width="28" height="28" fill="none" stroke="#666666" stroke-width="0.9"/>
-                                    <circle cx="18" cy="18" r="9.5" fill="none" stroke="#525252" stroke-width="1.2"/>
-                                    <path d="M18,5 L21.5,14.5 L31,18 L21.5,21.5 L18,31 L14.5,21.5 L5,18 L14.5,14.5 Z" fill="none" stroke="#404040" stroke-width="1.1"/>
-                                    <circle cx="18" cy="18" r="3.2" fill="#ffffff" stroke="#404040" stroke-width="1.1"/>
-                                </g>
-                                <!-- Canto interno geométrico grego (54x54) -->
-                                <g id="innerCornerL">
-                                    <rect x="0" y="0" width="54" height="54" fill="#ffffff" stroke="#555555" stroke-width="1.8"/>
-                                    <path d="M 6,54 L 6,6 L 54,6" fill="none" stroke="#555555" stroke-width="2.2"/>
-                                    <path d="M 14,54 L 14,14 L 54,14" fill="none" stroke="#555555" stroke-width="2.2"/>
-                                    <path d="M 22,54 L 22,22 L 54,22" fill="none" stroke="#555555" stroke-width="2.2"/>
-                                    <path d="M 30,54 L 30,30 L 54,30" fill="none" stroke="#555555" stroke-width="2.2"/>
-                                    <path d="M 6,36 L 36,36 L 36,6" fill="none" stroke="#555555" stroke-width="1.8"/>
-                                    <path d="M 14,44 L 44,44 L 44,14" fill="none" stroke="#555555" stroke-width="1.8"/>
-                                </g>
-                            </defs>
+                        <!-- CABEÇALHO ESCOLA -->
+                        <div class="cert-field-abs f-escola-hdr" id="prev_escola">E. E. DONA VENERANDA MARTINS SIQUEIRA</div>
+                        <div class="cert-field-abs f-end1" id="prev_end1">Endereço:R. Girlane Simões - Jardim Mercedes,</div>
+                        <div class="cert-field-abs f-end2" id="prev_end2">Campinas - SP, 13056-660</div>
+                        <div class="cert-field-abs f-lei" id="prev_lei">Lei nº 9394 de 07/10/1996 C.E.C. 10/12/1996 D.O 20/12/1996</div>
 
-                            <!-- Linhas de contorno externo da borda guillochê -->
-                            <rect x="13" y="13" width="1174" height="822" fill="none" stroke="#525252" stroke-width="1.1"/>
-                            <rect x="49" y="49" width="1102" height="750" fill="none" stroke="#525252" stroke-width="1.1"/>
+                        <!-- CARIMBO SUPERIOR DIREITO INCLINADO -->
+                        <div class="cert-field-abs f-stamp-right">
+                            <div id="prev_stamp_r1">E.E. Brasília Castanho de Oliveira Dona</div>
+                            <div id="prev_stamp_r2">Criação decreto nº2809, D.O 12/01/98</div>
+                            <div id="prev_stamp_r3">Autorização SEC 1169611, LEI nº9394/96</div>
+                            <div id="prev_stamp_r4">Publicado em D.O nº1147 20/12/00</div>
+                        </div>
 
-                            <!-- Faixas guillochê (preenchidas via JS com exact count para encaixe perfeito nos cantos) -->
-                            <g id="guillochePaths"></g>
+                        <!-- NOME DO ALUNO EM DESTAQUE -->
+                        <div class="cert-field-abs f-aluno-hero" id="prev_aluno_hero">ANDREA LUCIANE BARBIERO</div>
 
-                            <!-- 4 Cantos externos roseta -->
-                            <use href="#guilCornerOuter" x="13" y="13"/>
-                            <use href="#guilCornerOuter" x="1151" y="13"/>
-                            <use href="#guilCornerOuter" x="13" y="799"/>
-                            <use href="#guilCornerOuter" x="1151" y="799"/>
+                        <!-- CORPO DO TEXTO OFICIAL (4 LINHAS EXATAS) -->
+                        <div class="cert-field-abs f-body-1">
+                            <span>O DIRETOR(A) DA, no uso de suas atribuições legais, confere presente</span>
+                            <span style="display:inline-flex; gap:14px; align-items:baseline;">
+                                <strong class="cb" id="prev_escola_body">E. E. DONA VENERANDA MARTINS SIQUEIRA</strong>
+                                <strong class="cb">CERTIFICADO</strong>
+                            </span>
+                        </div>
 
-                            <!-- Moldura dupla interna -->
-                            <rect x="61" y="61" width="1078" height="726" fill="none" stroke="#666666" stroke-width="3.2"/>
-                            <rect x="67" y="67" width="1066" height="714" fill="none" stroke="#666666" stroke-width="1.5"/>
+                        <div class="cert-field-abs f-body-2">
+                            <span>a <strong class="cb" id="prev_aluno_body">ANDREA LUCIANE BARBIERO</strong> , nascido (a) em <strong class="cb" id="prev_nasc">15 DE MAIO DE 1971</strong> , com o RG : <strong class="cb" id="prev_rg">24.292.891-2</strong> tendo em vista há ver concluído o <strong class="cb" id="prev_grau">ENSINO MÉDIO</strong></span>
+                        </div>
 
-                            <!-- 4 Cantos internos geométricos -->
-                            <use href="#innerCornerL" transform="translate(61, 61)"/>
-                            <use href="#innerCornerL" transform="translate(1139, 61) scale(-1, 1)"/>
-                            <use href="#innerCornerL" transform="translate(61, 787) scale(1, -1)"/>
-                            <use href="#innerCornerL" transform="translate(1139, 787) scale(-1, -1)"/>
-                        </svg>
+                        <div class="cert-field-abs f-body-3">
+                            no ano de &nbsp;<strong class="cb" id="prev_ano">2018</strong>, para poder gozar de todos os direitos, regalias e prerrogativas concedidos a este título pelas leis do país
+                        </div>
 
-                        <!-- 2. MARCA D'ÁGUA BRASÃO DO ESTADO DE SÃO PAULO (VETOR FIEL À IMAGEM) -->
-                        <svg class="cert-watermark-sp" viewBox="0 0 600 560" xmlns="http://www.w3.org/2000/svg">
-                            <!-- Bandeiras paulistas cruzadas ao fundo -->
-                            <g opacity="0.72">
-                                <polygon points="90,115 265,165 250,245 75,205" fill="#1e293b"/>
-                                <polygon points="86,133 262,179 258,195 82,149" fill="#ffffff"/>
-                                <polygon points="80,165 256,211 252,226 76,180" fill="#ffffff"/>
-                                <polygon points="90,115 152,132 142,175 80,158" fill="#dc2626"/>
-                                <polygon points="510,115 335,165 350,245 525,205" fill="#1e293b"/>
-                                <polygon points="514,133 338,179 342,195 518,149" fill="#ffffff"/>
-                                <polygon points="520,165 344,211 348,226 524,180" fill="#ffffff"/>
-                                <polygon points="510,115 448,132 458,175 520,158" fill="#dc2626"/>
-                                <!-- Mastros das bandeiras -->
-                                <line x1="88" y1="95" x2="265" y2="395" stroke="#9ca3af" stroke-width="7" stroke-linecap="round"/>
-                                <line x1="512" y1="95" x2="335" y2="395" stroke="#9ca3af" stroke-width="7" stroke-linecap="round"/>
-                            </g>
+                        <div class="cert-field-abs f-body-4" id="prev_data_local">Campinas - SP, 16 de DEZEMBRO de 2018</div>
 
-                            <!-- Estrela superior vermelha e louros -->
-                            <polygon points="300,32 315,74 360,74 324,100 338,142 300,116 262,142 276,100 240,74 285,74" fill="#dc2626" stroke="#991b1b" stroke-width="2"/>
-                            <path d="M235,130 Q268,95 300,98 Q332,95 365,130" fill="none" stroke="#15803d" stroke-width="10" stroke-linecap="round" opacity="0.55"/>
+                        <!-- RODAPÉ: SECRETÁRIO GERAL -->
+                        <img src="assets/cert_em_sig_sec.png" alt="Assinatura Secretário" class="cert-field-abs f-sig-sec-img" id="prev_sec_sig_img">
+                        <div class="cert-field-abs f-sig-sec-line"></div>
+                        <div class="cert-field-abs f-sig-sec-txt">
+                            <div id="prev_sec_nome" style="text-transform:uppercase;">MARIA DE LOURDES OLIVEIRA</div>
+                            <div id="prev_sec_cargo" style="text-transform:uppercase;">SECRETÁRIO GERAL SEE 1827/96</div>
+                            <div id="prev_sec_rg">RG 75650000</div>
+                            <div id="prev_sec_mec">MEC 9884744/12</div>
+                        </div>
 
-                            <!-- Ramos laterais verdes (café / louro) -->
-                            <g fill="#16a34a" stroke="#14532d" stroke-width="1.5" opacity="0.82">
-                                <path d="M195,435 C120,375 110,245 170,165" fill="none" stroke="#15803d" stroke-width="8" stroke-linecap="round"/>
-                                <ellipse cx="145" cy="360" rx="18" ry="8" transform="rotate(-38 145 360)"/>
-                                <ellipse cx="132" cy="312" rx="19" ry="8" transform="rotate(-20 132 312)"/>
-                                <ellipse cx="135" cy="262" rx="19" ry="8" transform="rotate(8 135 262)"/>
-                                <ellipse cx="152" cy="212" rx="18" ry="8" transform="rotate(32 152 212)"/>
-                                <path d="M405,435 C480,375 490,245 430,165" fill="none" stroke="#15803d" stroke-width="8" stroke-linecap="round"/>
-                                <ellipse cx="455" cy="360" rx="18" ry="8" transform="rotate(38 455 360)"/>
-                                <ellipse cx="468" cy="312" rx="19" ry="8" transform="rotate(20 468 312)"/>
-                                <ellipse cx="465" cy="262" rx="19" ry="8" transform="rotate(-8 465 262)"/>
-                                <ellipse cx="448" cy="212" rx="18" ry="8" transform="rotate(-32 448 212)"/>
-                            </g>
-
-                            <!-- Escudo central SP -->
-                            <path d="M198,136 L402,136 L402,290 C402,368 354,415 300,444 C246,415 198,368 198,290 Z" fill="#dc2626" stroke="#64748b" stroke-width="7"/>
-                            <!-- Espada vertical central -->
-                            <polygon points="300,148 314,175 310,370 290,370 286,175" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
-                            <rect x="268" y="366" width="64" height="10" rx="4" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2"/>
-                            <rect x="294" y="376" width="12" height="30" rx="3" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2"/>
-                            <!-- Letras S P -->
-                            <text x="242" y="290" text-anchor="middle" font-family="Georgia, serif" font-size="96" font-weight="700" fill="#ffffff">S</text>
-                            <text x="358" y="290" text-anchor="middle" font-family="Georgia, serif" font-size="96" font-weight="700" fill="#ffffff">P</text>
-
-                            <!-- Faixa inferior PRO BRASILIA FIANT EXIMIA -->
-                            <path d="M98,430 Q300,484 502,430 L514,472 Q300,526 86,472 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="3"/>
-                            <path id="spBannerArc" d="M108,464 Q300,516 492,464" fill="none"/>
-                            <text font-family="Montserrat, Arial, sans-serif" font-size="16" font-weight="800" fill="#0369a1" letter-spacing="2">
-                                <textPath href="#spBannerArc" startOffset="50%" text-anchor="middle">PRO BRASILIA FIANT EXIMIA</textPath>
-                            </text>
-                        </svg>
-
-                        <!-- 3. CONTEÚDO PRINCIPAL -->
-                        <div class="cert-content-layer">
-
-                            <!-- TOPO -->
-                            <div class="cert-header-area">
-                                <!-- Selo Circular República P&B (Esquerda) -->
-                                <svg class="cert-selo-pb" viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
-                                    <circle cx="90" cy="90" r="82" fill="#ffffff" stroke="#18181b" stroke-width="3"/>
-                                    <circle cx="90" cy="90" r="76" fill="none" stroke="#18181b" stroke-width="1"/>
-                                    <circle cx="90" cy="90" r="50" fill="none" stroke="#18181b" stroke-width="2"/>
-                                    <!-- Arco circular para o texto REPÚBLICA FEDERATIVA DO BRASIL -->
-                                    <defs>
-                                        <path id="sealArcTop" d="M 32,120 A 65,65 0 1,1 148,120"/>
-                                        <path id="sealArcBot" d="M 30,118 A 66,66 0 0,0 150,118"/>
-                                    </defs>
-                                    <text font-family="Montserrat, Arial, sans-serif" font-size="10.2" font-weight="800" fill="#18181b" letter-spacing="0.9">
-                                        <textPath href="#sealArcTop" startOffset="50%" text-anchor="middle">REPÚBLICA FEDERATIVA DO</textPath>
-                                    </text>
-                                    <text font-family="Montserrat, Arial, sans-serif" font-size="11.8" font-weight="800" fill="#18181b" letter-spacing="2.8">
-                                        <textPath href="#sealArcBot" startOffset="50%" text-anchor="middle">BRASIL</textPath>
-                                    </text>
-                                    <!-- Esfera interna e faixa Ordem e Progresso -->
-                                    <circle cx="90" cy="90" r="46" fill="#ffffff"/>
-                                    <path d="M 43,83 Q 92,72 137,93 L 135,103 Q 90,82 45,93 Z" fill="#ffffff" stroke="#18181b" stroke-width="1.6"/>
-                                    <text x="90" y="90" text-anchor="middle" transform="rotate(8 90 90)" font-family="Montserrat, Arial, sans-serif" font-size="5.6" font-weight="800" fill="#18181b" letter-spacing="0.4">ORDEM E PROGRESSO</text>
-                                    <!-- Estrelas Cruzeiro do Sul e constelações em P&B -->
-                                    <g fill="#18181b">
-                                        <polygon points="103,64 104.5,68 108.5,68 105.2,70.3 106.5,74 103,71.7 99.5,74 100.8,70.3 97.5,68 101.5,68"/>
-                                        <circle cx="66" cy="70" r="1.8"/><circle cx="78" cy="63" r="1.6"/><circle cx="118" cy="74" r="1.6"/>
-                                        <circle cx="62" cy="103" r="1.8"/><circle cx="74" cy="112" r="2.2"/><circle cx="88" cy="108" r="2.1"/>
-                                        <circle cx="96" cy="119" r="2.4"/><circle cx="105" cy="107" r="1.9"/><circle cx="89" cy="126" r="1.5"/>
-                                        <circle cx="115" cy="115" r="2"/><circle cx="124" cy="106" r="1.6"/><circle cx="90" cy="133" r="1.4"/>
-                                    </g>
-                                </svg>
-
-                                <!-- Bloco Central da Escola e Governo Federal -->
-                                <div class="cert-school-center">
-                                    <div class="cert-school-name" id="prev_escola">E. E. DONA VENERANDA MARTINS SIQUEIRA</div>
-                                    <div class="cert-school-addr" id="prev_end1">Endereço:R. Girlane Simões - Jardim Mercedes,</div>
-                                    <div class="cert-school-addr" id="prev_end2">Campinas - SP, 13056-660</div>
-                                    <div class="cert-school-lei" id="prev_lei">Lei nº 9394 de 07/10/1996 C.E.C. 10/12/1996 D.O 20/12/1996</div>
-                                    <div class="cert-header-rule"></div>
-
-                                    <div class="cert-gov-row">
-                                        <img src="assets/brasao_republica.svg" alt="Brasão da República" class="cert-brasao-gov">
-                                        <div class="cert-gov-text">
-                                            <div class="cert-gov-title" id="prev_gov1">GOVERNO FEDERAL</div>
-                                            <div class="cert-gov-sub1" id="prev_gov2">Ministério da Educação</div>
-                                            <div class="cert-gov-sub2" id="prev_gov3">Secretaría de Educação</div>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Carimbo Escolar Superior Direito Inclinado -->
-                                <div class="cert-stamp-right">
-                                    <div id="prev_stamp_r1">E.E. Brasília Castanho de Oliveira Dona</div>
-                                    <div id="prev_stamp_r2">Criação decreto nº2809, D.O 12/01/98</div>
-                                    <div id="prev_stamp_r3">Autorização SEC 1169611, LEI nº9394/96</div>
-                                    <div id="prev_stamp_r4">Publicado em D.O nº1147 20/12/00</div>
-                                </div>
+                        <!-- RODAPÉ CENTRO: CARIMBO MEC INCLINADO -->
+                        <div class="cert-field-abs f-stamp-mec">
+                            <div class="f-mec-title">MEC</div>
+                            <div class="f-mec-sub">
+                                <div>Autorizado pelo Ministério da Educação</div>
+                                <div id="prev_mec_seb">SEB 738329/ 2008</div>
+                                <div>Autorizado pela Secretaria de Educação</div>
+                                <div id="prev_mec_see">SEE 98483/ 2008</div>
                             </div>
+                        </div>
 
-                            <!-- BLOCO CENTRAL: NOME + TÍTULO -->
-                            <div class="cert-title-area">
-                                <div class="cert-student-hero" id="prev_aluno_hero">ANDREA LUCIANE BARBIERO</div>
-                                <div class="cert-doc-heading">CERTIFICADO DE CONCLUSÃO DE ENSINO MÉDIO</div>
-                            </div>
-
-                            <!-- CORPO DO TEXTO OFICIAL -->
-                            <div class="cert-body-area">
-                                <div class="cert-body-line1">
-                                    <span>O DIRETOR(A) DA, no uso de suas atribuições legais, confere presente</span>
-                                    <span class="cert-b" id="prev_escola_body">E. E. DONA VENERANDA MARTINS SIQUEIRA</span>
-                                    <span class="cert-b">CERTIFICADO</span>
-                                </div>
-                                <div class="cert-body-line2">
-                                    <span>a <strong class="cert-b" id="prev_aluno_body">ANDREA LUCIANE BARBIERO</strong> , nascido (a) em <strong class="cert-b" id="prev_nasc">15 DE MAIO DE 1971</strong> , com o RG : <strong class="cert-b" id="prev_rg">24.292.891-2</strong> tendo em vista haver concluído o <strong class="cert-b" id="prev_grau">ENSINO MÉDIO</strong></span>
-                                </div>
-                                <div class="cert-body-line3">
-                                    no ano de &nbsp;<strong class="cert-b" id="prev_ano">2018</strong>, para poder gozar de todos os direitos, regalias e prerrogativas concedidos a este título pelas leis do país
-                                </div>
-                                <div class="cert-body-date" id="prev_data_local">Campinas - SP, 16 de DEZEMBRO de 2018</div>
-                            </div>
-
-                            <!-- RODAPÉ: SECRETÁRIO + CARIMBO MEC + DIRETOR -->
-                            <div class="cert-footer-area">
-                                <!-- Secretário Geral -->
-                                <div class="cert-sig-col">
-                                    <div class="cert-sig-img-wrap">
-                                        <img id="prev_sec_sig_img" class="cert-sig-img" alt="Assinatura Secretário">
-                                    </div>
-                                    <div class="cert-sig-line"></div>
-                                    <div class="cert-sig-meta">
-                                        <div class="cert-sig-name" id="prev_sec_nome">MARIA DE LOURDES OLIVEIRA</div>
-                                        <div id="prev_sec_cargo">SECRETÁRIO GERAL SEE 1827/96</div>
-                                        <div id="prev_sec_rg">RG 75650000</div>
-                                        <div id="prev_sec_mec">MEC 9884744/12</div>
-                                    </div>
-                                </div>
-
-                                <!-- Carimbo MEC Central Inclinado -->
-                                <div class="cert-stamp-mec">
-                                    <div class="cert-mec-logo">MEC</div>
-                                    <div class="cert-mec-lines">
-                                        <div>Autorizado pelo Ministério da Educação</div>
-                                        <div id="prev_mec_seb">SEB 738329/ 2008</div>
-                                        <div>Autorizado pela Secretaria de Educação</div>
-                                        <div id="prev_mec_see">SEE 98483/ 2008</div>
-                                    </div>
-                                </div>
-
-                                <!-- Diretor Escolar -->
-                                <div class="cert-sig-col">
-                                    <div class="cert-sig-img-wrap">
-                                        <img id="prev_dir_sig_img" class="cert-sig-img" alt="Assinatura Diretor">
-                                    </div>
-                                    <div class="cert-sig-line"></div>
-                                    <div class="cert-sig-meta">
-                                        <div class="cert-sig-name" id="prev_dir_nome">ANTÔNIO FÁBIO COSTA DIAS</div>
-                                        <div id="prev_dir_cargo">DIRETOR ESCOLAR</div>
-                                        <div id="prev_dir_rg">RG 5075639 SEE 1357/88</div>
-                                        <div id="prev_dir_mec">MEC 98278454/92</div>
-                                    </div>
-                                </div>
-                            </div>
+                        <!-- RODAPÉ DIREITO: DIRETOR ESCOLAR -->
+                        <img src="assets/cert_em_sig_dir.png" alt="Assinatura Diretor" class="cert-field-abs f-sig-dir-img" id="prev_dir_sig_img">
+                        <div class="cert-field-abs f-sig-dir-line"></div>
+                        <div class="cert-field-abs f-sig-dir-txt">
+                            <div id="prev_dir_nome" style="text-transform:uppercase;">ANTÔNIO FÁBIO COSTA DIAS</div>
+                            <div id="prev_dir_cargo" style="text-transform:uppercase;">DIRETOR ESCOLAR</div>
+                            <div id="prev_dir_rg">RG 5075639 SEE 1357/88</div>
+                            <div id="prev_dir_mec">MEC 98278454/92</div>
                         </div>
 
                         <!-- Marca d'água preview dev (removida automaticamente ao gerar o PDF) -->
@@ -1072,7 +814,8 @@
 
     <script>
         let currentZoom = 0.72;
-        const sigStylesState = { sec: 0, dir: 1 };
+        // 0 = rubrica original extraída do modelo; 1..3 = variações manuscritas personalizadas
+        const sigStylesState = { sec: 0, dir: 0 };
 
         const CERT_DEFAULTS = {
             inp_escola: 'E. E. DONA VENERANDA MARTINS SIQUEIRA',
@@ -1085,9 +828,6 @@
             inp_grau: 'ENSINO MÉDIO',
             inp_ano: '2018',
             inp_data_local: 'Campinas - SP, 16 de DEZEMBRO de 2018',
-            inp_gov1: 'GOVERNO FEDERAL',
-            inp_gov2: 'Ministério da Educação',
-            inp_gov3: 'Secretaría de Educação',
             inp_stamp_r1: 'E.E. Brasília Castanho de Oliveira Dona',
             inp_stamp_r2: 'Criação decreto nº2809, D.O 12/01/98',
             inp_stamp_r3: 'Autorização SEC 1169611, LEI nº9394/96',
@@ -1106,131 +846,86 @@
             inp_dir_sig_txt: 'Antonio F'
         };
 
-        function renderGuillochePerimeter() {
-            const g = document.getElementById('guillochePaths');
-            if (!g) return;
-            const SVG_NS = 'http://www.w3.org/2000/svg';
-            g.innerHTML = '';
-
-            // Topo e Base: x de 49 até 1151 => 1102px -> 16 módulos esticados exatamente
-            const hSpan = 1102;
-            const hCount = 16;
-            const hScaleX = (hSpan / hCount) / 70;
-            for (let i = 0; i < hCount; i++) {
-                const x = 49 + i * (hSpan / hCount);
-                const uTop = document.createElementNS(SVG_NS, 'use');
-                uTop.setAttribute('href', '#guilH');
-                uTop.setAttribute('transform', `translate(${x.toFixed(2)}, 15) scale(${hScaleX.toFixed(4)}, 1)`);
-                g.appendChild(uTop);
-
-                const uBot = document.createElementNS(SVG_NS, 'use');
-                uBot.setAttribute('href', '#guilH');
-                uBot.setAttribute('transform', `translate(${x.toFixed(2)}, 801) scale(${hScaleX.toFixed(4)}, 1)`);
-                g.appendChild(uBot);
-            }
-
-            // Esquerda e Direita: y de 49 até 799 => 750px -> 11 módulos verticais
-            const vSpan = 750;
-            const vCount = 11;
-            const vScaleX = (vSpan / vCount) / 70;
-            for (let i = 0; i < vCount; i++) {
-                const y = 49 + i * (vSpan / vCount);
-                const uLeft = document.createElementNS(SVG_NS, 'use');
-                uLeft.setAttribute('href', '#guilH');
-                uLeft.setAttribute('transform', `translate(47, ${y.toFixed(2)}) rotate(90) scale(${vScaleX.toFixed(4)}, 1)`);
-                g.appendChild(uLeft);
-
-                const uRight = document.createElementNS(SVG_NS, 'use');
-                uRight.setAttribute('href', '#guilH');
-                uRight.setAttribute('transform', `translate(1185, ${y.toFixed(2)}) rotate(90) scale(${vScaleX.toFixed(4)}, 1)`);
-                g.appendChild(uRight);
-            }
-        }
-
-        function drawRealisticSignature(text, variant) {
+        function drawCustomSignature(text, variant) {
             const c = document.createElement('canvas');
             c.width = 440;
-            c.height = 110;
+            c.height = 120;
             const ctx = c.getContext('2d');
             ctx.clearRect(0, 0, c.width, c.height);
 
             const txt = String(text || 'Assinatura').trim() || 'Assinatura';
-            const styleMode = variant % 3;
-            ctx.strokeStyle = '#3f3f46';
-            ctx.fillStyle = '#3f3f46';
+            const mode = variant % 3;
+            ctx.strokeStyle = '#3f444a';
+            ctx.fillStyle = '#3f444a';
             ctx.lineCap = 'round';
             ctx.lineJoin = 'round';
 
-            if (styleMode === 0) {
-                // Traço cursivo fino + laço lateral sobre a linha (estilo Secretário da imagem)
-                ctx.save();
+            if (mode === 1) {
                 ctx.font = "600 42px 'Great Vibes', 'Alex Brush', 'Dancing Script', cursive";
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(txt, 220, 56);
-                ctx.restore();
-
-                ctx.lineWidth = 2.0;
+                ctx.fillText(txt, 220, 62);
+                ctx.lineWidth = 1.9;
                 ctx.beginPath();
-                ctx.moveTo(48, 66);
-                ctx.bezierCurveTo(105, 36, 175, 20, 240, 44);
-                ctx.bezierCurveTo(288, 62, 338, 72, 390, 52);
+                ctx.moveTo(56, 76);
+                ctx.bezierCurveTo(118, 42, 185, 28, 248, 52);
+                ctx.bezierCurveTo(295, 68, 340, 76, 390, 56);
                 ctx.stroke();
-
-                ctx.lineWidth = 1.6;
-                ctx.beginPath();
-                ctx.moveTo(64, 78);
-                ctx.quadraticCurveTo(220, 74, 382, 72);
-                ctx.stroke();
-            } else if (styleMode === 1) {
-                // Rubrica enrolada compacta (estilo Diretor da imagem)
-                ctx.save();
-                ctx.font = "700 44px 'Dancing Script', 'Allura', cursive";
+            } else if (mode === 2) {
+                ctx.font = "700 44px 'Dancing Script', cursive";
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText(txt.split(/\s+/)[0] || txt, 215, 54);
-                ctx.restore();
-
-                ctx.lineWidth = 2.1;
+                ctx.fillText(txt.split(/\s+/)[0] || txt, 215, 58);
+                ctx.lineWidth = 2.0;
                 ctx.beginPath();
-                ctx.moveTo(100, 74);
-                ctx.bezierCurveTo(125, 22, 188, 18, 198, 56);
-                ctx.bezierCurveTo(205, 86, 250, 86, 265, 42);
-                ctx.bezierCurveTo(280, 12, 335, 30, 325, 64);
-                ctx.bezierCurveTo(318, 88, 165, 92, 118, 84);
+                ctx.moveTo(100, 82);
+                ctx.bezierCurveTo(130, 24, 192, 22, 200, 62);
+                ctx.bezierCurveTo(210, 92, 252, 88, 268, 44);
+                ctx.bezierCurveTo(286, 16, 336, 36, 326, 68);
+                ctx.bezierCurveTo(318, 92, 170, 96, 122, 88);
                 ctx.stroke();
             } else {
-                // Rubrica rápida inclinada
                 ctx.save();
-                ctx.translate(220, 54);
+                ctx.translate(220, 58);
                 ctx.rotate(-0.07);
                 ctx.font = "700 40px 'Caveat', 'Alex Brush', cursive";
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 ctx.fillText(txt, 0, 0);
                 ctx.restore();
-
                 ctx.lineWidth = 1.9;
                 ctx.beginPath();
-                ctx.moveTo(80, 76);
-                ctx.bezierCurveTo(160, 62, 270, 58, 368, 68);
+                ctx.moveTo(80, 82);
+                ctx.bezierCurveTo(160, 66, 270, 62, 368, 72);
                 ctx.stroke();
             }
-
             return c.toDataURL('image/png');
         }
 
         function refreshSignatures() {
             const secImg = document.getElementById('prev_sec_sig_img');
             const dirImg = document.getElementById('prev_dir_sig_img');
-            const secTxt = document.getElementById('inp_sec_sig_txt')?.value || 'Daniel Silva';
-            const dirTxt = document.getElementById('inp_dir_sig_txt')?.value || 'Antonio F';
-            if (secImg) secImg.src = drawRealisticSignature(secTxt, sigStylesState.sec);
-            if (dirImg) dirImg.src = drawRealisticSignature(dirTxt, sigStylesState.dir);
+            const secTxt = (document.getElementById('inp_sec_sig_txt')?.value || '').trim();
+            const dirTxt = (document.getElementById('inp_dir_sig_txt')?.value || '').trim();
+
+            if (secImg) {
+                if (sigStylesState.sec === 0 && secTxt === CERT_DEFAULTS.inp_sec_sig_txt) {
+                    secImg.src = 'assets/cert_em_sig_sec.png';
+                } else {
+                    secImg.src = drawCustomSignature(secTxt || 'Assinatura', Math.max(1, sigStylesState.sec));
+                }
+            }
+            if (dirImg) {
+                if (sigStylesState.dir === 0 && dirTxt === CERT_DEFAULTS.inp_dir_sig_txt) {
+                    dirImg.src = 'assets/cert_em_sig_dir.png';
+                } else {
+                    dirImg.src = drawCustomSignature(dirTxt || 'Assinatura', Math.max(1, sigStylesState.dir));
+                }
+            }
         }
 
         function cycleSigStyle(role) {
-            sigStylesState[role] = (sigStylesState[role] + 1) % 3;
+            sigStylesState[role] = (sigStylesState[role] + 1) % 4;
             refreshSignatures();
         }
 
@@ -1246,10 +941,6 @@
             set('prev_end1', gv('inp_end1'));
             set('prev_end2', gv('inp_end2'));
             set('prev_lei', gv('inp_lei'));
-
-            set('prev_gov1', gv('inp_gov1'));
-            set('prev_gov2', gv('inp_gov2'));
-            set('prev_gov3', gv('inp_gov3'));
 
             set('prev_stamp_r1', gv('inp_stamp_r1'));
             set('prev_stamp_r2', gv('inp_stamp_r2'));
@@ -1286,7 +977,7 @@
                 if (el) el.value = val;
             });
             sigStylesState.sec = 0;
-            sigStylesState.dir = 1;
+            sigStylesState.dir = 0;
             syncCertFields();
         }
 
@@ -1295,7 +986,7 @@
             const lbl = document.getElementById('zoomValText');
             if (w) {
                 w.style.transform = `scale(${currentZoom})`;
-                w.style.height = `${Math.round(848 * currentZoom)}px`;
+                w.style.height = `${Math.round(850 * currentZoom)}px`;
             }
             if (lbl) lbl.textContent = `${Math.round(currentZoom * 100)}%`;
         }
@@ -1338,7 +1029,7 @@
                 if (wm) wm.remove();
 
                 const hiddenHost = document.createElement('div');
-                hiddenHost.style.cssText = 'position:fixed; left:-99999px; top:0; width:1200px; height:848px; background:#ffffff; z-index:-99999;';
+                hiddenHost.style.cssText = 'position:fixed; left:-99999px; top:0; width:1200px; height:850px; background:#ffffff; z-index:-99999;';
                 hiddenHost.appendChild(clone);
                 document.body.appendChild(hiddenHost);
 
@@ -1351,9 +1042,9 @@
                     backgroundColor: '#ffffff',
                     logging: false,
                     width: 1200,
-                    height: 848,
+                    height: 850,
                     windowWidth: 1200,
-                    windowHeight: 848
+                    windowHeight: 850
                 });
                 hiddenHost.remove();
 
@@ -1363,12 +1054,12 @@
                 const pdf = new JsPDF({
                     orientation: 'landscape',
                     unit: 'px',
-                    format: [1200, 848],
+                    format: [1200, 850],
                     hotfixes: ['px_scaling']
                 });
 
                 const imgData = canvas.toDataURL('image/png');
-                pdf.addImage(imgData, 'PNG', 0, 0, 1200, 848, undefined, 'FAST');
+                pdf.addImage(imgData, 'PNG', 0, 0, 1200, 850, undefined, 'FAST');
 
                 const alunoSlug = (document.getElementById('inp_aluno')?.value || 'ALUNO')
                     .toUpperCase()
@@ -1377,7 +1068,6 @@
                 const fileName = `CERTIFICADO_ENSINO_MEDIO_${alunoSlug}.pdf`;
                 pdf.save(fileName);
 
-                // Salva registro local em modo dev
                 try {
                     const u = JSON.parse((localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user')) || '{}');
                     const email = (u.email || 'admin').toLowerCase().trim();
@@ -1404,7 +1094,6 @@
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            renderGuillochePerimeter();
             fitZoom();
             Object.keys(CERT_DEFAULTS).forEach(id => {
                 const el = document.getElementById(id);
