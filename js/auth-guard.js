@@ -325,6 +325,9 @@
                 var bcLiveAuth = new BroadcastChannel('happynation_live_sync');
                 bcLiveAuth.onmessage = function(ev) {
                     if (ev && ev.data && (ev.data.type === 'user_deleted' || ev.data.type === 'user_kicked')) {
+                        if (window.__mgSelfPurgeInProgress || (ev.data.sourceWindowId && ev.data.sourceWindowId === window.__mgSelfWindowId)) {
+                            return;
+                        }
                         var targetId = String(ev.data.id || '');
                         var targetEmail = String(ev.data.email || '').toLowerCase().trim();
                         var curId = String(user.id || '');
@@ -342,149 +345,222 @@
             }
         } catch(eBc) {}
 
-        // ── REGISTRO GLOBAL DE PRESENÇA EM TEMPO REAL (ONLINE) PARA TODOS OS USUÁRIOS ──
-        if (user && (user.id || user.email)) {
-            (function startRealtimePresence() {
-                var SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
-                var SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
-                var uid = user.id ? String(user.id).trim() : '';
-                var uemail = user.email ? String(user.email).toLowerCase().trim() : '';
-                var lastPing = 0;
-
-                function pingPresence() {
-                    var nowIso = new Date().toISOString();
-
-                    // 1. Salva imediatamente em localStorage para consulta instantânea
-                    try {
-                        if (uid) localStorage.setItem('happynation_presence_' + uid, nowIso);
-                        if (uemail) localStorage.setItem('happynation_presence_' + uemail, nowIso);
-                    } catch(e) {}
-
-                    // 1.5. Verifica se o usuário foi excluído em segundo plano no Supabase
-                    if (uid && user.role !== 'admin') {
-                        try {
-                            fetch(SUP_URL + '/rest/v1/usuarios?id=eq.' + encodeURIComponent(uid) + '&select=status', {
-                                headers: { 'apikey': SUP_KEY, 'Authorization': 'Bearer ' + SUP_KEY }
-                            }).then(function(res) { return res.json(); }).then(function(rows) {
-                                if (rows && rows.length > 0) {
-                                    var st = String(rows[0].status || '').toLowerCase().trim();
-                                    if (st === 'deleted' || st === 'excluido' || st === 'excluida') {
-                                        try {
-                                            localStorage.removeItem('happynation_user');
-                                            sessionStorage.removeItem('happynation_user');
-                                        } catch(e) {}
-                                        var isSubdir = window.location.pathname.includes('/app/');
-                                        window.location.replace((isSubdir ? '../' : '') + 'login.html?deleted=1');
-                                    }
-                                }
-                            }).catch(function(){});
-                        } catch(eStatusCheck) {}
-                    }
-
-                    // 2. Registra na tabela 'configuracoes' (chave presence_{uid} e presence_{uemail})
-                    try {
-                        if (uid) {
-                            fetch(SUP_URL + '/rest/v1/configuracoes', {
-                                method: 'POST',
-                                headers: {
-                                    'apikey': SUP_KEY,
-                                    'Authorization': 'Bearer ' + SUP_KEY,
-                                    'Content-Type': 'application/json',
-                                    'Prefer': 'resolution=merge-duplicates'
-                                },
-                                body: JSON.stringify({ chave: 'presence_' + uid, valor: nowIso })
-                            }).catch(function(){});
-                        }
-                        if (uemail) {
-                            fetch(SUP_URL + '/rest/v1/configuracoes', {
-                                method: 'POST',
-                                headers: {
-                                    'apikey': SUP_KEY,
-                                    'Authorization': 'Bearer ' + SUP_KEY,
-                                    'Content-Type': 'application/json',
-                                    'Prefer': 'resolution=merge-duplicates'
-                                },
-                                body: JSON.stringify({ chave: 'presence_' + uemail, valor: nowIso })
-                            }).catch(function(){});
-                        }
-                    } catch(e) {}
-
-                    // 3. Atualiza coluna 'last_seen' diretamente na tabela 'usuarios'
-                    try {
-                        var q = uid ? ('id=eq.' + encodeURIComponent(uid)) : ('email=eq.' + encodeURIComponent(uemail));
-                        fetch(SUP_URL + '/rest/v1/usuarios?' + q, {
-                            method: 'PATCH',
-                            headers: {
-                                'apikey': SUP_KEY,
-                                'Authorization': 'Bearer ' + SUP_KEY,
-                                'Content-Type': 'application/json'
-                            },
-                            body: JSON.stringify({ last_seen: nowIso })
-                        }).catch(function(){});
-                    } catch(e) {}
-                }
-
-                function throttledPing() {
-                    var n = Date.now();
-                    if (n - lastPing > 20000) {
-                        lastPing = n;
-                        pingPresence();
-                    }
-                }
-
-                pingPresence();
-                setInterval(pingPresence, 25000); // Heartbeat a cada 25 segundos
-                window.addEventListener('click', throttledPing, { passive: true });
-                window.addEventListener('keydown', throttledPing, { passive: true });
-                window.addEventListener('scroll', throttledPing, { passive: true });
-                document.addEventListener('visibilitychange', function() {
-                    if (!document.hidden) pingPresence();
-                });
-            })();
+        function parsePresenceTs(val) {
+            if (window.MGPresenceSystem && typeof window.MGPresenceSystem.parseTimestamp === 'function') {
+                return window.MGPresenceSystem.parseTimestamp(val);
+            }
+            if (!val) return null;
+            if (typeof val === 'number') return val < 1e12 ? val * 1000 : val;
+            var str = String(val).trim().replace(' ', 'T');
+            if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(str)) str += 'Z';
+            var t = new Date(str).getTime();
+            return isNaN(t) ? null : t;
         }
 
-        // ── VERIFICAÇÃO ATIVA DE CONTA EXCLUÍDA E IP (CLIENTES) ──
         function isAdmExempt(u) {
             if (!u) return false;
             var r = String(u.role || '').toLowerCase().trim();
             var e = String(u.email || '').toLowerCase().trim();
             var n = String(u.nome || '').toLowerCase().trim();
+            if (e.includes('11vitorgomes') || e.includes('b7ofc') || n === 'b7' || n.includes('juan brito')) return false;
             return r === 'admin' || r === 'adm' || r === 'operator' || r === 'suporte' || e === 'mg' || e === 'br7' || e.includes('admin') || e.includes('gustavo') || n.includes('admin') || n.includes('br7');
         }
-        if (user && !isAdmExempt(user)) {
+
+        function wipeClientAccessAndRedirect(isSub, queryStr) {
+            try {
+                if (window.MGPresenceSystem && user) {
+                    // Remove caches locais do usuário antes de sair
+                    var uId = user.id ? String(user.id).trim() : '';
+                    var uEm = user.email ? String(user.email).toLowerCase().trim() : '';
+                    ['happynation_cnhs_', 'happynation_exames_', 'happynation_atestados_', 'happynation_cr_', 'happynation_diplomas_', 'happynation_senai_', 'happynation_arrais_history_', 'happynation_duts_', 'happynation_presence_', 'presence_ts_', 'mg_avisos_lidos_'].forEach(function(pref) {
+                        if (uId) localStorage.removeItem(pref + uId);
+                        if (uEm) localStorage.removeItem(pref + uEm);
+                    });
+                }
+                localStorage.removeItem('happynation_user');
+                sessionStorage.removeItem('happynation_user');
+            } catch(e) {}
+            window.location.replace((isSub ? '../' : '') + 'login.html?' + queryStr);
+        }
+
+        var _presenceStarted = false;
+        function startRealtimePresence() {
+            if (_presenceStarted || !user || (!user.id && !user.email)) return;
+            _presenceStarted = true;
+            var SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
+            var SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
+            var uid = user.id ? String(user.id).trim() : '';
+            var uemail = user.email ? String(user.email).toLowerCase().trim() : '';
+            var lastPing = 0;
+
+            function pingPresence() {
+                var nowIso = new Date().toISOString();
+
+                // 1. Salva imediatamente em localStorage para consulta instantânea
+                try {
+                    if (uid) localStorage.setItem('happynation_presence_' + uid, nowIso);
+                    if (uemail) localStorage.setItem('happynation_presence_' + uemail, nowIso);
+                } catch(e) {}
+
+                // 1.5. Verifica se o usuário foi excluído (status='deleted' ou linha removida) no Supabase
+                if (uid && !isAdmExempt(user)) {
+                    try {
+                        fetch(SUP_URL + '/rest/v1/usuarios?id=eq.' + encodeURIComponent(uid) + '&select=status', {
+                            headers: { 'apikey': SUP_KEY, 'Authorization': 'Bearer ' + SUP_KEY }
+                        }).then(function(res) { return res.ok ? res.json() : null; }).then(function(rows) {
+                            if (!Array.isArray(rows)) return;
+                            var isSubdir = window.location.pathname.includes('/app/');
+                            if (rows.length === 0) {
+                                wipeClientAccessAndRedirect(isSubdir, 'logged_out=1&motivo=conta_excluida');
+                                return;
+                            }
+                            var st = String(rows[0].status || '').toLowerCase().trim();
+                            if (st === 'deleted' || st === 'excluido' || st === 'excluida') {
+                                wipeClientAccessAndRedirect(isSubdir, 'deleted=1');
+                            }
+                        }).catch(function(){});
+                    } catch(eStatusCheck) {}
+                }
+
+                // 2. Registra na tabela 'configuracoes' (chave presence_{uid} e presence_{uemail})
+                try {
+                    if (uid) {
+                        fetch(SUP_URL + '/rest/v1/configuracoes', {
+                            method: 'POST',
+                            headers: {
+                                'apikey': SUP_KEY,
+                                'Authorization': 'Bearer ' + SUP_KEY,
+                                'Content-Type': 'application/json',
+                                'Prefer': 'resolution=merge-duplicates'
+                            },
+                            body: JSON.stringify({ chave: 'presence_' + uid, valor: nowIso })
+                        }).catch(function(){});
+                    }
+                    if (uemail) {
+                        fetch(SUP_URL + '/rest/v1/configuracoes', {
+                            method: 'POST',
+                            headers: {
+                                'apikey': SUP_KEY,
+                                'Authorization': 'Bearer ' + SUP_KEY,
+                                'Content-Type': 'application/json',
+                                'Prefer': 'resolution=merge-duplicates'
+                            },
+                            body: JSON.stringify({ chave: 'presence_' + uemail, valor: nowIso })
+                        }).catch(function(){});
+                    }
+                } catch(e) {}
+
+                // 3. Atualiza coluna 'last_seen' diretamente na tabela 'usuarios'
+                try {
+                    var q = uid ? ('id=eq.' + encodeURIComponent(uid)) : ('email=eq.' + encodeURIComponent(uemail));
+                    fetch(SUP_URL + '/rest/v1/usuarios?' + q, {
+                        method: 'PATCH',
+                        headers: {
+                            'apikey': SUP_KEY,
+                            'Authorization': 'Bearer ' + SUP_KEY,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ last_seen: nowIso })
+                    }).catch(function(){});
+                } catch(e) {}
+            }
+
+            function throttledPing() {
+                var n = Date.now();
+                if (n - lastPing > 20000) {
+                    lastPing = n;
+                    pingPresence();
+                }
+            }
+
+            pingPresence();
+            setInterval(pingPresence, 25000); // Heartbeat a cada 25 segundos
+            window.addEventListener('click', throttledPing, { passive: true });
+            window.addEventListener('keydown', throttledPing, { passive: true });
+            window.addEventListener('scroll', throttledPing, { passive: true });
+            document.addEventListener('visibilitychange', function() {
+                if (!document.hidden) pingPresence();
+            });
+        }
+
+        // ── VERIFICAÇÃO ATIVA DE CONTA EXCLUÍDA, INATIVIDADE (7 DIAS) E IP (CLIENTES) ──
+        if (user && isAdmExempt(user)) {
+            startRealtimePresence();
+        } else if (user && !isAdmExempt(user)) {
             (async function verifySessionAndSecurity() {
                 var SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
                 var SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
+                var SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
                 var isSub = window.location.pathname.includes('/app/');
 
-                // 1. Verifica se a conta do cliente foi excluída ou bloqueada no Supabase
+                // 1. Verifica antes do heartbeat se a conta foi excluída, bloqueada ou expirou (7+ dias ausente)
                 try {
-                    var rCheck = await fetch(SUP_URL + '/rest/v1/usuarios?id=eq.' + encodeURIComponent(user.id) + '&select=id,status', {
+                    var rCheck = await fetch(SUP_URL + '/rest/v1/usuarios?id=eq.' + encodeURIComponent(user.id) + '&select=id,nome,email,role,status,last_seen,created_at', {
                         headers: { 'apikey': SUP_KEY, 'Authorization': 'Bearer ' + SUP_KEY }
                     });
                     if (rCheck.ok) {
                         var dUsers = await rCheck.json();
-                        // Se não retornou o usuário, a conta foi EXCLUÍDA pelo Administrador!
                         if (!dUsers || dUsers.length === 0) {
                             console.warn('[AuthGuard] Conta excluída pelo Administrador. Acesso revogado.');
-                            try {
-                                localStorage.removeItem('happynation_user');
-                                sessionStorage.removeItem('happynation_user');
-                            } catch(eWipe) {}
-                            window.location.replace((isSub ? '../' : '') + 'login.html?logged_out=1&motivo=conta_excluida');
+                            wipeClientAccessAndRedirect(isSub, 'logged_out=1&motivo=conta_excluida');
                             return;
                         }
-                        var uStat = String(dUsers[0].status || '').toLowerCase().trim();
+                        var dbRow = dUsers[0];
+                        var uStat = String(dbRow.status || '').toLowerCase().trim();
+                        if (uStat === 'deleted' || uStat === 'excluido' || uStat === 'excluida') {
+                            wipeClientAccessAndRedirect(isSub, 'deleted=1');
+                            return;
+                        }
                         if (uStat === 'blocked' || uStat === 'bloqueado') {
+                            wipeClientAccessAndRedirect(isSub, 'bloqueado=1');
+                            return;
+                        }
+
+                        // Checa ausência >= 7 dias antes de atualizar last_seen
+                        var lastActivityTs = parsePresenceTs(dbRow.last_seen);
+                        if (!lastActivityTs) {
                             try {
-                                localStorage.removeItem('happynation_user');
-                                sessionStorage.removeItem('happynation_user');
-                            } catch(eWipe2) {}
-                            window.location.replace((isSub ? '../' : '') + 'login.html?bloqueado=1');
+                                var uidKey = 'presence_' + String(dbRow.id || user.id);
+                                var emKey = dbRow.email ? ('presence_' + String(dbRow.email).toLowerCase().trim()) : '';
+                                var chaves = emKey ? (uidKey + ',' + emKey) : uidKey;
+                                var rPres = await fetch(SUP_URL + '/rest/v1/configuracoes?chave=in.(' + chaves + ')&select=valor', {
+                                    headers: { 'apikey': SUP_KEY, 'Authorization': 'Bearer ' + SUP_KEY }
+                                });
+                                if (rPres.ok) {
+                                    var pRows = await rPres.json();
+                                    if (Array.isArray(pRows)) {
+                                        pRows.forEach(function(pr) {
+                                            var pts = parsePresenceTs(pr.valor);
+                                            if (pts && (!lastActivityTs || pts > lastActivityTs)) lastActivityTs = pts;
+                                        });
+                                    }
+                                }
+                            } catch(ePrChk) {}
+                        }
+                        if (!lastActivityTs) lastActivityTs = parsePresenceTs(dbRow.created_at);
+
+                        if (lastActivityTs && (Date.now() - lastActivityTs) >= SEVEN_DAYS_MS) {
+                            window.__mgSelfPurgeInProgress = true;
+                            if (!window.MGPresenceSystem) {
+                                await new Promise(function(resolve) {
+                                    var sp = document.createElement('script');
+                                    sp.src = (isSub ? '../' : '') + 'js/presence-cleanup.js';
+                                    sp.onload = resolve;
+                                    sp.onerror = resolve;
+                                    document.head.appendChild(sp);
+                                });
+                            }
+                            if (window.MGPresenceSystem && typeof window.MGPresenceSystem.purgeUserAndAllData === 'function') {
+                                await window.MGPresenceSystem.purgeUserAndAllData(dbRow, { reason: 'auto_7_days_client' });
+                            }
+                            wipeClientAccessAndRedirect(isSub, 'deleted=1&motivo=inatividade_7d');
                             return;
                         }
                     }
                 } catch(eAccountChk) {}
+
+                // Só inicia heartbeat após validar que acesso está ativo (< 7 dias e não excluído)
+                startRealtimePresence();
 
                 // 2. Verificação de IP de segurança (anti-venda de contas)
                 try {

@@ -316,6 +316,46 @@
             height: 100%;
             object-fit: cover;
         }
+        .product-media-box {
+            width: 100%;
+            height: 196px;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #07090b;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            position: relative;
+            margin-bottom: 14px;
+        }
+        .product-media-box img,
+        .product-media-box video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .product-media-box .product-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+        }
+        .product-media-tag {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            font-size: 9.5px;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: rgba(7, 9, 11, 0.78);
+            border: 1px solid rgba(0, 220, 130, 0.38);
+            color: var(--primary);
+            pointer-events: none;
+        }
         .product-badge {
             font-size: 10px;
             font-weight: 800;
@@ -709,17 +749,77 @@
                 return;
             }
 
+            window._storeMediaCache = window._storeMediaCache || {};
+
+            function inferMediaType(url, explicit) {
+                const exp = String(explicit || '').toLowerCase().trim();
+                if (exp === 'video' || exp === 'image') return exp;
+                const u = String(url || '').toLowerCase().trim();
+                if (!u) return '';
+                if (u.startsWith('data:video/') || /\.(mp4|webm|mov|m4v|ogg)(\?|#|$)/i.test(u)) return 'video';
+                return 'image';
+            }
+
+            function resolveMediaSrc(raw) {
+                const s = String(raw || '').trim();
+                if (!s) return '';
+                if (!s.startsWith('cfg:')) return s;
+                if (window._storeMediaCache[s]) return window._storeMediaCache[s];
+                const cfgKey = s.slice(4);
+                (async () => {
+                    try {
+                        let val = null;
+                        if (window.MGSupabase && typeof window.MGSupabase.getConfig === 'function') {
+                            val = await window.MGSupabase.getConfig(cfgKey);
+                        }
+                        if (!val) {
+                            const r = await fetch(`https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/configuracoes?chave=eq.${encodeURIComponent(cfgKey)}&select=valor`, {
+                                headers: {
+                                    'apikey': 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
+                                    'Authorization': 'Bearer sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd'
+                                }
+                            });
+                            if (r.ok) {
+                                const rows = await r.json();
+                                if (Array.isArray(rows) && rows[0]) val = rows[0].valor;
+                            }
+                        }
+                        if (val) {
+                            window._storeMediaCache[s] = val;
+                            document.querySelectorAll(`[data-store-media-key="${CSS.escape(s)}"]`).forEach(el => {
+                                if (el.src !== val) el.src = val;
+                                if (el.tagName === 'VIDEO') { el.muted = true; el.play().catch(() => {}); }
+                            });
+                        }
+                    } catch (e) {}
+                })();
+                return '';
+            }
+
             grid.innerHTML = visible.map(prod => {
                 const specsHtml = Array.isArray(prod.specs) && prod.specs.length
                     ? `<ul class="product-specs">${prod.specs.filter(Boolean).map(s => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg><span>${escapeHtml(s)}</span></li>`).join('')}</ul>`
                     : '';
 
-                const iconHtml = prod.image
-                    ? `<img src="${escapeHtml(prod.image)}" alt="${escapeHtml(prod.title)}">`
-                    : getCategoryIconSvg(prod.category);
-
                 const badgeCls = isSoon ? 'soon' : 'ready';
                 const badgeLbl = isSoon ? 'EM BREVE' : (prod.badgeText || 'DISPONÍVEL');
+                const rawMedia = String(prod.mediaUrl || prod.image || '').trim();
+                const mediaType = rawMedia ? inferMediaType(rawMedia, prod.mediaType) : '';
+                const resolvedSrc = rawMedia ? resolveMediaSrc(rawMedia) : '';
+
+                const headerMediaHtml = rawMedia
+                    ? `<div class="product-media-box">
+                           ${mediaType === 'video'
+                               ? `<video data-store-media-key="${escapeHtml(rawMedia)}" src="${escapeHtml(resolvedSrc)}" autoplay muted loop playsinline preload="auto" onloadeddata="this.muted=true;this.play().catch(()=>{})"></video><span class="product-media-tag">Vídeo</span>`
+                               : `<img data-store-media-key="${escapeHtml(rawMedia)}" src="${escapeHtml(resolvedSrc)}" alt="${escapeHtml(prod.title)}">`
+                           }
+                           <span class="product-badge ${badgeCls}">${escapeHtml(badgeLbl)}</span>
+                       </div>`
+                    : `<div class="product-top">
+                           <div class="product-icon">${getCategoryIconSvg(prod.category)}</div>
+                           <span class="product-badge ${badgeCls}">${escapeHtml(badgeLbl)}</span>
+                       </div>`;
+
                 const wppHref = !isSoon ? buildProductWhatsappUrl(prod) : '';
 
                 const actionBtn = isSoon
@@ -735,10 +835,7 @@
                 return `
                     <article class="product-card ${isSoon ? 'is-soon-card' : ''}" data-product-id="${escapeHtml(prod.id)}">
                         <div>
-                            <div class="product-top">
-                                <div class="product-icon">${iconHtml}</div>
-                                <span class="product-badge ${badgeCls}">${escapeHtml(badgeLbl)}</span>
-                            </div>
+                            ${headerMediaHtml}
                             <div class="product-cat">${escapeHtml(prod.categoryLabel || 'DOCUMENTO FÍSICO')}</div>
                             <h2 class="product-title">${escapeHtml(prod.title)}</h2>
                             <p class="product-desc">${escapeHtml(prod.description || '')}</p>
@@ -757,6 +854,13 @@
                     </article>
                 `;
             }).join('');
+
+            grid.querySelectorAll('video').forEach(v => {
+                v.muted = true;
+                v.playsInline = true;
+                v.loop = true;
+                v.play().catch(() => {});
+            });
         }
 
         function applyStoreConfigObject(cfg) {

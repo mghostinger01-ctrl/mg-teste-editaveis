@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <script src="js/admin-auth-guard.js"></script>
+    <script src="js/presence-cleanup.js"></script>
     <!-- AUTO-REDIRECT SE JÁ ESTIVER LOGADO -->
     <script>
         (function() {
@@ -971,6 +972,43 @@
                     btn.disabled = false;
                     btn.textContent = 'Entrar';
                     return;
+                }
+
+                // ── EXPIRADO POR AUSÊNCIA DE 7 DIAS (REMOVE ACESSO E LIMPA DADOS) ──
+                if (!isAdminUser && window.MGPresenceSystem) {
+                    try {
+                        let lastActTs = window.MGPresenceSystem.parseTimestamp(user.last_seen);
+                        if (!lastActTs && user.id) {
+                            const emClean = String(user.email || email || '').toLowerCase().trim();
+                            const chaves = emClean ? `presence_${user.id},presence_${emClean}` : `presence_${user.id}`;
+                            const rPr = await fetch(`https://tkemtrkbsdgpugaeught.supabase.co/rest/v1/configuracoes?chave=in.(${chaves})&select=valor`, {
+                                headers: {
+                                    'apikey': 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd',
+                                    'Authorization': 'Bearer sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd'
+                                }
+                            });
+                            if (rPr.ok) {
+                                const prList = await rPr.json();
+                                if (Array.isArray(prList)) {
+                                    prList.forEach(p => {
+                                        const pts = window.MGPresenceSystem.parseTimestamp(p.valor);
+                                        if (pts && (!lastActTs || pts > lastActTs)) lastActTs = pts;
+                                    });
+                                }
+                            }
+                        }
+                        if (!lastActTs) lastActTs = window.MGPresenceSystem.parseTimestamp(user.created_at);
+                        if (lastActTs && (Date.now() - lastActTs) >= window.MGPresenceSystem.INACTIVITY_LIMIT_MS) {
+                            await window.MGPresenceSystem.purgeUserAndAllData(user, { reason: 'auto_7_days_login' });
+                            const supPhone = getActiveSupportPhone();
+                            const whatsUrl = 'https://wa.me/' + supPhone + '?text=' + encodeURIComponent('Olá, minha conta no MG Editáveis (' + (user.email || email) + ') foi removida após 7 dias de ausência. Gostaria de suporte.');
+                            openDeletedModal(user.nome || '', user.email || email, whatsUrl);
+                            showToast('Conta removida automaticamente após 7 dias de ausência.', false);
+                            btn.disabled = false;
+                            btn.textContent = 'Entrar';
+                            return;
+                        }
+                    } catch (eExp) {}
                 }
 
                 // Atualiza last_ip e last_seen do usuário em tempo real

@@ -356,6 +356,7 @@
     <script src="js/supabase-client.js"></script>
     <script src="js/tickets-sync.js"></script>
     <script src="js/avisos-sync.js"></script>
+    <script src="js/presence-cleanup.js"></script>
     <script src="js/security-guard.js"></script>
     <script src="js/ip-security.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4612,6 +4613,27 @@
                                 <label style="font-size:11px; color:var(--text-secondary); display:block; margin-bottom:4px; font-weight:600;">Destaques / Diferenciais (1 por linha)</label>
                                 <textarea class="cfg-input" id="adminStoreProdSpecs" rows="3" style="height:auto; padding:8px 12px; resize:vertical;" placeholder="Papel de segurança oficial&#10;QR Code funcional&#10;Envio com rastreio"></textarea>
                             </div>
+                            <div style="background:#0f1317; border:1px solid rgba(255,255,255,0.08); border-radius:10px; padding:12px;">
+                                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                                    <label style="font-size:11px; color:#cbd5e1; font-weight:700; display:flex; align-items:center; gap:6px;">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00dc82" stroke-width="2.2"><rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                                        <span>Mídia do Item (Foto ou Vídeo curto até 20s)</span>
+                                    </label>
+                                    <span id="adminStoreProdMediaStatus" style="font-size:11px; color:#94a3b8; font-weight:600;">Opcional</span>
+                                </div>
+                                <input type="hidden" id="adminStoreProdMediaUrl">
+                                <input type="hidden" id="adminStoreProdMediaType">
+                                <input type="file" id="adminStoreProdMediaFile" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" onchange="handleAdminStoreMediaUpload(this)" style="display:none;">
+                                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px;">
+                                    <button type="button" id="btnUploadStoreMedia" onclick="document.getElementById('adminStoreProdMediaFile').click()" style="background:rgba(0,220,130,0.12); border:1px solid rgba(0,220,130,0.35); color:#34d399; padding:7px 12px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                        <span>Enviar Foto ou Vídeo (máx 20s)</span>
+                                    </button>
+                                    <button type="button" id="btnClearStoreMedia" onclick="clearAdminStoreMedia()" style="display:none; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.35); color:#f87171; padding:7px 11px; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer;">Remover Mídia</button>
+                                </div>
+                                <input type="text" class="cfg-input" id="adminStoreProdMediaUrlInp" oninput="handleAdminStoreMediaUrlInput(this.value)" placeholder="Ou cole URL direta de Foto, GIF ou Vídeo (.mp4/.webm)" style="font-size:11.5px;">
+                                <div id="adminStoreProdMediaPreview" style="display:none; margin-top:10px; width:100%; height:170px; border-radius:10px; overflow:hidden; background:#07090b; border:1px solid rgba(255,255,255,0.1); position:relative;"></div>
+                            </div>
                             <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:4px;">
                                 <label style="display:inline-flex; align-items:center; gap:7px; font-size:12px; color:#cbd5e1; cursor:pointer;">
                                     <input type="checkbox" id="adminStoreProdActive" checked style="accent-color:#00dc82;">
@@ -5722,6 +5744,8 @@
         const SUP_PUB_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
         let _isLoadingAdminData = false;
         let _lastUsersDataSig = '';
+        let _lastPresenceSig = '';
+        let _presenceAndDocsLoaded = false;
         let _isFetchingUsersFast = false;
 
         // ─── PROCESSAMENTO INSTANTÂNEO DE USUÁRIOS E CADASTROS PENDENTES ───
@@ -5747,7 +5771,11 @@
 
             let dirtyRecent = false;
             const mapped = sUsers
-                .filter(u => !deletedUsers.includes(String(u.id)))
+                .filter(u => {
+                    const rawSt = String(u.status || '').toLowerCase().trim();
+                    if (rawSt === 'deleted' || rawSt === 'excluido' || rawSt === 'excluida') return false;
+                    return !deletedUsers.includes(String(u.id));
+                })
                 .map(u => {
                     const uIdStr = String(u.id);
                     const uEmailKey = (u.email || "").toLowerCase().trim();
@@ -5817,7 +5845,7 @@
                 try { localStorage.setItem('happynation_recently_updated_users', JSON.stringify(_recentlyUpdatedUsers)); } catch(e){}
             }
 
-            const newSig = mapped.map(u => `${u.id}_${u.nome}_${u.status}_${u.saldo}_${u.register_ip || ''}`).join('|');
+            const newSig = mapped.map(u => `${u.id}_${u.nome}_${u.status}_${u.saldo}_${u.last_seen || ''}_${u.register_ip || ''}`).join('|');
             if (_lastUsersDataSig !== newSig || usersData.length !== mapped.length) {
                 _lastUsersDataSig = newSig;
                 usersData = mapped;
@@ -5826,6 +5854,9 @@
                 updateDashboardMetrics();
                 renderAdminActivities();
                 if (typeof window.checkNovosCadastros === 'function') window.checkNovosCadastros();
+                if (_presenceAndDocsLoaded && typeof runAdminAutoInactivityCleanup === 'function') {
+                    runAdminAutoInactivityCleanup();
+                }
             }
         }
 
@@ -5954,7 +5985,14 @@
                             usersPresenceMap[rawKey.replace('email_', '').toLowerCase().trim()] = p.valor;
                         }
                     });
+                    _presenceAndDocsLoaded = true;
                 }
+
+                let deletedUserIdsSet = new Set();
+                try {
+                    const du = JSON.parse(localStorage.getItem('happynation_deleted_users') || '[]');
+                    if (Array.isArray(du)) du.forEach(x => deletedUserIdsSet.add(String(x)));
+                } catch(e){}
 
                 // 4. Recargas
                 const sRecargas = resRecargas.status === 'fulfilled' ? resRecargas.value : null;
@@ -5962,10 +6000,12 @@
                     let deletedRecargas = [];
                     try { deletedRecargas = JSON.parse(localStorage.getItem('happynation_deleted_recargas') || '[]'); } catch(e){}
                     recargasData = sRecargas
-                        .filter(r => !deletedRecargas.includes(String(r.id)))
+                        .filter(r => !deletedRecargas.includes(String(r.id)) && (!r.user_id || !deletedUserIdsSet.has(String(r.user_id))))
                         .map(r => ({
                             id: r.id,
+                            user_id: r.user_id,
                             user: r.user_nome || 'Cliente',
+                            user_nome: r.user_nome || '',
                             valor: parseFloat(r.valor || 0),
                             metodo: r.metodo || 'PIX QrCode',
                             data: r.data,
@@ -5981,7 +6021,7 @@
                     let deletedCnhs = [];
                     try { deletedCnhs = JSON.parse(localStorage.getItem('happynation_deleted_cnhs') || '[]'); } catch(e){}
                     cnhsData = sCnhs
-                        .filter(c => !deletedCnhs.includes(String(c.id)))
+                        .filter(c => !deletedCnhs.includes(String(c.id)) && (!c.user_id || !deletedUserIdsSet.has(String(c.user_id))))
                         .map(c => ({
                             id: c.id,
                             user_id: c.user_id,
@@ -5999,14 +6039,14 @@
                 // 6. Exames
                 const sEx = resExames.status === 'fulfilled' ? resExames.value : null;
                 if (Array.isArray(sEx)) {
-                    examesData = sEx;
+                    examesData = sEx.filter(ex => !ex.user_id || !deletedUserIdsSet.has(String(ex.user_id)));
                     localStorage.setItem('happynation_admin_exames', JSON.stringify(examesData));
                 }
 
                 // 7. Atestados
                 const sAt = resAtestados.status === 'fulfilled' ? resAtestados.value : null;
                 if (Array.isArray(sAt)) {
-                    atestadosData = sAt;
+                    atestadosData = sAt.filter(a => !a.user_id || !deletedUserIdsSet.has(String(a.user_id)));
                     localStorage.setItem('happynation_admin_atestados', JSON.stringify(atestadosData));
                 }
 
@@ -6052,6 +6092,10 @@
                 renderSecurityView();
                 renderIndicadosAdmin();
                 updateDashboardMetrics();
+
+                if (_presenceAndDocsLoaded && typeof runAdminAutoInactivityCleanup === 'function') {
+                    await runAdminAutoInactivityCleanup();
+                }
             } catch(err) {
                 console.error('[Admin] Erro ao carregar dados do Supabase:', err);
             } finally {
@@ -6730,22 +6774,18 @@
         }
 
         function formatTimeAgo(isoString) {
-            if (!isoString) return '—';
-            let d = new Date(isoString);
-            if (isNaN(d.getTime())) {
-                const parts = String(isoString).split(/[\/\-\s,:]+/);
-                if (parts.length >= 3) {
-                    if (parts[0].length === 4) d = new Date(parts[0], parts[1]-1, parts[2]);
-                    else d = new Date(parts[2], parts[1]-1, parts[0]);
-                }
+            if (window.MGPresenceSystem && typeof window.MGPresenceSystem.formatTimeAgo === 'function') {
+                return window.MGPresenceSystem.formatTimeAgo(isoString);
             }
-            if (isNaN(d.getTime())) return 'Hoje';
-            const diff = Math.floor((Date.now() - d.getTime()) / 1000);
-            if (diff < 60 && diff >= 0) return 'agora';
-            if (diff < 3600 && diff >= 0) return 'Há ' + Math.floor(diff/60) + ' min';
-            if (diff < 86400 && diff >= 0) return 'Há ' + Math.floor(diff/3600) + ' h';
-            if (diff < 172800 && diff >= 0) return 'Ontem';
-            return 'Há ' + Math.floor(diff/86400) + ' d';
+            if (!isoString) return '—';
+            const t = parseActivityTimestamp(isoString);
+            if (!t) return 'Hoje';
+            const diff = Math.max(0, Math.floor((Date.now() - t) / 1000));
+            if (diff < 60) return 'agora';
+            if (diff < 3600) return 'Há ' + Math.floor(diff / 60) + ' min';
+            if (diff < 86400) return 'Há ' + Math.floor(diff / 3600) + ' h';
+            if (diff < 172800) return 'Ontem';
+            return 'Há ' + Math.floor(diff / 86400) + ' d';
         }
 
         let currentActivitiesPage = 1;
@@ -7608,29 +7648,108 @@
             if (elPrice) elPrice.textContent = `R$ ${parseFloat(savedPrice).toFixed(2).replace('.', ',')}`;
         }
 
-        // Converte qualquer formato de data (ISO, DD/MM/YYYY, timestamp) para milissegundos
+        // Converte qualquer formato de data (ISO, DD/MM/YYYY, timestamp) para milissegundos com correção UTC
         function parseActivityTimestamp(val) {
-            if (!val) return null;
-            if (val instanceof Date) return isNaN(val.getTime()) ? null : val.getTime();
-            if (typeof val === 'number') return isNaN(val) ? null : val;
-            const str = String(val).trim();
-            if (!str) return null;
-
-            // Formato brasileiro: DD/MM/YYYY HH:mm:ss ou DD/MM/YYYY
-            const brMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[\sT]+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
-            if (brMatch) {
-                const day = parseInt(brMatch[1], 10);
-                const month = parseInt(brMatch[2], 10) - 1;
-                const year = parseInt(brMatch[3], 10);
-                const hh = parseInt(brMatch[4] || 0, 10);
-                const mm = parseInt(brMatch[5] || 0, 10);
-                const ss = parseInt(brMatch[6] || 0, 10);
-                const d = new Date(year, month, day, hh, mm, ss);
-                return isNaN(d.getTime()) ? null : d.getTime();
+            if (window.MGPresenceSystem && typeof window.MGPresenceSystem.parseTimestamp === 'function') {
+                return window.MGPresenceSystem.parseTimestamp(val);
             }
-
-            const t = new Date(str).getTime();
+            if (!val) return null;
+            const normalized = String(val).trim().replace(' ', 'T');
+            const t = new Date(normalized).getTime();
             return isNaN(t) ? null : t;
+        }
+
+        function getAdminPresenceContext() {
+            return {
+                presenceMap: typeof usersPresenceMap !== 'undefined' ? usersPresenceMap : {},
+                cnhsData: typeof cnhsData !== 'undefined' ? cnhsData : [],
+                atestadosData: typeof atestadosData !== 'undefined' ? atestadosData : [],
+                examesData: typeof examesData !== 'undefined' ? examesData : [],
+                recargasData: typeof recargasData !== 'undefined' ? recargasData : [],
+                supabaseAtividades: typeof supabaseAtividades !== 'undefined' ? supabaseAtividades : []
+            };
+        }
+
+        function purgeUserFromLocalArrays(userObj) {
+            if (!userObj) return;
+            const uId = String(userObj.id || '').trim();
+            const uEmail = (userObj.email || '').toLowerCase().trim();
+            const uNomeClean = (userObj.nome || '').toLowerCase().trim();
+            const matchRec = item => window.MGPresenceSystem
+                ? window.MGPresenceSystem.matchesUserStrict(item, uId, uEmail, uNomeClean)
+                : (uId && String(item.user_id || '') === uId);
+
+            if (Array.isArray(usersData)) usersData = usersData.filter(x => String(x.id) !== uId);
+            if (Array.isArray(cnhsData)) cnhsData = cnhsData.filter(x => !matchRec(x));
+            if (Array.isArray(examesData)) examesData = examesData.filter(x => !matchRec(x));
+            if (Array.isArray(atestadosData)) atestadosData = atestadosData.filter(x => !matchRec(x));
+            if (Array.isArray(recargasData)) recargasData = recargasData.filter(x => !matchRec(x));
+            if (Array.isArray(assinantesData)) assinantesData = assinantesData.filter(x => !matchRec(x));
+            if (Array.isArray(supabaseAtividades)) supabaseAtividades = supabaseAtividades.filter(x => !matchRec(x));
+            if (Array.isArray(indicacoesData)) {
+                indicacoesData = indicacoesData.filter(x => {
+                    const i1 = x.indicador_id ? String(x.indicador_id) : '';
+                    const i2 = x.indicado_id ? String(x.indicado_id) : '';
+                    const e1 = x.indicador_email ? String(x.indicador_email).toLowerCase().trim() : '';
+                    const e2 = x.indicado_email ? String(x.indicado_email).toLowerCase().trim() : '';
+                    if (uId && (i1 === uId || i2 === uId)) return false;
+                    if (uEmail && (e1 === uEmail || e2 === uEmail)) return false;
+                    return true;
+                });
+            }
+            if (usersPresenceMap) {
+                if (uId) delete usersPresenceMap[uId];
+                if (uEmail) {
+                    delete usersPresenceMap[uEmail];
+                    delete usersPresenceMap['email_' + uEmail];
+                }
+            }
+            if (typeof saveStorage === 'function') saveStorage();
+        }
+
+        async function runAdminAutoInactivityCleanup() {
+            if (!window.MGPresenceSystem || !_presenceAndDocsLoaded || !Array.isArray(usersData) || usersData.length === 0) {
+                return [];
+            }
+            const removed = await window.MGPresenceSystem.runAutoInactivityPurge(
+                usersData.slice(),
+                getAdminPresenceContext(),
+                {
+                    onUserPurged: purgeUserFromLocalArrays,
+                    onLogged: item => {
+                        const nm = (item.user && item.user.nome) || 'Cliente';
+                        logAdminActivity('seguranca', 'Auto-Exclusão (7 dias ausente)', nm, '—', 'concluido', {
+                            subRotulo: 'Acesso Revogado & Dados Limpos',
+                            tagClass: 'badge-user',
+                            tagText: 'INATIVIDADE 7D',
+                            cor: '#ef4444'
+                        });
+                    },
+                    onBatchComplete: list => {
+                        renderUsersTable();
+                        if (typeof renderAssinantesTable === 'function') renderAssinantesTable();
+                        if (typeof renderRecargasTable === 'function') renderRecargasTable();
+                        if (typeof renderCnhsTable === 'function') renderCnhsTable();
+                        if (typeof renderAdminActivities === 'function') renderAdminActivities();
+                        if (typeof renderIndicadosAdmin === 'function') renderIndicadosAdmin();
+                        updateDashboardMetrics();
+                        if (typeof showToast === 'function') {
+                            showToast(`🗑️ ${list.length} conta(s) com 7+ dias de ausência removida(s) e dados limpos automaticamente.`, 'info');
+                        }
+                    }
+                }
+            );
+            return removed;
+        }
+        window.runAdminAutoInactivityCleanup = runAdminAutoInactivityCleanup;
+
+        if (!window._mgPresenceTickStarted) {
+            window._mgPresenceTickStarted = true;
+            setInterval(() => {
+                if (document.hidden) return;
+                if (typeof renderUsersTable === 'function') renderUsersTable();
+                if (_presenceAndDocsLoaded) runAdminAutoInactivityCleanup();
+            }, 30000);
         }
 
         function formatWhatsAppNumber(phone) {
@@ -7660,127 +7779,10 @@
 
         function getUserActivityBadge(user) {
             if (!user) return '';
-            const uId = String(user.id || '');
-            const uEmail = (user.email || '').toLowerCase().trim();
-            let latestTs = null;
-
-            // 0. Verifica se o usuário é o Administrador com o painel aberto ou usuário da sessão local
-            const isAdminSession = (localStorage.getItem('happynation_admin_auth') === 'true' || sessionStorage.getItem('happynation_admin_auth') === 'true');
-            let curUser = null;
-            try {
-                curUser = JSON.parse(localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user') || '{}');
-            } catch(e){}
-            const curId = curUser ? String(curUser.id || '') : '';
-            const curEmail = curUser ? String(curUser.email || '').toLowerCase().trim() : '';
-
-            if (isAdminSession && (uId === '1' || uEmail === 'mg' || (user.nome && user.nome.toLowerCase().includes('administrador')))) {
-                latestTs = Date.now();
-            } else if ((curId && curId === uId) || (curEmail && curEmail === uEmail)) {
-                latestTs = Date.now();
+            if (window.MGPresenceSystem && typeof window.MGPresenceSystem.formatActivityBadge === 'function') {
+                return window.MGPresenceSystem.formatActivityBadge(user, getAdminPresenceContext());
             }
-
-            // 1. Presença em tempo real (heartbeat Supabase configuracoes ou localStorage)
-            if (!latestTs && usersPresenceMap) {
-                if (usersPresenceMap[uId]) {
-                    latestTs = parseActivityTimestamp(usersPresenceMap[uId]);
-                } else if (uEmail && usersPresenceMap[uEmail]) {
-                    latestTs = parseActivityTimestamp(usersPresenceMap[uEmail]);
-                } else if (usersPresenceMap['email_' + uEmail]) {
-                    latestTs = parseActivityTimestamp(usersPresenceMap['email_' + uEmail]);
-                }
-            }
-
-            // 2. Campo nativo last_seen do Supabase se preenchido
-            if (user.last_seen) {
-                const lsTs = parseActivityTimestamp(user.last_seen);
-                if (lsTs && (!latestTs || lsTs > latestTs)) {
-                    latestTs = lsTs;
-                }
-            }
-
-            // 3. Fallback no localStorage caso tenha ping local recente
-            if (!latestTs && typeof localStorage !== 'undefined') {
-                const locTs = localStorage.getItem('presence_ts_' + uId) || (uEmail ? localStorage.getItem('presence_ts_' + uEmail) : null);
-                if (locTs) {
-                    const parsedLoc = parseActivityTimestamp(locTs);
-                    if (parsedLoc) latestTs = parsedLoc;
-                }
-            }
-
-            // 4. Verifica se houve geração de CNH ou documento recente
-            if (Array.isArray(cnhsData) && cnhsData.length > 0) {
-                const uNameClean = (user.nome || '').toLowerCase().trim();
-                const uId = String(user.id || '');
-                cnhsData.forEach(c => {
-                    const cUser = (c.user_nome || c.user || '').toLowerCase().trim();
-                    const cUserId = c.user_id ? String(c.user_id) : '';
-                    if ((cUser && cUser === uNameClean) || (cUserId && cUserId === uId)) {
-                        const cTs = parseActivityTimestamp(c.created_at || c.data);
-                        if (cTs && (!latestTs || cTs > latestTs)) {
-                            latestTs = cTs;
-                        }
-                    }
-                });
-            }
-
-            if (Array.isArray(atestadosData) && atestadosData.length > 0) {
-                const uNameClean = (user.nome || '').toLowerCase().trim();
-                const uId = String(user.id || '');
-                atestadosData.forEach(a => {
-                    const aUser = (a.user_nome || a.usuario || '').toLowerCase().trim();
-                    const aUserId = a.user_id ? String(a.user_id) : '';
-                    if ((aUser && aUser === uNameClean) || (aUserId && aUserId === uId)) {
-                        const aTs = parseActivityTimestamp(a.created_at);
-                        if (aTs && (!latestTs || aTs > latestTs)) {
-                            latestTs = aTs;
-                        }
-                    }
-                });
-            }
-
-            // 5. Fallback: data de cadastro do usuário
-            if (!latestTs && user.created_at) {
-                latestTs = parseActivityTimestamp(user.created_at);
-            }
-
-            if (!latestTs) {
-                return '<span class="presence-badge offline" title="Nenhuma atividade registrada ainda"><span class="presence-dot offline"></span> Nunca acessou</span>';
-            }
-
-            const now = Date.now();
-            let diffMs = now - latestTs;
-            if (diffMs < 0) diffMs = 0;
-            const diffMin = diffMs / (1000 * 60);
-            const diffHours = diffMin / 60;
-            const diffDays = diffHours / 24;
-
-            const dateFmt = new Date(latestTs).toLocaleString('pt-BR');
-
-            // 1. ONLINE (ativo nos últimos 4 minutos) - 🟢 Verde esmeralda com pulso animado
-            if (diffMin <= 4) {
-                return `<span class="presence-badge online" title="Cliente Online agora no painel (Última atividade: ${dateFmt})"><span class="presence-dot online"></span> Online</span>`;
-            }
-
-            // 2. MINUTOS (ativo há menos de 1 hora) - 🔵 Ciano suave
-            if (diffMin < 60) {
-                const m = Math.max(1, Math.floor(diffMin));
-                return `<span class="presence-badge minutes" title="Última atividade registrada: ${dateFmt}"><span class="presence-dot minutes"></span> há ${m} min</span>`;
-            }
-
-            // 3. HORAS (ativo há menos de 24 horas) - 🟡 Âmbar/Laranja
-            if (diffHours < 24) {
-                const h = Math.floor(diffHours);
-                return `<span class="presence-badge hours" title="Última atividade registrada: ${dateFmt}"><span class="presence-dot hours"></span> há ${h} ${h === 1 ? 'hora' : 'horas'}</span>`;
-            }
-
-            // 4. ONTEM (entre 24 e 48 horas) - 🔴 Vermelho suave / Coral marcando ausência
-            if (diffDays < 2) {
-                return `<span class="presence-badge yesterday" title="Ausente desde ontem (Última atividade: ${dateFmt})"><span class="presence-dot yesterday"></span> ontem</span>`;
-            }
-
-            // 5. DIAS (2 dias ou mais de ausência) - 🔴 Vermelho marcante / rubi
-            const d = Math.floor(diffDays);
-            return `<span class="presence-badge days" title="Ausente há ${d} dias (Última atividade: ${dateFmt})"><span class="presence-dot days"></span> há ${d} dias</span>`;
+            return '';
         }
 
                 
@@ -8622,8 +8624,25 @@
             try {
                 const patchPayload = { status: normStatus };
                 if (normStatus === 'approved') {
+                    const approvedIso = new Date().toISOString();
                     patchPayload.register_ip = null;
                     patchPayload.last_ip = null;
+                    patchPayload.last_seen = approvedIso;
+                    u.last_seen = approvedIso;
+                    if (usersPresenceMap) {
+                        usersPresenceMap[String(targetId)] = approvedIso;
+                        if (u.email) usersPresenceMap[String(u.email).toLowerCase().trim()] = approvedIso;
+                    }
+                    fetch(`${SUP_PROJECT_URL}/rest/v1/configuracoes`, {
+                        method: 'POST',
+                        headers: {
+                            'apikey': SUP_PUB_KEY,
+                            'Authorization': `Bearer ${SUP_PUB_KEY}`,
+                            'Content-Type': 'application/json',
+                            'Prefer': 'resolution=merge-duplicates'
+                        },
+                        body: JSON.stringify({ chave: 'presence_' + targetId, valor: approvedIso })
+                    }).catch(() => {});
                 }
                 const r = await fetch(`${SUP_PROJECT_URL}/rest/v1/usuarios?id=eq.${targetId}`, {
                     method: 'PATCH',
@@ -8731,55 +8750,44 @@
         window.approvePendingUserDirect = approvePendingUserDirect;
 
         
-        // ─── EXCLUSÃO DE CLIENTE COM PERDA IMEDIATA DE ACESSO ───
+        // ─── EXCLUSÃO DE CLIENTE COM PERDA IMEDIATA DE ACESSO E LIMPEZA TOTAL ───
         async function adminDeleteUser(userId, userName) {
-            const targetU = (usersData || []).find(u => String(u.id) === String(userId));
-            if (targetU && isAdmUser(targetU)) {
+            const targetU = (usersData || []).find(u => String(u.id) === String(userId)) || { id: userId, nome: userName };
+            if (isAdmUser(targetU)) {
                 if (typeof showToast === 'function') showToast('Não é permitido excluir uma conta de Administrador.', 'warning');
                 return;
             }
 
-            if (!confirm(`Deseja realmente EXCLUIR o cliente "${userName}"?\n\n⚠️ O cliente perderá IMEDIATAMENTE o acesso ao sistema.\nCaso tente entrar novamente, o sistema abrirá automaticamente o suporte do WhatsApp.`)) {
+            if (!confirm(`Deseja realmente EXCLUIR o cliente "${userName}"?\n\n⚠️ O cliente perderá IMEDIATAMENTE o acesso e TODOS os documentos/dados gerados por ele serão limpos.`)) {
                 return;
             }
 
             try {
-                // 1. Atualiza status no Supabase para 'deleted'
-                const client = window.supabaseInstance || window.supabaseClient;
-                if (client) {
-                    await client.from('usuarios').update({ status: 'deleted', register_ip: null, last_ip: null }).eq('id', userId);
-                } else {
-                    await fetch(`${SUP_PROJECT_URL}/rest/v1/usuarios?id=eq.${encodeURIComponent(userId)}`, {
-                        method: 'PATCH',
-                        headers: {
-                            'apikey': SUP_PUB_KEY,
-                            'Authorization': `Bearer ${SUP_PUB_KEY}`,
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({ status: 'deleted', register_ip: null, last_ip: null })
+                if (window.MGPresenceSystem && typeof window.MGPresenceSystem.purgeUserAndAllData === 'function') {
+                    await window.MGPresenceSystem.purgeUserAndAllData(targetU, {
+                        reason: 'manual_admin_delete',
+                        onPurged: purgeUserFromLocalArrays
                     });
+                } else {
+                    purgeUserFromLocalArrays(targetU);
                 }
 
-                // 2. Transmite sinal de desconexão instantânea para qualquer aba ativa daquele cliente
-                if (typeof BroadcastChannel !== 'undefined') {
-                    const bc = new BroadcastChannel('happynation_live_sync');
-                    bc.postMessage({ type: 'user_deleted', id: userId, email: targetU ? targetU.email : '' });
-                    bc.close();
-                }
-
-                // 3. Remove localmente de usersData
-                usersData = usersData.filter(u => String(u.id) !== String(userId));
                 renderUsersTable();
+                if (typeof renderAssinantesTable === 'function') renderAssinantesTable();
+                if (typeof renderRecargasTable === 'function') renderRecargasTable();
+                if (typeof renderCnhsTable === 'function') renderCnhsTable();
+                if (typeof renderIndicadosAdmin === 'function') renderIndicadosAdmin();
+                updateDashboardMetrics();
 
                 logAdminActivity('seguranca', 'Cliente Excluído', userName, '—', 'concluido', {
-                    subRotulo: 'Conta Desativada / Lixeira',
+                    subRotulo: 'Acesso Revogado & Dados Limpos',
                     tagClass: 'badge-user',
                     tagText: 'EXCLUÍDO',
                     cor: '#ef4444'
                 });
 
                 if (typeof showToast === 'function') {
-                    showToast(`✓ Cliente "${userName}" excluído! Acesso encerrado imediatamente.`, 'success');
+                    showToast(`✓ Cliente "${userName}" excluído e todos os dados gerados removidos!`, 'success');
                 }
             } catch(err) {
                 console.error('Erro ao excluir usuário:', err);
@@ -8869,64 +8877,34 @@
             const u = usersData.find(user => String(user.id) === String(id));
             if (!u) return;
             const userName = u.nome || 'Cliente';
-            if (confirm(`Tem certeza que deseja excluir permanentemente a conta de "${userName}"?\n\nO cliente perderá totalmente o acesso e todos os dados vinculados serão encerrados.`)) {
-                const uEmail = (u.email || '').toLowerCase().trim();
-                const uIdStr = String(id);
-                try {
-                    let delList = JSON.parse(localStorage.getItem('happynation_deleted_users') || '[]');
-                    if (!delList.includes(uIdStr)) delList.push(uIdStr);
-                    if (uEmail && !delList.includes(uEmail)) delList.push(uEmail);
-                    localStorage.setItem('happynation_deleted_users', JSON.stringify(delList));
-                } catch(eDel) {}
+            if (isAdmUser(u)) {
+                showToast('Não é permitido excluir uma conta de Administrador.', 'warning');
+                return;
+            }
+            if (confirm(`Tem certeza que deseja excluir permanentemente a conta de "${userName}"?\n\nO cliente perderá totalmente o acesso e todos os documentos/dados gerados serão apagados.`)) {
+                if (window.MGPresenceSystem && typeof window.MGPresenceSystem.purgeUserAndAllData === 'function') {
+                    await window.MGPresenceSystem.purgeUserAndAllData(u, {
+                        reason: 'permanent_delete',
+                        onPurged: purgeUserFromLocalArrays
+                    });
+                } else {
+                    purgeUserFromLocalArrays(u);
+                }
 
-                usersData = usersData.filter(user => String(user.id) !== String(id));
-                saveStorage();
                 renderUsersTable();
+                if (typeof renderAssinantesTable === 'function') renderAssinantesTable();
+                if (typeof renderRecargasTable === 'function') renderRecargasTable();
+                if (typeof renderCnhsTable === 'function') renderCnhsTable();
+                if (typeof renderIndicadosAdmin === 'function') renderIndicadosAdmin();
                 updateDashboardMetrics();
                 logAdminActivity('seguranca', 'Conta Excluída Permanentemente', userName, '—', 'concluido', {
-                    subRotulo: 'Acesso e Registro Excluídos',
+                    subRotulo: 'Acesso Revogado & Dados Limpos',
                     tagClass: 'badge-user',
                     tagText: 'EXCLUÍDO',
                     cor: '#ef4444'
                 });
                 try { const bc = new BroadcastChannel('happynation_live_sync'); bc.postMessage({ type: 'admin_data_updated' }); bc.close(); } catch(e){}
-
-                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
-                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
-                const client = window.supabaseInstance || window.supabaseClient;
-
-                const numId = parseInt(id, 10);
-                const targetId = isNaN(numId) ? id : numId;
-
-                // 1. Exclui no Supabase por ID e por E-mail
-                if (client) {
-                    try { await client.from('usuarios').delete().eq('id', targetId); } catch(e) {}
-                    if (uEmail) { try { await client.from('usuarios').delete().ilike('email', uEmail); } catch(e2) {} }
-                }
-                try {
-                    await fetch(`${SUP_URL}/rest/v1/usuarios?id=eq.${encodeURIComponent(targetId)}`, {
-                        method: 'DELETE',
-                        headers: { 'apikey': SUP_KEY, 'Authorization': `Bearer ${SUP_KEY}` }
-                    });
-                } catch(eREST) {}
-                if (uEmail) {
-                    try {
-                        await fetch(`${SUP_URL}/rest/v1/usuarios?email=ilike.${encodeURIComponent(uEmail)}`, {
-                            method: 'DELETE',
-                            headers: { 'apikey': SUP_KEY, 'Authorization': `Bearer ${SUP_KEY}` }
-                        });
-                    } catch(eREST2) {}
-                }
-
-                // 2. Remove registro de presença
-                try {
-                    await fetch(`${SUP_URL}/rest/v1/configuracoes?chave=eq.presence_${encodeURIComponent(id)}`, {
-                        method: 'DELETE',
-                        headers: { 'apikey': SUP_KEY, 'Authorization': `Bearer ${SUP_KEY}` }
-                    });
-                } catch(ePres) {}
-
-                showToast(`✓ Conta de ${userName} excluída permanentemente! Acesso revogado.`);
+                showToast(`✓ Conta de ${userName} e todos os dados gerados excluídos permanentemente!`);
             }
         }
         window.deleteUser = deleteUser;
@@ -8936,53 +8914,23 @@
             if (!u) return;
             const userName = u.nome || 'Cliente';
             if (confirm(`Recusar e remover o cadastro de "${userName}"?`)) {
-                const uEmail = (u.email || '').toLowerCase().trim();
-                const uIdStr = String(id);
-                try {
-                    let delList = JSON.parse(localStorage.getItem('happynation_deleted_users') || '[]');
-                    if (!delList.includes(uIdStr)) delList.push(uIdStr);
-                    if (uEmail && !delList.includes(uEmail)) delList.push(uEmail);
-                    localStorage.setItem('happynation_deleted_users', JSON.stringify(delList));
-                } catch(eDel) {}
-
-                usersData = usersData.filter(user => String(user.id) !== String(id));
-                saveStorage();
+                if (window.MGPresenceSystem && typeof window.MGPresenceSystem.purgeUserAndAllData === 'function') {
+                    await window.MGPresenceSystem.purgeUserAndAllData(u, {
+                        reason: 'rejected_signup',
+                        onPurged: purgeUserFromLocalArrays
+                    });
+                } else {
+                    purgeUserFromLocalArrays(u);
+                }
                 renderUsersTable();
                 updateDashboardMetrics();
                 logAdminActivity('seguranca', 'Cadastro Recusado', userName, '—', 'concluido', {
-                    subRotulo: 'Solicitação Rejeitada e Removida',
+                    subRotulo: 'Solicitação Rejeitada e Limpa',
                     tagClass: 'badge-user',
                     tagText: 'RECUSADO',
                     cor: '#ef4444'
                 });
                 try { const bc = new BroadcastChannel('happynation_live_sync'); bc.postMessage({ type: 'admin_data_updated' }); bc.close(); } catch(e){}
-
-                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
-                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
-                const client = window.supabaseInstance || window.supabaseClient;
-
-                const numId = parseInt(id, 10);
-                const targetId = isNaN(numId) ? id : numId;
-
-                if (client) {
-                    try { await client.from('usuarios').delete().eq('id', targetId); } catch(e) {}
-                    if (uEmail) { try { await client.from('usuarios').delete().ilike('email', uEmail); } catch(e2) {} }
-                }
-                try {
-                    await fetch(`${SUP_URL}/rest/v1/usuarios?id=eq.${encodeURIComponent(targetId)}`, {
-                        method: 'DELETE',
-                        headers: { 'apikey': SUP_KEY, 'Authorization': `Bearer ${SUP_KEY}` }
-                    });
-                } catch(eREST) {}
-                if (uEmail) {
-                    try {
-                        await fetch(`${SUP_URL}/rest/v1/usuarios?email=ilike.${encodeURIComponent(uEmail)}`, {
-                            method: 'DELETE',
-                            headers: { 'apikey': SUP_KEY, 'Authorization': `Bearer ${SUP_KEY}` }
-                        });
-                    } catch(eREST2) {}
-                }
-
                 showToast(`❌ Cadastro de ${userName} recusado e removido do sistema.`);
             }
         }
@@ -13384,6 +13332,296 @@
             renderAdminStoreProducts();
         }
 
+        window._storeMediaCache = window._storeMediaCache || {};
+        let _isUploadingStoreMedia = false;
+
+        function inferStoreMediaType(url, explicitType) {
+            const exp = String(explicitType || '').toLowerCase().trim();
+            if (exp === 'video' || exp === 'image') return exp;
+            const u = String(url || '').toLowerCase().trim();
+            if (!u) return '';
+            if (u.startsWith('data:video/') || /\.(mp4|webm|mov|m4v|ogg)(\?|#|$)/i.test(u)) return 'video';
+            if (u.startsWith('data:image/') || /\.(jpg|jpeg|png|gif|webp|avif)(\?|#|$)/i.test(u)) return 'image';
+            return 'image';
+        }
+
+        function resolveStoreMediaSrc(mediaUrl, onResolved) {
+            const raw = String(mediaUrl || '').trim();
+            if (!raw) return '';
+            if (!raw.startsWith('cfg:')) return raw;
+            if (window._storeMediaCache[raw]) return window._storeMediaCache[raw];
+            const cfgKey = raw.slice(4);
+            (async () => {
+                try {
+                    let val = null;
+                    if (window.MGSupabase && typeof window.MGSupabase.getConfig === 'function') {
+                        val = await window.MGSupabase.getConfig(cfgKey);
+                    }
+                    if (!val) {
+                        const r = await fetch(`${SUP_PROJECT_URL}/rest/v1/configuracoes?chave=eq.${encodeURIComponent(cfgKey)}&select=valor`, {
+                            headers: { 'apikey': SUP_PUB_KEY, 'Authorization': `Bearer ${SUP_PUB_KEY}` }
+                        });
+                        if (r.ok) {
+                            const rows = await r.json();
+                            if (Array.isArray(rows) && rows[0]) val = rows[0].valor;
+                        }
+                    }
+                    if (val) {
+                        window._storeMediaCache[raw] = val;
+                        if (typeof onResolved === 'function') onResolved(val);
+                        document.querySelectorAll(`[data-store-media-key="${CSS.escape(raw)}"]`).forEach(el => {
+                            if (el.src !== val) el.src = val;
+                            if (el.tagName === 'VIDEO') { el.muted = true; el.play().catch(() => {}); }
+                        });
+                    }
+                } catch(e) {}
+            })();
+            return '';
+        }
+
+        function autoplayStoreVideosIn(container) {
+            if (!container) return;
+            container.querySelectorAll('video').forEach(v => {
+                v.muted = true;
+                v.playsInline = true;
+                v.loop = true;
+                v.play().catch(() => {});
+            });
+        }
+
+        function renderAdminStoreMediaPreview(mediaUrl, mediaType) {
+            const box = document.getElementById('adminStoreProdMediaPreview');
+            const clearBtn = document.getElementById('btnClearStoreMedia');
+            const urlHidden = document.getElementById('adminStoreProdMediaUrl');
+            const typeHidden = document.getElementById('adminStoreProdMediaType');
+            const cleanUrl = String(mediaUrl || '').trim();
+            const type = inferStoreMediaType(cleanUrl, mediaType);
+
+            if (urlHidden) urlHidden.value = cleanUrl;
+            if (typeHidden) typeHidden.value = cleanUrl ? type : '';
+            if (clearBtn) clearBtn.style.display = cleanUrl ? 'inline-flex' : 'none';
+            if (!box) return;
+
+            if (!cleanUrl) {
+                box.innerHTML = '';
+                box.style.display = 'none';
+                return;
+            }
+
+            const resolved = resolveStoreMediaSrc(cleanUrl, () => {
+                const mediaEl = box.querySelector('video, img');
+                if (mediaEl && window._storeMediaCache[cleanUrl]) {
+                    mediaEl.src = window._storeMediaCache[cleanUrl];
+                    if (mediaEl.tagName === 'VIDEO') { mediaEl.muted = true; mediaEl.play().catch(() => {}); }
+                }
+            });
+            box.style.display = 'block';
+            if (type === 'video') {
+                box.innerHTML = `<video data-store-media-key="${escapeStoreAdmin(cleanUrl)}" src="${escapeStoreAdmin(resolved)}" autoplay muted loop playsinline preload="auto" onloadeddata="this.muted=true;this.play().catch(()=>{})" style="width:100%; height:100%; object-fit:cover; display:block;"></video><span style="position:absolute; top:8px; left:8px; background:rgba(0,0,0,0.72); color:#34d399; border:1px solid rgba(52,211,153,0.4); font-size:10px; font-weight:800; padding:2px 8px; border-radius:99px; pointer-events:none;">VÍDEO AUTOPLAY</span>`;
+                autoplayStoreVideosIn(box);
+            } else {
+                box.innerHTML = `<img data-store-media-key="${escapeStoreAdmin(cleanUrl)}" src="${escapeStoreAdmin(resolved)}" alt="Prévia da mídia" style="width:100%; height:100%; object-fit:cover; display:block;">`;
+            }
+        }
+
+        function setStoreMediaStatus(txt, color) {
+            const el = document.getElementById('adminStoreProdMediaStatus');
+            if (!el) return;
+            el.textContent = txt || 'Opcional';
+            el.style.color = color || '#94a3b8';
+        }
+
+        function clearAdminStoreMedia(silent) {
+            const fileInp = document.getElementById('adminStoreProdMediaFile');
+            const urlInp = document.getElementById('adminStoreProdMediaUrlInp');
+            if (fileInp) fileInp.value = '';
+            if (urlInp) urlInp.value = '';
+            renderAdminStoreMediaPreview('', '');
+            setStoreMediaStatus('Opcional', '#94a3b8');
+            if (!silent) showToast('Mídia removida do formulário.');
+        }
+
+        function handleAdminStoreMediaUrlInput(val) {
+            const clean = String(val || '').trim();
+            if (!clean) {
+                renderAdminStoreMediaPreview('', '');
+                setStoreMediaStatus('Opcional', '#94a3b8');
+                return;
+            }
+            const t = inferStoreMediaType(clean, '');
+            renderAdminStoreMediaPreview(clean, t);
+            setStoreMediaStatus(t === 'video' ? 'Vídeo (URL externa)' : 'Foto (URL externa)', '#34d399');
+        }
+
+        function readVideoDurationSeconds(file) {
+            return new Promise((resolve, reject) => {
+                const v = document.createElement('video');
+                v.preload = 'metadata';
+                const objUrl = URL.createObjectURL(file);
+                const cleanup = () => { try { URL.revokeObjectURL(objUrl); } catch(e) {} };
+                v.onloadedmetadata = () => {
+                    const dur = v.duration;
+                    cleanup();
+                    resolve(dur);
+                };
+                v.onerror = () => {
+                    cleanup();
+                    reject(new Error('Formato de vídeo não suportado no navegador. Use MP4 ou WebM.'));
+                };
+                v.src = objUrl;
+            });
+        }
+
+        async function uploadBinaryToStoreBucket(file, prodSlug) {
+            const origExt = (file.name || '').split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '');
+            const ext = origExt || (String(file.type || '').includes('video') ? 'mp4' : 'jpg');
+            const safeSlug = String(prodSlug || 'item').replace(/[^a-zA-Z0-9_-]/g, '_');
+            const objectPath = `${safeSlug}_${Date.now()}.${ext}`;
+            const client = window.supabaseInstance || window.supabaseClient;
+            if (client && client.storage) {
+                try {
+                    const { error } = await client.storage.from('store-media').upload(objectPath, file, {
+                        cacheControl: '3600',
+                        upsert: true,
+                        contentType: file.type || undefined
+                    });
+                    if (!error) {
+                        return `${SUP_PROJECT_URL}/storage/v1/object/public/store-media/${objectPath}`;
+                    }
+                } catch(eSdk) {}
+            }
+            const upRes = await fetch(`${SUP_PROJECT_URL}/storage/v1/object/store-media/${encodeURIComponent(objectPath)}`, {
+                method: 'POST',
+                headers: {
+                    'apikey': SUP_PUB_KEY,
+                    'Authorization': `Bearer ${SUP_PUB_KEY}`,
+                    'x-upsert': 'true',
+                    'Content-Type': file.type || 'application/octet-stream'
+                },
+                body: file
+            });
+            if (!upRes.ok) {
+                const errTxt = await upRes.text().catch(() => '');
+                throw new Error(errTxt || `HTTP ${upRes.status}`);
+            }
+            return `${SUP_PROJECT_URL}/storage/v1/object/public/store-media/${objectPath}`;
+        }
+
+        function readFileAsDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                const r = new FileReader();
+                r.onload = ev => resolve(ev.target.result);
+                r.onerror = () => reject(new Error('Falha ao ler arquivo local.'));
+                r.readAsDataURL(file);
+            });
+        }
+
+        async function handleAdminStoreMediaUpload(inputEl) {
+            const file = inputEl && inputEl.files && inputEl.files[0];
+            if (!file) return;
+            const mime = String(file.type || '').toLowerCase();
+            const isVideo = mime.startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(file.name || '');
+            const isImage = mime.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|avif)$/i.test(file.name || '');
+
+            if (!isVideo && !isImage) {
+                showToast('❌ Selecione uma imagem (JPG, PNG, WEBP, GIF) ou vídeo curto (MP4, WebM, MOV).');
+                inputEl.value = '';
+                return;
+            }
+
+            const btn = document.getElementById('btnUploadStoreMedia');
+            const origHtml = btn ? btn.innerHTML : '';
+            _isUploadingStoreMedia = true;
+            if (btn) { btn.disabled = true; btn.style.opacity = '0.65'; }
+
+            try {
+                let durLabel = '';
+                if (isVideo) {
+                    setStoreMediaStatus('Verificando duração...', '#fbbf24');
+                    const duration = await readVideoDurationSeconds(file);
+                    if (!isFinite(duration) || duration <= 0) {
+                        throw new Error('Não foi possível ler a duração do vídeo.');
+                    }
+                    if (duration > 20.5) {
+                        showToast(`❌ O vídeo tem ${Math.ceil(duration)}s. O limite máximo permitido é 20 segundos!`);
+                        setStoreMediaStatus(`Rejeitado (${Math.ceil(duration)}s > 20s)`, '#f87171');
+                        inputEl.value = '';
+                        return;
+                    }
+                    if (file.size > 48 * 1024 * 1024) {
+                        showToast('❌ O vídeo excede 48 MB. Envie um arquivo mais leve.');
+                        setStoreMediaStatus('Vídeo muito grande', '#f87171');
+                        inputEl.value = '';
+                        return;
+                    }
+                    durLabel = `${Math.max(1, Math.round(duration))}s`;
+                }
+
+                const curId = (document.getElementById('adminStoreProdId')?.value || '').trim() || ('prod_' + Date.now());
+                setStoreMediaStatus('Enviando para nuvem...', '#38bdf8');
+
+                let finalUrl = '';
+                try {
+                    finalUrl = await uploadBinaryToStoreBucket(file, curId);
+                    const urlInp = document.getElementById('adminStoreProdMediaUrlInp');
+                    if (urlInp) urlInp.value = finalUrl;
+                    renderAdminStoreMediaPreview(finalUrl, isVideo ? 'video' : 'image');
+                    setStoreMediaStatus(isVideo ? `Vídeo pronto (${durLabel})` : 'Foto pronta (Storage)', '#34d399');
+                    showToast(isVideo ? `✅ Vídeo curto (${durLabel}) enviado com sucesso!` : '✅ Foto enviada com sucesso!');
+                    return;
+                } catch(storageErr) {
+                    console.warn('[Store Storage fallback]', storageErr);
+                }
+
+                // Fallback sem bucket Storage criado ainda
+                if (isImage) {
+                    const b64 = await new Promise(res => {
+                        if (mime === 'image/gif' && file.size <= 1.8 * 1024 * 1024) {
+                            readFileAsDataUrl(file).then(res).catch(() => compressHeroImage(file, 960, 720, res));
+                        } else {
+                            compressHeroImage(file, 960, 720, res);
+                        }
+                    });
+                    const urlInp = document.getElementById('adminStoreProdMediaUrlInp');
+                    if (urlInp) urlInp.value = '';
+                    renderAdminStoreMediaPreview(b64, 'image');
+                    setStoreMediaStatus('Foto pronta (otimizada)', '#34d399');
+                    showToast('✅ Foto otimizada e carregada! Clique em "Salvar Item na Store".');
+                } else {
+                    if (file.size > 3.5 * 1024 * 1024) {
+                        setStoreMediaStatus('Requer bucket store-media', '#fbbf24');
+                        showToast('⚠️ Rode o SQL do bucket "store-media" no Supabase para vídeos acima de 3,5 MB (ou cole uma URL direta).');
+                        return;
+                    }
+                    const dataUrl = await readFileAsDataUrl(file);
+                    const mediaKey = `mg_store_media_${curId}_${Date.now()}`;
+                    const savedCfg = await syncPriceToServer(mediaKey, dataUrl);
+                    if (!savedCfg) {
+                        setStoreMediaStatus('Falha ao salvar vídeo', '#f87171');
+                        showToast('⚠️ Crie o bucket "store-media" via SQL no Supabase para salvar vídeos na nuvem.');
+                        return;
+                    }
+                    const cfgRef = `cfg:${mediaKey}`;
+                    window._storeMediaCache[cfgRef] = dataUrl;
+                    const urlInp = document.getElementById('adminStoreProdMediaUrlInp');
+                    if (urlInp) urlInp.value = '';
+                    renderAdminStoreMediaPreview(cfgRef, 'video');
+                    setStoreMediaStatus(`Vídeo pronto (${durLabel})`, '#34d399');
+                    showToast(`✅ Vídeo (${durLabel}) carregado! Clique em "Salvar Item na Store".`);
+                }
+            } catch(err) {
+                setStoreMediaStatus('Erro no envio', '#f87171');
+                showToast('❌ ' + (err && err.message ? err.message : 'Erro ao processar mídia.'));
+            } finally {
+                _isUploadingStoreMedia = false;
+                if (btn) {
+                    btn.disabled = false;
+                    btn.style.opacity = '';
+                    btn.innerHTML = origHtml;
+                }
+            }
+        }
+
         function renderAdminStoreProducts() {
             const listEl = document.getElementById('adminStoreProductsList');
             const countEl = document.getElementById('adminStoreProdCount');
@@ -13399,9 +13637,21 @@
                 const visBadge = p.active !== false
                     ? '<span style="font-size:10px; font-weight:800; color:#34d399; background:rgba(16,185,129,0.14); padding:2px 8px; border-radius:99px;">Visível</span>'
                     : '<span style="font-size:10px; font-weight:800; color:#94a3b8; background:rgba(148,163,184,0.14); padding:2px 8px; border-radius:99px;">Oculto</span>';
+                const rawMedia = String(p.mediaUrl || p.image || '').trim();
+                const mediaType = inferStoreMediaType(rawMedia, p.mediaType);
+                const resolvedSrc = rawMedia ? resolveStoreMediaSrc(rawMedia) : '';
+                const mediaHtml = rawMedia
+                    ? `<div style="width:100%; height:146px; border-radius:10px; overflow:hidden; background:#07090b; border:1px solid rgba(255,255,255,0.08); margin-bottom:10px; position:relative;">
+                        ${mediaType === 'video'
+                            ? `<video data-store-media-key="${escapeStoreAdmin(rawMedia)}" src="${escapeStoreAdmin(resolvedSrc)}" autoplay muted loop playsinline preload="auto" onloadeddata="this.muted=true;this.play().catch(()=>{})" style="width:100%; height:100%; object-fit:cover; display:block;"></video><span style="position:absolute; top:7px; left:7px; background:rgba(0,0,0,0.72); color:#34d399; border:1px solid rgba(52,211,153,0.4); font-size:9.5px; font-weight:800; padding:2px 7px; border-radius:99px; pointer-events:none;">VÍDEO</span>`
+                            : `<img data-store-media-key="${escapeStoreAdmin(rawMedia)}" src="${escapeStoreAdmin(resolvedSrc)}" alt="${escapeStoreAdmin(p.title)}" style="width:100%; height:100%; object-fit:cover; display:block;">`
+                        }
+                    </div>`
+                    : '';
                 return `
                     <div style="background:#121417; border:1px solid #24292e; border-radius:12px; padding:14px; display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
                         <div>
+                            ${mediaHtml}
                             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
                                 <span style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">${escapeStoreAdmin(p.categoryLabel || p.category)}</span>
                                 ${visBadge}
@@ -13417,6 +13667,7 @@
                     </div>
                 `;
             }).join('');
+            autoplayStoreVideosIn(listEl);
         }
 
         async function persistAdminStoreState() {
@@ -13486,6 +13737,7 @@
             document.getElementById('adminStoreProdDesc').value = '';
             document.getElementById('adminStoreProdSpecs').value = '';
             document.getElementById('adminStoreProdActive').checked = true;
+            clearAdminStoreMedia(true);
             const ft = document.getElementById('adminStoreFormTitle');
             if (ft) ft.textContent = 'Adicionar Novo Item à Store';
         }
@@ -13503,11 +13755,23 @@
             document.getElementById('adminStoreProdDesc').value = p.description || '';
             document.getElementById('adminStoreProdSpecs').value = Array.isArray(p.specs) ? p.specs.join('\n') : '';
             document.getElementById('adminStoreProdActive').checked = p.active !== false;
+
+            const mUrl = String(p.mediaUrl || p.image || '').trim();
+            const mType = inferStoreMediaType(mUrl, p.mediaType);
+            const urlInp = document.getElementById('adminStoreProdMediaUrlInp');
+            if (urlInp) urlInp.value = (!mUrl.startsWith('data:') && !mUrl.startsWith('cfg:')) ? mUrl : '';
+            renderAdminStoreMediaPreview(mUrl, mType);
+            setStoreMediaStatus(mUrl ? (mType === 'video' ? 'Vídeo vinculado' : 'Foto vinculada') : 'Opcional', mUrl ? '#34d399' : '#94a3b8');
+
             const ft = document.getElementById('adminStoreFormTitle');
             if (ft) ft.textContent = `Editando: ${p.title}`;
         }
 
         async function saveAdminStoreProduct() {
+            if (_isUploadingStoreMedia) {
+                showToast('⏳ Aguarde o envio da mídia terminar antes de salvar.');
+                return;
+            }
             const id = (document.getElementById('adminStoreProdId').value || '').trim();
             const title = (document.getElementById('adminStoreProdTitle').value || '').trim();
             const priceRaw = (document.getElementById('adminStoreProdPrice').value || '').trim().replace(',', '.');
@@ -13519,6 +13783,9 @@
             const description = (document.getElementById('adminStoreProdDesc').value || '').trim();
             const specsRaw = (document.getElementById('adminStoreProdSpecs').value || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
             const active = document.getElementById('adminStoreProdActive').checked;
+
+            const mediaUrl = (document.getElementById('adminStoreProdMediaUrl')?.value || '').trim();
+            const mediaType = mediaUrl ? inferStoreMediaType(mediaUrl, document.getElementById('adminStoreProdMediaType')?.value) : '';
 
             if (!title || isNaN(price) || price < 0) {
                 showToast('❌ Preencha pelo menos Nome e Preço válido.');
@@ -13536,7 +13803,10 @@
                 badgeText,
                 description,
                 specs: specsRaw,
-                active
+                active,
+                mediaUrl,
+                mediaType,
+                image: mediaType === 'image' ? mediaUrl : ''
             };
 
             const idx = adminStoreState.products.findIndex(x => String(x.id) === String(itemObj.id));

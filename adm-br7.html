@@ -9,6 +9,7 @@
 
     <!-- ADMIN AUTH GATE & THEME INITIAL CHECK (Zero Trust por aba + Token assinado) -->
     <script src="js/admin-auth-guard.js"></script>
+    <script src="js/presence-cleanup.js"></script>
     <script>
         window.__isBr7GateAuthorized = function() {
             return Boolean(window.MGAdminAuth && window.MGAdminAuth.isAuthorizedSync('br7_admin'));
@@ -4529,6 +4530,7 @@
         const SUP_PUB_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
         let _isLoadingAdminData = false;
         let _lastUsersDataSig = '';
+        let _presenceAndDocsLoaded = false;
         let _isFetchingUsersFast = false;
 
         // ─── PROCESSAMENTO INSTANTÂNEO DE USUÁRIOS E CADASTROS PENDENTES ───
@@ -4556,6 +4558,8 @@
             const mapped = sUsers
                 .filter(u => {
                     const uIdStr = String(u.id);
+                    const rawSt = String(u.status || '').toLowerCase().trim();
+                    if (rawSt === 'deleted' || rawSt === 'excluido' || rawSt === 'excluida') return false;
                     return !deletedUsers.includes(uIdStr) && !isMasterAdminAccount(u);
                 })
                 .map(u => {
@@ -4627,7 +4631,7 @@
                 try { localStorage.setItem('happynation_recently_updated_users', JSON.stringify(_recentlyUpdatedUsers)); } catch(e){}
             }
 
-            const newSig = mapped.map(u => `${u.id}_${u.nome}_${u.status}_${u.saldo}_${u.register_ip || ''}`).join('|');
+            const newSig = mapped.map(u => `${u.id}_${u.nome}_${u.status}_${u.saldo}_${u.last_seen || ''}_${u.register_ip || ''}`).join('|');
             if (_lastUsersDataSig !== newSig || usersData.length !== mapped.length) {
                 _lastUsersDataSig = newSig;
                 usersData = mapped;
@@ -4635,6 +4639,9 @@
                 renderUsersTable();
                 updateDashboardMetrics();
                 if (typeof window.checkNovosCadastros === 'function') window.checkNovosCadastros();
+                if (_presenceAndDocsLoaded && typeof runAdminAutoInactivityCleanup === 'function') {
+                    runAdminAutoInactivityCleanup();
+                }
             }
         }
 
@@ -4763,7 +4770,14 @@
                             usersPresenceMap[rawKey.replace('email_', '').toLowerCase().trim()] = p.valor;
                         }
                     });
+                    _presenceAndDocsLoaded = true;
                 }
+
+                let deletedUserIdsSet = new Set();
+                try {
+                    const du = JSON.parse(localStorage.getItem('happynation_deleted_users') || '[]');
+                    if (Array.isArray(du)) du.forEach(x => deletedUserIdsSet.add(String(x)));
+                } catch(e){}
 
                 // 4. Recargas
                 const sRecargas = resRecargas.status === 'fulfilled' ? resRecargas.value : null;
@@ -4771,10 +4785,12 @@
                     let deletedRecargas = [];
                     try { deletedRecargas = JSON.parse(localStorage.getItem('happynation_deleted_recargas') || '[]'); } catch(e){}
                     recargasData = sRecargas
-                        .filter(r => !deletedRecargas.includes(String(r.id)))
+                        .filter(r => !deletedRecargas.includes(String(r.id)) && (!r.user_id || !deletedUserIdsSet.has(String(r.user_id))))
                         .map(r => ({
                             id: r.id,
+                            user_id: r.user_id,
                             user: r.user_nome || 'Cliente',
+                            user_nome: r.user_nome || '',
                             valor: parseFloat(r.valor || 0),
                             metodo: r.metodo || 'PIX QrCode',
                             data: r.data,
@@ -4790,7 +4806,7 @@
                     let deletedCnhs = [];
                     try { deletedCnhs = JSON.parse(localStorage.getItem('happynation_deleted_cnhs') || '[]'); } catch(e){}
                     cnhsData = sCnhs
-                        .filter(c => !deletedCnhs.includes(String(c.id)))
+                        .filter(c => !deletedCnhs.includes(String(c.id)) && (!c.user_id || !deletedUserIdsSet.has(String(c.user_id))))
                         .map(c => ({
                             id: c.id,
                             user_id: c.user_id,
@@ -4808,14 +4824,14 @@
                 // 6. Exames
                 const sEx = resExames.status === 'fulfilled' ? resExames.value : null;
                 if (Array.isArray(sEx)) {
-                    examesData = sEx;
+                    examesData = sEx.filter(ex => !ex.user_id || !deletedUserIdsSet.has(String(ex.user_id)));
                     localStorage.setItem('happynation_admin_exames', JSON.stringify(examesData));
                 }
 
                 // 7. Atestados
                 const sAt = resAtestados.status === 'fulfilled' ? resAtestados.value : null;
                 if (Array.isArray(sAt)) {
-                    atestadosData = sAt;
+                    atestadosData = sAt.filter(a => !a.user_id || !deletedUserIdsSet.has(String(a.user_id)));
                     localStorage.setItem('happynation_admin_atestados', JSON.stringify(atestadosData));
                 }
 
@@ -4861,6 +4877,10 @@
                 renderSecurityView();
                 renderIndicadosAdmin();
                 updateDashboardMetrics();
+
+                if (_presenceAndDocsLoaded && typeof runAdminAutoInactivityCleanup === 'function') {
+                    await runAdminAutoInactivityCleanup();
+                }
             } catch(err) {
                 console.error('[Admin BR7] Erro ao carregar dados do Supabase:', err);
             } finally {
@@ -5542,22 +5562,18 @@
         }
 
         function formatTimeAgo(isoString) {
-            if (!isoString) return '—';
-            let d = new Date(isoString);
-            if (isNaN(d.getTime())) {
-                const parts = String(isoString).split(/[\/\-\s,:]+/);
-                if (parts.length >= 3) {
-                    if (parts[0].length === 4) d = new Date(parts[0], parts[1]-1, parts[2]);
-                    else d = new Date(parts[2], parts[1]-1, parts[0]);
-                }
+            if (window.MGPresenceSystem && typeof window.MGPresenceSystem.formatTimeAgo === 'function') {
+                return window.MGPresenceSystem.formatTimeAgo(isoString);
             }
-            if (isNaN(d.getTime())) return 'Hoje';
-            const diff = Math.floor((Date.now() - d.getTime()) / 1000);
-            if (diff < 60 && diff >= 0) return 'agora';
-            if (diff < 3600 && diff >= 0) return 'Há ' + Math.floor(diff/60) + ' min';
-            if (diff < 86400 && diff >= 0) return 'Há ' + Math.floor(diff/3600) + ' h';
-            if (diff < 172800 && diff >= 0) return 'Ontem';
-            return 'Há ' + Math.floor(diff/86400) + ' d';
+            if (!isoString) return '—';
+            const t = parseActivityTimestamp(isoString);
+            if (!t) return 'Hoje';
+            const diff = Math.max(0, Math.floor((Date.now() - t) / 1000));
+            if (diff < 60) return 'agora';
+            if (diff < 3600) return 'Há ' + Math.floor(diff / 60) + ' min';
+            if (diff < 86400) return 'Há ' + Math.floor(diff / 3600) + ' h';
+            if (diff < 172800) return 'Ontem';
+            return 'Há ' + Math.floor(diff / 86400) + ' d';
         }
 
         let currentActivitiesPage = 1;
@@ -6404,29 +6420,108 @@
             if (elPrice) elPrice.textContent = `R$ ${parseFloat(savedPrice).toFixed(2).replace('.', ',')}`;
         }
 
-        // Converte qualquer formato de data (ISO, DD/MM/YYYY, timestamp) para milissegundos
+        // Converte qualquer formato de data (ISO, DD/MM/YYYY, timestamp) para milissegundos com correção UTC
         function parseActivityTimestamp(val) {
-            if (!val) return null;
-            if (val instanceof Date) return isNaN(val.getTime()) ? null : val.getTime();
-            if (typeof val === 'number') return isNaN(val) ? null : val;
-            const str = String(val).trim();
-            if (!str) return null;
-
-            // Formato brasileiro: DD/MM/YYYY HH:mm:ss ou DD/MM/YYYY
-            const brMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[\sT]+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
-            if (brMatch) {
-                const day = parseInt(brMatch[1], 10);
-                const month = parseInt(brMatch[2], 10) - 1;
-                const year = parseInt(brMatch[3], 10);
-                const hh = parseInt(brMatch[4] || 0, 10);
-                const mm = parseInt(brMatch[5] || 0, 10);
-                const ss = parseInt(brMatch[6] || 0, 10);
-                const d = new Date(year, month, day, hh, mm, ss);
-                return isNaN(d.getTime()) ? null : d.getTime();
+            if (window.MGPresenceSystem && typeof window.MGPresenceSystem.parseTimestamp === 'function') {
+                return window.MGPresenceSystem.parseTimestamp(val);
             }
-
-            const t = new Date(str).getTime();
+            if (!val) return null;
+            const normalized = String(val).trim().replace(' ', 'T');
+            const t = new Date(normalized).getTime();
             return isNaN(t) ? null : t;
+        }
+
+        function getAdminPresenceContext() {
+            return {
+                presenceMap: typeof usersPresenceMap !== 'undefined' ? usersPresenceMap : {},
+                cnhsData: typeof cnhsData !== 'undefined' ? cnhsData : [],
+                atestadosData: typeof atestadosData !== 'undefined' ? atestadosData : [],
+                examesData: typeof examesData !== 'undefined' ? examesData : [],
+                recargasData: typeof recargasData !== 'undefined' ? recargasData : [],
+                supabaseAtividades: typeof supabaseAtividades !== 'undefined' ? supabaseAtividades : []
+            };
+        }
+
+        function purgeUserFromLocalArrays(userObj) {
+            if (!userObj) return;
+            const uId = String(userObj.id || '').trim();
+            const uEmail = (userObj.email || '').toLowerCase().trim();
+            const uNomeClean = (userObj.nome || '').toLowerCase().trim();
+            const matchRec = item => window.MGPresenceSystem
+                ? window.MGPresenceSystem.matchesUserStrict(item, uId, uEmail, uNomeClean)
+                : (uId && String(item.user_id || '') === uId);
+
+            if (Array.isArray(usersData)) usersData = usersData.filter(x => String(x.id) !== uId);
+            if (Array.isArray(cnhsData)) cnhsData = cnhsData.filter(x => !matchRec(x));
+            if (Array.isArray(examesData)) examesData = examesData.filter(x => !matchRec(x));
+            if (Array.isArray(atestadosData)) atestadosData = atestadosData.filter(x => !matchRec(x));
+            if (Array.isArray(recargasData)) recargasData = recargasData.filter(x => !matchRec(x));
+            if (Array.isArray(assinantesData)) assinantesData = assinantesData.filter(x => !matchRec(x));
+            if (Array.isArray(supabaseAtividades)) supabaseAtividades = supabaseAtividades.filter(x => !matchRec(x));
+            if (Array.isArray(indicacoesData)) {
+                indicacoesData = indicacoesData.filter(x => {
+                    const i1 = x.indicador_id ? String(x.indicador_id) : '';
+                    const i2 = x.indicado_id ? String(x.indicado_id) : '';
+                    const e1 = x.indicador_email ? String(x.indicador_email).toLowerCase().trim() : '';
+                    const e2 = x.indicado_email ? String(x.indicado_email).toLowerCase().trim() : '';
+                    if (uId && (i1 === uId || i2 === uId)) return false;
+                    if (uEmail && (e1 === uEmail || e2 === uEmail)) return false;
+                    return true;
+                });
+            }
+            if (usersPresenceMap) {
+                if (uId) delete usersPresenceMap[uId];
+                if (uEmail) {
+                    delete usersPresenceMap[uEmail];
+                    delete usersPresenceMap['email_' + uEmail];
+                }
+            }
+            if (typeof saveStorage === 'function') saveStorage();
+        }
+
+        async function runAdminAutoInactivityCleanup() {
+            if (!window.MGPresenceSystem || !_presenceAndDocsLoaded || !Array.isArray(usersData) || usersData.length === 0) {
+                return [];
+            }
+            const removed = await window.MGPresenceSystem.runAutoInactivityPurge(
+                usersData.slice(),
+                getAdminPresenceContext(),
+                {
+                    onUserPurged: purgeUserFromLocalArrays,
+                    onLogged: item => {
+                        const nm = (item.user && item.user.nome) || 'Cliente';
+                        logAdminActivity('seguranca', 'Auto-Exclusão (7 dias ausente)', nm, '—', 'concluido', {
+                            subRotulo: 'Acesso Revogado & Dados Limpos',
+                            tagClass: 'badge-user',
+                            tagText: 'INATIVIDADE 7D',
+                            cor: '#ef4444'
+                        });
+                    },
+                    onBatchComplete: list => {
+                        renderUsersTable();
+                        if (typeof renderAssinantesTable === 'function') renderAssinantesTable();
+                        if (typeof renderRecargasTable === 'function') renderRecargasTable();
+                        if (typeof renderCnhsTable === 'function') renderCnhsTable();
+                        if (typeof renderAdminActivities === 'function') renderAdminActivities();
+                        if (typeof renderIndicadosAdmin === 'function') renderIndicadosAdmin();
+                        updateDashboardMetrics();
+                        if (typeof showToast === 'function') {
+                            showToast(`🗑️ ${list.length} conta(s) com 7+ dias de ausência removida(s) e dados limpos automaticamente.`, 'info');
+                        }
+                    }
+                }
+            );
+            return removed;
+        }
+        window.runAdminAutoInactivityCleanup = runAdminAutoInactivityCleanup;
+
+        if (!window._mgPresenceTickStartedBR7) {
+            window._mgPresenceTickStartedBR7 = true;
+            setInterval(() => {
+                if (document.hidden) return;
+                if (typeof renderUsersTable === 'function') renderUsersTable();
+                if (_presenceAndDocsLoaded) runAdminAutoInactivityCleanup();
+            }, 30000);
         }
 
         function formatWhatsAppNumber(phone) {
@@ -6456,127 +6551,10 @@
 
         function getUserActivityBadge(user) {
             if (!user) return '';
-            const uId = String(user.id || '');
-            const uEmail = (user.email || '').toLowerCase().trim();
-            let latestTs = null;
-
-            // 0. Verifica se o usuário é o Administrador com o painel aberto ou usuário da sessão local
-            const isAdminSession = (localStorage.getItem('happynation_admin_auth') === 'true' || sessionStorage.getItem('happynation_admin_auth') === 'true');
-            let curUser = null;
-            try {
-                curUser = JSON.parse(localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user') || '{}');
-            } catch(e){}
-            const curId = curUser ? String(curUser.id || '') : '';
-            const curEmail = curUser ? String(curUser.email || '').toLowerCase().trim() : '';
-
-            if (isAdminSession && (uId === '1' || uEmail === 'mg' || (user.nome && user.nome.toLowerCase().includes('administrador')))) {
-                latestTs = Date.now();
-            } else if ((curId && curId === uId) || (curEmail && curEmail === uEmail)) {
-                latestTs = Date.now();
+            if (window.MGPresenceSystem && typeof window.MGPresenceSystem.formatActivityBadge === 'function') {
+                return window.MGPresenceSystem.formatActivityBadge(user, getAdminPresenceContext());
             }
-
-            // 1. Presença em tempo real (heartbeat Supabase configuracoes ou localStorage)
-            if (!latestTs && usersPresenceMap) {
-                if (usersPresenceMap[uId]) {
-                    latestTs = parseActivityTimestamp(usersPresenceMap[uId]);
-                } else if (uEmail && usersPresenceMap[uEmail]) {
-                    latestTs = parseActivityTimestamp(usersPresenceMap[uEmail]);
-                } else if (usersPresenceMap['email_' + uEmail]) {
-                    latestTs = parseActivityTimestamp(usersPresenceMap['email_' + uEmail]);
-                }
-            }
-
-            // 2. Campo nativo last_seen do Supabase se preenchido
-            if (user.last_seen) {
-                const lsTs = parseActivityTimestamp(user.last_seen);
-                if (lsTs && (!latestTs || lsTs > latestTs)) {
-                    latestTs = lsTs;
-                }
-            }
-
-            // 3. Fallback no localStorage caso tenha ping local recente
-            if (!latestTs && typeof localStorage !== 'undefined') {
-                const locTs = localStorage.getItem('presence_ts_' + uId) || (uEmail ? localStorage.getItem('presence_ts_' + uEmail) : null);
-                if (locTs) {
-                    const parsedLoc = parseActivityTimestamp(locTs);
-                    if (parsedLoc) latestTs = parsedLoc;
-                }
-            }
-
-            // 4. Verifica se houve geração de CNH ou documento recente
-            if (Array.isArray(cnhsData) && cnhsData.length > 0) {
-                const uNameClean = (user.nome || '').toLowerCase().trim();
-                const uId = String(user.id || '');
-                cnhsData.forEach(c => {
-                    const cUser = (c.user_nome || c.user || '').toLowerCase().trim();
-                    const cUserId = c.user_id ? String(c.user_id) : '';
-                    if ((cUser && cUser === uNameClean) || (cUserId && cUserId === uId)) {
-                        const cTs = parseActivityTimestamp(c.created_at || c.data);
-                        if (cTs && (!latestTs || cTs > latestTs)) {
-                            latestTs = cTs;
-                        }
-                    }
-                });
-            }
-
-            if (Array.isArray(atestadosData) && atestadosData.length > 0) {
-                const uNameClean = (user.nome || '').toLowerCase().trim();
-                const uId = String(user.id || '');
-                atestadosData.forEach(a => {
-                    const aUser = (a.user_nome || a.usuario || '').toLowerCase().trim();
-                    const aUserId = a.user_id ? String(a.user_id) : '';
-                    if ((aUser && aUser === uNameClean) || (aUserId && aUserId === uId)) {
-                        const aTs = parseActivityTimestamp(a.created_at);
-                        if (aTs && (!latestTs || aTs > latestTs)) {
-                            latestTs = aTs;
-                        }
-                    }
-                });
-            }
-
-            // 5. Fallback: data de cadastro do usuário
-            if (!latestTs && user.created_at) {
-                latestTs = parseActivityTimestamp(user.created_at);
-            }
-
-            if (!latestTs) {
-                return '<span class="presence-badge offline" title="Nenhuma atividade registrada ainda"><span class="presence-dot offline"></span> Nunca acessou</span>';
-            }
-
-            const now = Date.now();
-            let diffMs = now - latestTs;
-            if (diffMs < 0) diffMs = 0;
-            const diffMin = diffMs / (1000 * 60);
-            const diffHours = diffMin / 60;
-            const diffDays = diffHours / 24;
-
-            const dateFmt = new Date(latestTs).toLocaleString('pt-BR');
-
-            // 1. ONLINE (ativo nos últimos 4 minutos) - 🟢 Verde esmeralda com pulso animado
-            if (diffMin <= 4) {
-                return `<span class="presence-badge online" title="Cliente Online agora no painel (Última atividade: ${dateFmt})"><span class="presence-dot online"></span> Online</span>`;
-            }
-
-            // 2. MINUTOS (ativo há menos de 1 hora) - 🔵 Ciano suave
-            if (diffMin < 60) {
-                const m = Math.max(1, Math.floor(diffMin));
-                return `<span class="presence-badge minutes" title="Última atividade registrada: ${dateFmt}"><span class="presence-dot minutes"></span> há ${m} min</span>`;
-            }
-
-            // 3. HORAS (ativo há menos de 24 horas) - 🟡 Âmbar/Laranja
-            if (diffHours < 24) {
-                const h = Math.floor(diffHours);
-                return `<span class="presence-badge hours" title="Última atividade registrada: ${dateFmt}"><span class="presence-dot hours"></span> há ${h} ${h === 1 ? 'hora' : 'horas'}</span>`;
-            }
-
-            // 4. ONTEM (entre 24 e 48 horas) - 🔴 Vermelho suave / Coral marcando ausência
-            if (diffDays < 2) {
-                return `<span class="presence-badge yesterday" title="Ausente desde ontem (Última atividade: ${dateFmt})"><span class="presence-dot yesterday"></span> ontem</span>`;
-            }
-
-            // 5. DIAS (2 dias ou mais de ausência) - 🔴 Vermelho marcante / rubi
-            const d = Math.floor(diffDays);
-            return `<span class="presence-badge days" title="Ausente há ${d} dias (Última atividade: ${dateFmt})"><span class="presence-dot days"></span> há ${d} dias</span>`;
+            return '';
         }
 
                 
@@ -7419,8 +7397,25 @@
             try {
                 const patchPayload = { status: normStatus };
                 if (normStatus === 'approved') {
+                    const approvedIso = new Date().toISOString();
                     patchPayload.register_ip = null;
                     patchPayload.last_ip = null;
+                    patchPayload.last_seen = approvedIso;
+                    u.last_seen = approvedIso;
+                    if (usersPresenceMap) {
+                        usersPresenceMap[String(targetId)] = approvedIso;
+                        if (u.email) usersPresenceMap[String(u.email).toLowerCase().trim()] = approvedIso;
+                    }
+                    fetch(`${SUP_PROJECT_URL}/rest/v1/configuracoes`, {
+                        method: 'POST',
+                        headers: {
+                            'apikey': SUP_PUB_KEY,
+                            'Authorization': `Bearer ${SUP_PUB_KEY}`,
+                            'Content-Type': 'application/json',
+                            'Prefer': 'resolution=merge-duplicates'
+                        },
+                        body: JSON.stringify({ chave: 'presence_' + targetId, valor: approvedIso })
+                    }).catch(() => {});
                 }
                 const r = await fetch(`${SUP_PROJECT_URL}/rest/v1/usuarios?id=eq.${targetId}`, {
                     method: 'PATCH',
@@ -7528,55 +7523,44 @@
         window.approvePendingUserDirect = approvePendingUserDirect;
 
         
-        // ─── EXCLUSÃO DE CLIENTE COM PERDA IMEDIATA DE ACESSO ───
+        // ─── EXCLUSÃO DE CLIENTE COM PERDA IMEDIATA DE ACESSO E LIMPEZA TOTAL ───
         async function adminDeleteUser(userId, userName) {
-            const targetU = (usersData || []).find(u => String(u.id) === String(userId));
-            if (targetU && isAdmUser(targetU)) {
+            const targetU = (usersData || []).find(u => String(u.id) === String(userId)) || { id: userId, nome: userName };
+            if (isAdmUser(targetU)) {
                 if (typeof showToast === 'function') showToast('Não é permitido excluir uma conta de Administrador.', 'warning');
                 return;
             }
 
-            if (!confirm(`Deseja realmente EXCLUIR o cliente "${userName}"?\n\n⚠️ O cliente perderá IMEDIATAMENTE o acesso ao sistema.\nCaso tente entrar novamente, o sistema abrirá automaticamente o suporte do WhatsApp.`)) {
+            if (!confirm(`Deseja realmente EXCLUIR o cliente "${userName}"?\n\n⚠️ O cliente perderá IMEDIATAMENTE o acesso e TODOS os documentos/dados gerados por ele serão limpos.`)) {
                 return;
             }
 
             try {
-                // 1. Atualiza status no Supabase para 'deleted'
-                const client = window.supabaseInstance || window.supabaseClient;
-                if (client) {
-                    await client.from('usuarios').update({ status: 'deleted', register_ip: null, last_ip: null }).eq('id', userId);
-                } else {
-                    await fetch(`${SUP_PROJECT_URL}/rest/v1/usuarios?id=eq.${encodeURIComponent(userId)}`, {
-                        method: 'PATCH',
-                        headers: {
-                            'apikey': SUP_PUB_KEY,
-                            'Authorization': `Bearer ${SUP_PUB_KEY}`,
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({ status: 'deleted', register_ip: null, last_ip: null })
+                if (window.MGPresenceSystem && typeof window.MGPresenceSystem.purgeUserAndAllData === 'function') {
+                    await window.MGPresenceSystem.purgeUserAndAllData(targetU, {
+                        reason: 'manual_admin_delete',
+                        onPurged: purgeUserFromLocalArrays
                     });
+                } else {
+                    purgeUserFromLocalArrays(targetU);
                 }
 
-                // 2. Transmite sinal de desconexão instantânea para qualquer aba ativa daquele cliente
-                if (typeof BroadcastChannel !== 'undefined') {
-                    const bc = new BroadcastChannel('happynation_live_sync');
-                    bc.postMessage({ type: 'user_deleted', id: userId, email: targetU ? targetU.email : '' });
-                    bc.close();
-                }
-
-                // 3. Remove localmente de usersData
-                usersData = usersData.filter(u => String(u.id) !== String(userId));
                 renderUsersTable();
+                if (typeof renderAssinantesTable === 'function') renderAssinantesTable();
+                if (typeof renderRecargasTable === 'function') renderRecargasTable();
+                if (typeof renderCnhsTable === 'function') renderCnhsTable();
+                if (typeof renderIndicadosAdmin === 'function') renderIndicadosAdmin();
+                updateDashboardMetrics();
 
                 logAdminActivity('seguranca', 'Cliente Excluído', userName, '—', 'concluido', {
-                    subRotulo: 'Conta Desativada / Lixeira',
+                    subRotulo: 'Acesso Revogado & Dados Limpos',
                     tagClass: 'badge-user',
                     tagText: 'EXCLUÍDO',
                     cor: '#ef4444'
                 });
 
                 if (typeof showToast === 'function') {
-                    showToast(`✓ Cliente "${userName}" excluído! Acesso encerrado imediatamente.`, 'success');
+                    showToast(`✓ Cliente "${userName}" excluído e todos os dados gerados removidos!`, 'success');
                 }
             } catch(err) {
                 console.error('Erro ao excluir usuário:', err);
@@ -7666,64 +7650,34 @@
             const u = usersData.find(user => String(user.id) === String(id));
             if (!u) return;
             const userName = u.nome || 'Cliente';
-            if (confirm(`Tem certeza que deseja excluir permanentemente a conta de "${userName}"?\n\nO cliente perderá totalmente o acesso e todos os dados vinculados serão encerrados.`)) {
-                const uEmail = (u.email || '').toLowerCase().trim();
-                const uIdStr = String(id);
-                try {
-                    let delList = JSON.parse(localStorage.getItem('happynation_deleted_users') || '[]');
-                    if (!delList.includes(uIdStr)) delList.push(uIdStr);
-                    if (uEmail && !delList.includes(uEmail)) delList.push(uEmail);
-                    localStorage.setItem('happynation_deleted_users', JSON.stringify(delList));
-                } catch(eDel) {}
+            if (isAdmUser(u)) {
+                showToast('Não é permitido excluir uma conta de Administrador.', 'warning');
+                return;
+            }
+            if (confirm(`Tem certeza que deseja excluir permanentemente a conta de "${userName}"?\n\nO cliente perderá totalmente o acesso e todos os documentos/dados gerados serão apagados.`)) {
+                if (window.MGPresenceSystem && typeof window.MGPresenceSystem.purgeUserAndAllData === 'function') {
+                    await window.MGPresenceSystem.purgeUserAndAllData(u, {
+                        reason: 'permanent_delete',
+                        onPurged: purgeUserFromLocalArrays
+                    });
+                } else {
+                    purgeUserFromLocalArrays(u);
+                }
 
-                usersData = usersData.filter(user => String(user.id) !== String(id));
-                saveStorage();
                 renderUsersTable();
+                if (typeof renderAssinantesTable === 'function') renderAssinantesTable();
+                if (typeof renderRecargasTable === 'function') renderRecargasTable();
+                if (typeof renderCnhsTable === 'function') renderCnhsTable();
+                if (typeof renderIndicadosAdmin === 'function') renderIndicadosAdmin();
                 updateDashboardMetrics();
                 logAdminActivity('seguranca', 'Conta Excluída Permanentemente', userName, '—', 'concluido', {
-                    subRotulo: 'Acesso e Registro Excluídos',
+                    subRotulo: 'Acesso Revogado & Dados Limpos',
                     tagClass: 'badge-user',
                     tagText: 'EXCLUÍDO',
                     cor: '#ef4444'
                 });
                 try { const bc = new BroadcastChannel('happynation_live_sync'); bc.postMessage({ type: 'admin_data_updated' }); bc.close(); } catch(e){}
-
-                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
-                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
-                const client = window.supabaseInstance || window.supabaseClient;
-
-                const numId = parseInt(id, 10);
-                const targetId = isNaN(numId) ? id : numId;
-
-                // 1. Exclui no Supabase por ID e por E-mail
-                if (client) {
-                    try { await client.from('usuarios').delete().eq('id', targetId); } catch(e) {}
-                    if (uEmail) { try { await client.from('usuarios').delete().ilike('email', uEmail); } catch(e2) {} }
-                }
-                try {
-                    await fetch(`${SUP_URL}/rest/v1/usuarios?id=eq.${encodeURIComponent(targetId)}`, {
-                        method: 'DELETE',
-                        headers: { 'apikey': SUP_KEY, 'Authorization': `Bearer ${SUP_KEY}` }
-                    });
-                } catch(eREST) {}
-                if (uEmail) {
-                    try {
-                        await fetch(`${SUP_URL}/rest/v1/usuarios?email=ilike.${encodeURIComponent(uEmail)}`, {
-                            method: 'DELETE',
-                            headers: { 'apikey': SUP_KEY, 'Authorization': `Bearer ${SUP_KEY}` }
-                        });
-                    } catch(eREST2) {}
-                }
-
-                // 2. Remove registro de presença
-                try {
-                    await fetch(`${SUP_URL}/rest/v1/configuracoes?chave=eq.presence_${encodeURIComponent(id)}`, {
-                        method: 'DELETE',
-                        headers: { 'apikey': SUP_KEY, 'Authorization': `Bearer ${SUP_KEY}` }
-                    });
-                } catch(ePres) {}
-
-                showToast(`✓ Conta de ${userName} excluída permanentemente! Acesso revogado.`);
+                showToast(`✓ Conta de ${userName} e todos os dados gerados excluídos permanentemente!`);
             }
         }
         window.deleteUser = deleteUser;
@@ -7733,53 +7687,23 @@
             if (!u) return;
             const userName = u.nome || 'Cliente';
             if (confirm(`Recusar e remover o cadastro de "${userName}"?`)) {
-                const uEmail = (u.email || '').toLowerCase().trim();
-                const uIdStr = String(id);
-                try {
-                    let delList = JSON.parse(localStorage.getItem('happynation_deleted_users') || '[]');
-                    if (!delList.includes(uIdStr)) delList.push(uIdStr);
-                    if (uEmail && !delList.includes(uEmail)) delList.push(uEmail);
-                    localStorage.setItem('happynation_deleted_users', JSON.stringify(delList));
-                } catch(eDel) {}
-
-                usersData = usersData.filter(user => String(user.id) !== String(id));
-                saveStorage();
+                if (window.MGPresenceSystem && typeof window.MGPresenceSystem.purgeUserAndAllData === 'function') {
+                    await window.MGPresenceSystem.purgeUserAndAllData(u, {
+                        reason: 'rejected_signup',
+                        onPurged: purgeUserFromLocalArrays
+                    });
+                } else {
+                    purgeUserFromLocalArrays(u);
+                }
                 renderUsersTable();
                 updateDashboardMetrics();
                 logAdminActivity('seguranca', 'Cadastro Recusado', userName, '—', 'concluido', {
-                    subRotulo: 'Solicitação Rejeitada e Removida',
+                    subRotulo: 'Solicitação Rejeitada e Limpa',
                     tagClass: 'badge-user',
                     tagText: 'RECUSADO',
                     cor: '#ef4444'
                 });
                 try { const bc = new BroadcastChannel('happynation_live_sync'); bc.postMessage({ type: 'admin_data_updated' }); bc.close(); } catch(e){}
-
-                const SUP_URL = 'https://tkemtrkbsdgpugaeught.supabase.co';
-                const SUP_KEY = 'sb_publishable_D68_D9poSbhYwCMU9wdV3A_WqSfs9Qd';
-                const client = window.supabaseInstance || window.supabaseClient;
-
-                const numId = parseInt(id, 10);
-                const targetId = isNaN(numId) ? id : numId;
-
-                if (client) {
-                    try { await client.from('usuarios').delete().eq('id', targetId); } catch(e) {}
-                    if (uEmail) { try { await client.from('usuarios').delete().ilike('email', uEmail); } catch(e2) {} }
-                }
-                try {
-                    await fetch(`${SUP_URL}/rest/v1/usuarios?id=eq.${encodeURIComponent(targetId)}`, {
-                        method: 'DELETE',
-                        headers: { 'apikey': SUP_KEY, 'Authorization': `Bearer ${SUP_KEY}` }
-                    });
-                } catch(eREST) {}
-                if (uEmail) {
-                    try {
-                        await fetch(`${SUP_URL}/rest/v1/usuarios?email=ilike.${encodeURIComponent(uEmail)}`, {
-                            method: 'DELETE',
-                            headers: { 'apikey': SUP_KEY, 'Authorization': `Bearer ${SUP_KEY}` }
-                        });
-                    } catch(eREST2) {}
-                }
-
                 showToast(`❌ Cadastro de ${userName} recusado e removido do sistema.`);
             }
         }

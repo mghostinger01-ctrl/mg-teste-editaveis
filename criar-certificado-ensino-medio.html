@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+    <script src="js/security-guard.js"></script>
+    <script src="js/auth-guard.js"></script>
+    <script src="js/dev-guard.js"></script>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MG Editáveis | Certificado de Conclusão de Ensino Médio (Modo Dev)</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Allura&family=Caveat:wght@600;700&family=Cinzel:wght@600;700&family=Dancing+Script:wght@600;700&family=Great+Vibes&family=Montserrat:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="saldo-sync.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #0b0d0e;
+            --surface: #141718;
+            --border: #232729;
+            --text-main: #f3f4f6;
+            --text-muted: #94a3b8;
+            --primary: #00dc82;
+            --accent: #0ea5e9;
+            --font-ui: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-ui);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ─── HEADER PADRÃO DEV ─── */
+        .header {
+            height: 64px;
+            background: rgba(20, 23, 24, 0.96);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 50;
+        }
+        .header-inner {
+            max-width: 1580px;
+            height: 100%;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            gap: 12px;
+        }
+        .badge-dev-admin {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 20px;
+            background: rgba(16, 185, 129, 0.14);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            color: #10b981;
+            font-size: 11.5px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        /* ─── WORKSPACE ─── */
+        .workspace {
+            flex: 1;
+            max-width: 1580px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 20px 24px 36px;
+            display: grid;
+            grid-template-columns: 440px 1fr;
+            gap: 22px;
+            align-items: start;
+        }
+        @media (max-width: 1120px) {
+            .workspace { grid-template-columns: 1fr; }
+        }
+
+        .form-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            max-height: calc(100vh - 104px);
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 13px;
+        }
+        @media (max-width: 1120px) {
+            .form-panel { max-height: none; }
+        }
+
+        .form-section-title {
+            font-size: 11.5px;
+            font-weight: 800;
+            color: #38bdf8;
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .form-section-title:first-child { border-top: none; padding-top: 0; }
+        .form-group { display: flex; flex-direction: column; gap: 4px; }
+        .form-label {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: #9ca3af;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .form-input {
+            background: #0c0e10;
+            border: 1px solid #23282b;
+            border-radius: 8px;
+            padding: 8px 11px;
+            color: #fff;
+            font-size: 12.5px;
+            font-family: var(--font-ui);
+            outline: none;
+            width: 100%;
+        }
+        .form-input:focus { border-color: var(--accent); }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+        .btn-reset-defaults {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #cbd5e1;
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 7px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-reset-defaults:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+
+        .checkout-actions-card {
+            background: rgba(0, 220, 130, 0.05);
+            border: 1px solid rgba(0, 220, 130, 0.22);
+            border-radius: 12px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 6px;
+        }
+        .checkout-price-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .price-label { font-size: 11.5px; color: #94a3b8; font-weight: 600; }
+        .price-value { font-size: 18px; font-weight: 800; color: #00dc82; }
+
+        .btn-action-primary {
+            background: #00dc82;
+            color: #062517;
+            font-weight: 800;
+            font-size: 13.5px;
+            padding: 13px 18px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 18px rgba(0, 220, 130, 0.25);
+            transition: all 0.2s;
+            width: 100%;
+        }
+        .btn-action-primary:hover:not(:disabled) { background: #00f590; transform: translateY(-1px); }
+        .btn-action-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+
+        .sig-style-bar {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .btn-sig-opt {
+            background: #0c0e10;
+            border: 1px solid #2a3034;
+            color: #94a3b8;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 5px 9px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .btn-sig-opt.active {
+            border-color: #38bdf8;
+            background: rgba(56, 189, 248, 0.14);
+            color: #38bdf8;
+        }
+
+        /* ─── PREVIEW & ZOOM ─── */
+        .preview-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 0;
+        }
+        .preview-toolbar {
+            width: 100%;
+            background: #101315;
+            border: 1px solid var(--border);
+            border-radius: 11px;
+            padding: 10px 14px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .preview-badge {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #00dc82;
+        }
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #00dc82;
+            box-shadow: 0 0 8px #00dc82;
+            animation: pulseAnim 2s infinite;
+        }
+        @keyframes pulseAnim {
+            0%, 100% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.2); opacity: 1; }
+        }
+        .zoom-controls { display: flex; align-items: center; gap: 6px; }
+        .btn-zoom {
+            background: #161a1d;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            min-width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 13px;
+            padding: 0 8px;
+        }
+        .btn-zoom:hover { color: #fff; border-color: #3a4043; }
+        .zoom-text { font-size: 12px; font-weight: 700; color: var(--text-muted); min-width: 42px; text-align: center; }
+
+        #canvasContainer {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            overflow-x: auto;
+            padding-bottom: 16px;
+        }
+        #zoomWrapper {
+            transform-origin: top center;
+            transition: transform 0.15s ease-out;
+        }
+
+        /* ═════════════════════════════════════════════════════════════════════
+           FOLHA OFICIAL DO CERTIFICADO DE ENSINO MÉDIO (1200 x 848 • PAISAGEM)
+           ═════════════════════════════════════════════════════════════════════ */
+        .sheet-cert-em {
+            width: 1200px;
+            height: 848px;
+            background: #ffffff;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+            color: #111111;
+            font-family: 'Montserrat', 'Century Gothic', Arial, sans-serif;
+            user-select: text;
+        }
+
+        .cert-bg-layer {
+            position: absolute;
+            inset: 0;
+            width: 1200px;
+            height: 848px;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .cert-watermark-sp {
+            position: absolute;
+            left: 50%;
+            top: 52.5%;
+            transform: translate(-50%, -50%);
+            width: 590px;
+            height: 560px;
+            pointer-events: none;
+            z-index: 2;
+            opacity: 0.15;
+        }
+
+        .cert-content-layer {
+            position: relative;
+            z-index: 5;
+            width: 100%;
+            height: 100%;
+            padding: 74px 80px 66px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        /* ─── TOPO (SELO P&B + ESCOLA + BRASÃO GOVERNO FEDERAL + CARIMBO DIR.) ─── */
+        .cert-header-area {
+            position: relative;
+            width: 100%;
+            min-height: 205px;
+        }
+
+        .cert-selo-pb {
+            position: absolute;
+            left: 24px;
+            top: 8px;
+            width: 148px;
+            height: 148px;
+        }
+
+        .cert-school-center {
+            text-align: center;
+            padding: 4px 180px 0;
+        }
+        .cert-school-name {
+            font-family: 'Montserrat', 'Century Gothic', Arial, sans-serif;
+            font-size: 24px;
+            font-weight: 800;
+            color: #111111;
+            letter-spacing: 0.3px;
+            line-height: 1.15;
+            text-transform: uppercase;
+        }
+        .cert-school-addr {
+            font-family: 'Montserrat', Arial, sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            color: #1f2328;
+            line-height: 1.38;
+            margin-top: 3px;
+        }
+        .cert-school-lei {
+            font-family: 'Montserrat', Arial, sans-serif;
+            font-size: 10px;
+            font-weight: 500;
+            color: #2b3036;
+            margin-top: 3px;
+            letter-spacing: 0.1px;
+        }
+        .cert-header-rule {
+            width: 460px;
+            height: 1px;
+            background: #2f3338;
+            margin: 3px auto 11px;
+        }
+
+        .cert-gov-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 13px;
+        }
+        .cert-brasao-gov {
+            width: 82px;
+            height: 82px;
+            object-fit: contain;
+            display: block;
+        }
+        .cert-gov-text {
+            text-align: left;
+            font-family: 'Times New Roman', Georgia, serif;
+            color: #111111;
+            line-height: 1.18;
+        }
+        .cert-gov-title {
+            font-family: 'Times New Roman', Georgia, serif;
+            font-size: 19.5px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            color: #111111;
+        }
+        .cert-gov-sub1 {
+            font-family: 'Times New Roman', Georgia, serif;
+            font-size: 16px;
+            font-weight: 400;
+            color: #111111;
+            margin-top: 1px;
+        }
+        .cert-gov-sub2 {
+            font-family: 'Times New Roman', Georgia, serif;
+            font-size: 14px;
+            font-weight: 400;
+            color: #111111;
+            margin-top: 1px;
+        }
+
+        /* Carimbo escolar direito inclinado */
+        .cert-stamp-right {
+            position: absolute;
+            right: 26px;
+            top: 66px;
+            width: 235px;
+            transform: rotate(22deg);
+            transform-origin: center center;
+            text-align: center;
+            color: #273248;
+            font-family: 'Montserrat', Arial, sans-serif;
+            font-size: 9.2px;
+            font-weight: 500;
+            line-height: 1.3;
+            letter-spacing: 0.05px;
+        }
+
+        /* ─── BLOCO NOME + TÍTULO ─── */
+        .cert-title-area {
+            text-align: center;
+            margin-top: 4px;
+        }
+        .cert-student-hero {
+            font-family: 'Montserrat', 'Century Gothic', Arial, sans-serif;
+            font-size: 36px;
+            font-weight: 800;
+            color: #111111;
+            letter-spacing: 0.4px;
+            line-height: 1.12;
+            text-transform: uppercase;
+        }
+        .cert-doc-heading {
+            font-family: 'Montserrat', 'Century Gothic', Arial, sans-serif;
+            font-size: 21.5px;
+            font-weight: 800;
+            color: #111111;
+            letter-spacing: 0.35px;
+            line-height: 1.2;
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+
+        /* ─── CORPO DO TEXTO OFICIAL ─── */
+        .cert-body-area {
+            width: 100%;
+            margin-top: 12px;
+            font-family: 'Montserrat', Arial, sans-serif;
+            color: #181a1d;
+            font-size: 12.6px;
+            line-height: 1.5;
+        }
+        .cert-body-line1 {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .cert-body-line2 {
+            margin-top: 16px;
+            text-align: justify;
+            text-align-last: center;
+            word-spacing: 0.8px;
+        }
+        .cert-body-line3 {
+            margin-top: 16px;
+            text-align: center;
+        }
+        .cert-body-date {
+            margin-top: 18px;
+            text-align: center;
+            font-size: 12.6px;
+            font-weight: 500;
+            color: #202327;
+        }
+        .cert-b {
+            font-weight: 800;
+            color: #0e1012;
+        }
+
+        /* ─── RODAPÉ: ASSINATURAS E CARIMBO MEC ─── */
+        .cert-footer-area {
+            display: grid;
+            grid-template-columns: 1fr 290px 1fr;
+            align-items: end;
+            gap: 16px;
+            padding: 0 18px 4px;
+            margin-top: 10px;
+        }
+        .cert-sig-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+        .cert-sig-img-wrap {
+            width: 220px;
+            height: 54px;
+            margin-bottom: -10px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            pointer-events: none;
+            position: relative;
+            z-index: 2;
+        }
+        .cert-sig-img {
+            max-width: 100%;
+            max-height: 54px;
+            object-fit: contain;
+        }
+        .cert-sig-line {
+            width: 242px;
+            height: 1px;
+            background: #232629;
+            margin-bottom: 5px;
+        }
+        .cert-sig-meta {
+            font-family: 'Montserrat', Arial, sans-serif;
+            font-size: 12.2px;
+            line-height: 1.28;
+            color: #16181b;
+            font-weight: 500;
+        }
+        .cert-sig-name {
+            text-transform: uppercase;
+            font-weight: 500;
+            letter-spacing: 0.2px;
+        }
+
+        /* Carimbo MEC inclinado no centro */
+        .cert-stamp-mec {
+            transform: rotate(-13deg);
+            transform-origin: center center;
+            text-align: center;
+            color: #263654;
+            padding-bottom: 6px;
+        }
+        .cert-mec-logo {
+            font-family: 'Montserrat', Arial, sans-serif;
+            font-size: 38px;
+            font-weight: 500;
+            letter-spacing: 2.5px;
+            line-height: 0.95;
+            color: #263654;
+            margin-bottom: 4px;
+        }
+        .cert-mec-lines {
+            font-family: 'Montserrat', Arial, sans-serif;
+            font-size: 11.2px;
+            font-weight: 500;
+            line-height: 1.28;
+            color: #263654;
+        }
+
+        /* Overlay sutil modo dev no preview (removido no PDF final) */
+        .cert-dev-watermark {
+            position: absolute;
+            inset: 0;
+            z-index: 30;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .cert-dev-pill {
+            transform: rotate(-16deg);
+            border: 3px dashed rgba(14, 165, 233, 0.28);
+            color: rgba(14, 165, 233, 0.28);
+            font-size: 40px;
+            font-weight: 900;
+            letter-spacing: 4px;
+            padding: 12px 34px;
+            border-radius: 16px;
+            text-transform: uppercase;
+            background: rgba(255, 255, 255, 0.05);
+        }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <div class="header-inner">
+            <a href="editaveis.html" style="display:flex; align-items:center; gap:12px; text-decoration:none; color:#fff;">
+                <div style="width:32px; height:32px; background:#00dc82; border-radius:9px; display:flex; align-items:center; justify-content:center;">
+                    <img src="logo-icone.png" alt="MG" style="width:20px; height:20px; object-fit:contain;">
+                </div>
+                <span style="font-weight:800; font-size:17px;">MG Editáveis</span>
+            </a>
+
+            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                <span class="badge-dev-admin">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    MODO DEV • EM HOMOLOGAÇÃO
+                </span>
+                <a href="recargas.html" style="background:#141f1a; border:1px solid #1a3f2b; color:#00dc82; font-weight:700; font-size:12px; padding:6px 12px; border-radius:20px; text-decoration:none;">
+                    <span id="userHeaderSaldo">Saldo R$ 0,00</span>
+                </a>
+                <a href="editaveis.html" style="background:rgba(255,255,255,0.06); border:1px solid var(--border); color:#e2e8f0; padding:7px 14px; border-radius:9px; text-decoration:none; font-size:12.5px; font-weight:700;">← Catálogo</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="workspace">
+        <!-- PAINEL ESQUERDO DE EDIÇÃO -->
+        <aside class="form-panel">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <div class="form-section-title" style="border:none; padding:0; color:#fff; font-size:13px;">Certificado Ensino Médio</div>
+                <button type="button" class="btn-reset-defaults" onclick="resetCertDefaults()">↻ Restaurar Padrão</button>
+            </div>
+
+            <div class="form-section-title">1. Instituição de Ensino</div>
+            <div class="form-group">
+                <label class="form-label">Nome da Escola</label>
+                <input type="text" class="form-input" id="inp_escola" value="E. E. DONA VENERANDA MARTINS SIQUEIRA">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Endereço (Linha 1)</label>
+                <input type="text" class="form-input" id="inp_end1" value="Endereço:R. Girlane Simões - Jardim Mercedes,">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Cidade / UF / CEP (Linha 2)</label>
+                    <input type="text" class="form-input" id="inp_end2" value="Campinas - SP, 13056-660">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Lei / Portaria de Reconhecimento</label>
+                    <input type="text" class="form-input" id="inp_lei" value="Lei nº 9394 de 07/10/1996 C.E.C. 10/12/1996 D.O 20/12/1996">
+                </div>
+            </div>
+
+            <div class="form-section-title">2. Dados do Concluinte</div>
+            <div class="form-group">
+                <label class="form-label">Nome Completo do Aluno *</label>
+                <input type="text" class="form-input" id="inp_aluno" value="ANDREA LUCIANE BARBIERO">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Data de Nascimento (por extenso)</label>
+                    <input type="text" class="form-input" id="inp_nasc" value="15 DE MAIO DE 1971">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">RG</label>
+                    <input type="text" class="form-input" id="inp_rg" value="24.292.891-2">
+                </div>
+            </div>
+            <div class="form-row-3">
+                <div class="form-group">
+                    <label class="form-label">Conclusão</label>
+                    <input type="text" class="form-input" id="inp_grau" value="ENSINO MÉDIO">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Ano Letivo</label>
+                    <input type="text" class="form-input" id="inp_ano" value="2018">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Local e Data Emissão</label>
+                    <input type="text" class="form-input" id="inp_data_local" value="Campinas - SP, 16 de DEZEMBRO de 2018">
+                </div>
+            </div>
+
+            <div class="form-section-title">3. Cabeçalho Governo &amp; Carimbo Superior Direito</div>
+            <div class="form-row-3">
+                <div class="form-group">
+                    <label class="form-label">Órgão 1</label>
+                    <input type="text" class="form-input" id="inp_gov1" value="GOVERNO FEDERAL">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Órgão 2</label>
+                    <input type="text" class="form-input" id="inp_gov2" value="Ministério da Educação">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Órgão 3</label>
+                    <input type="text" class="form-input" id="inp_gov3" value="Secretaría de Educação">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Carimbo Dir. (Linha 1)</label>
+                    <input type="text" class="form-input" id="inp_stamp_r1" value="E.E. Brasília Castanho de Oliveira Dona">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Carimbo Dir. (Linha 2)</label>
+                    <input type="text" class="form-input" id="inp_stamp_r2" value="Criação decreto nº2809, D.O 12/01/98">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Carimbo Dir. (Linha 3)</label>
+                    <input type="text" class="form-input" id="inp_stamp_r3" value="Autorização SEC 1169611, LEI nº9394/96">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Carimbo Dir. (Linha 4)</label>
+                    <input type="text" class="form-input" id="inp_stamp_r4" value="Publicado em D.O nº1147 20/12/00">
+                </div>
+            </div>
+
+            <div class="form-section-title">4. Carimbo MEC &amp; Assinaturas</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Autorização SEB (MEC)</label>
+                    <input type="text" class="form-input" id="inp_mec_seb" value="SEB 738329/ 2008">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Autorização SEE (MEC)</label>
+                    <input type="text" class="form-input" id="inp_mec_see" value="SEE 98483/ 2008">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Secretário(a) Geral — Nome</label>
+                <input type="text" class="form-input" id="inp_sec_nome" value="MARIA DE LOURDES OLIVEIRA">
+            </div>
+            <div class="form-row-3">
+                <div class="form-group">
+                    <label class="form-label">Cargo / SEE</label>
+                    <input type="text" class="form-input" id="inp_sec_cargo" value="SECRETÁRIO GERAL SEE 1827/96">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">RG</label>
+                    <input type="text" class="form-input" id="inp_sec_rg" value="RG 75650000">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Registro MEC</label>
+                    <input type="text" class="form-input" id="inp_sec_mec" value="MEC 9884744/12">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Assinatura Secretário (Rubrica)</label>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <input type="text" class="form-input" id="inp_sec_sig_txt" value="Daniel Silva" placeholder="Texto da rubrica">
+                    <button type="button" class="btn-sig-opt" onclick="cycleSigStyle('sec')">↻ Traço</button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Diretor(a) Escolar — Nome</label>
+                <input type="text" class="form-input" id="inp_dir_nome" value="ANTÔNIO FÁBIO COSTA DIAS">
+            </div>
+            <div class="form-row-3">
+                <div class="form-group">
+                    <label class="form-label">Cargo</label>
+                    <input type="text" class="form-input" id="inp_dir_cargo" value="DIRETOR ESCOLAR">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">RG / SEE</label>
+                    <input type="text" class="form-input" id="inp_dir_rg" value="RG 5075639 SEE 1357/88">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Registro MEC</label>
+                    <input type="text" class="form-input" id="inp_dir_mec" value="MEC 98278454/92">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Assinatura Diretor (Rubrica)</label>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <input type="text" class="form-input" id="inp_dir_sig_txt" value="Antonio F" placeholder="Texto da rubrica">
+                    <button type="button" class="btn-sig-opt" onclick="cycleSigStyle('dir')">↻ Traço</button>
+                </div>
+            </div>
+
+            <div class="checkout-actions-card">
+                <div class="checkout-price-row">
+                    <span class="price-label">Modo Dev • Emissão</span>
+                    <span class="price-value" id="priceCertEmLabel">R$ 30,00</span>
+                </div>
+                <button type="button" class="btn-action-primary" id="btnEmitirCertEm" onclick="exportCertEmPdf()">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <span>Gerar Certificado em PDF</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- PAINEL DIREITO DE PRÉ-VISUALIZAÇÃO -->
+        <section class="preview-panel">
+            <div class="preview-toolbar">
+                <div class="preview-badge">
+                    <span class="pulse-dot"></span>
+                    <span>Pré-visualização em Tempo Real • Paisagem A4 (1200×848)</span>
+                </div>
+                <div class="zoom-controls">
+                    <button type="button" class="btn-zoom" onclick="adjustZoom(-0.1)">−</button>
+                    <span class="zoom-text" id="zoomValText">75%</span>
+                    <button type="button" class="btn-zoom" onclick="adjustZoom(0.1)">+</button>
+                    <button type="button" class="btn-zoom" onclick="fitZoom()">Ajustar</button>
+                </div>
+            </div>
+
+            <div id="canvasContainer">
+                <div id="zoomWrapper">
+                    <div class="sheet-cert-em" id="sheetDoc">
+
+                        <!-- 1. MOLDURA ORNAMENTAL GUILLOCHÊ + CANTOS GEOMÉTRICOS (VETOR SVG PRECISO) -->
+                        <svg class="cert-bg-layer" viewBox="0 0 1200 848" xmlns="http://www.w3.org/2000/svg" id="certBorderSvg">
+                            <defs>
+                                <!-- Módulo horizontal da borda guillochê (70px x 32px) -->
+                                <g id="guilH">
+                                    <path d="M 0,16 C 14,1 26,1 35,16 C 44,31 56,31 70,16" fill="none" stroke="#525252" stroke-width="1.35"/>
+                                    <path d="M 0,16 C 14,31 26,31 35,16 C 44,1 56,1 70,16" fill="none" stroke="#525252" stroke-width="1.35"/>
+                                    <path d="M 0,16 C 14,5.5 26,5.5 35,16 C 44,26.5 56,26.5 70,16" fill="none" stroke="#737373" stroke-width="0.9"/>
+                                    <path d="M 0,16 C 14,26.5 26,26.5 35,16 C 44,5.5 56,5.5 70,16" fill="none" stroke="#737373" stroke-width="0.9"/>
+                                    <ellipse cx="17.5" cy="16" rx="6.5" ry="3.2" fill="#ffffff" stroke="#525252" stroke-width="1"/>
+                                    <circle cx="17.5" cy="16" r="1.4" fill="#525252"/>
+                                    <ellipse cx="52.5" cy="16" rx="6.5" ry="3.2" fill="#ffffff" stroke="#525252" stroke-width="1"/>
+                                    <circle cx="52.5" cy="16" r="1.4" fill="#525252"/>
+                                    <circle cx="35" cy="16" r="3.4" fill="#ffffff" stroke="#404040" stroke-width="1.1"/>
+                                    <circle cx="0" cy="16" r="3.4" fill="#ffffff" stroke="#404040" stroke-width="1.1"/>
+                                </g>
+                                <!-- Canto externo roseta quadrada -->
+                                <g id="guilCornerOuter">
+                                    <rect x="0" y="0" width="36" height="36" fill="#ffffff" stroke="#404040" stroke-width="1.4"/>
+                                    <rect x="4" y="4" width="28" height="28" fill="none" stroke="#666666" stroke-width="0.9"/>
+                                    <circle cx="18" cy="18" r="9.5" fill="none" stroke="#525252" stroke-width="1.2"/>
+                                    <path d="M18,5 L21.5,14.5 L31,18 L21.5,21.5 L18,31 L14.5,21.5 L5,18 L14.5,14.5 Z" fill="none" stroke="#404040" stroke-width="1.1"/>
+                                    <circle cx="18" cy="18" r="3.2" fill="#ffffff" stroke="#404040" stroke-width="1.1"/>
+                                </g>
+                                <!-- Canto interno geométrico grego (54x54) -->
+                                <g id="innerCornerL">
+                                    <rect x="0" y="0" width="54" height="54" fill="#ffffff" stroke="#555555" stroke-width="1.8"/>
+                                    <path d="M 6,54 L 6,6 L 54,6" fill="none" stroke="#555555" stroke-width="2.2"/>
+                                    <path d="M 14,54 L 14,14 L 54,14" fill="none" stroke="#555555" stroke-width="2.2"/>
+                                    <path d="M 22,54 L 22,22 L 54,22" fill="none" stroke="#555555" stroke-width="2.2"/>
+                                    <path d="M 30,54 L 30,30 L 54,30" fill="none" stroke="#555555" stroke-width="2.2"/>
+                                    <path d="M 6,36 L 36,36 L 36,6" fill="none" stroke="#555555" stroke-width="1.8"/>
+                                    <path d="M 14,44 L 44,44 L 44,14" fill="none" stroke="#555555" stroke-width="1.8"/>
+                                </g>
+                            </defs>
+
+                            <!-- Linhas de contorno externo da borda guillochê -->
+                            <rect x="13" y="13" width="1174" height="822" fill="none" stroke="#525252" stroke-width="1.1"/>
+                            <rect x="49" y="49" width="1102" height="750" fill="none" stroke="#525252" stroke-width="1.1"/>
+
+                            <!-- Faixas guillochê (preenchidas via JS com exact count para encaixe perfeito nos cantos) -->
+                            <g id="guillochePaths"></g>
+
+                            <!-- 4 Cantos externos roseta -->
+                            <use href="#guilCornerOuter" x="13" y="13"/>
+                            <use href="#guilCornerOuter" x="1151" y="13"/>
+                            <use href="#guilCornerOuter" x="13" y="799"/>
+                            <use href="#guilCornerOuter" x="1151" y="799"/>
+
+                            <!-- Moldura dupla interna -->
+                            <rect x="61" y="61" width="1078" height="726" fill="none" stroke="#666666" stroke-width="3.2"/>
+                            <rect x="67" y="67" width="1066" height="714" fill="none" stroke="#666666" stroke-width="1.5"/>
+
+                            <!-- 4 Cantos internos geométricos -->
+                            <use href="#innerCornerL" transform="translate(61, 61)"/>
+                            <use href="#innerCornerL" transform="translate(1139, 61) scale(-1, 1)"/>
+                            <use href="#innerCornerL" transform="translate(61, 787) scale(1, -1)"/>
+                            <use href="#innerCornerL" transform="translate(1139, 787) scale(-1, -1)"/>
+                        </svg>
+
+                        <!-- 2. MARCA D'ÁGUA BRASÃO DO ESTADO DE SÃO PAULO (VETOR FIEL À IMAGEM) -->
+                        <svg class="cert-watermark-sp" viewBox="0 0 600 560" xmlns="http://www.w3.org/2000/svg">
+                            <!-- Bandeiras paulistas cruzadas ao fundo -->
+                            <g opacity="0.72">
+                                <polygon points="90,115 265,165 250,245 75,205" fill="#1e293b"/>
+                                <polygon points="86,133 262,179 258,195 82,149" fill="#ffffff"/>
+                                <polygon points="80,165 256,211 252,226 76,180" fill="#ffffff"/>
+                                <polygon points="90,115 152,132 142,175 80,158" fill="#dc2626"/>
+                                <polygon points="510,115 335,165 350,245 525,205" fill="#1e293b"/>
+                                <polygon points="514,133 338,179 342,195 518,149" fill="#ffffff"/>
+                                <polygon points="520,165 344,211 348,226 524,180" fill="#ffffff"/>
+                                <polygon points="510,115 448,132 458,175 520,158" fill="#dc2626"/>
+                                <!-- Mastros das bandeiras -->
+                                <line x1="88" y1="95" x2="265" y2="395" stroke="#9ca3af" stroke-width="7" stroke-linecap="round"/>
+                                <line x1="512" y1="95" x2="335" y2="395" stroke="#9ca3af" stroke-width="7" stroke-linecap="round"/>
+                            </g>
+
+                            <!-- Estrela superior vermelha e louros -->
+                            <polygon points="300,32 315,74 360,74 324,100 338,142 300,116 262,142 276,100 240,74 285,74" fill="#dc2626" stroke="#991b1b" stroke-width="2"/>
+                            <path d="M235,130 Q268,95 300,98 Q332,95 365,130" fill="none" stroke="#15803d" stroke-width="10" stroke-linecap="round" opacity="0.55"/>
+
+                            <!-- Ramos laterais verdes (café / louro) -->
+                            <g fill="#16a34a" stroke="#14532d" stroke-width="1.5" opacity="0.82">
+                                <path d="M195,435 C120,375 110,245 170,165" fill="none" stroke="#15803d" stroke-width="8" stroke-linecap="round"/>
+                                <ellipse cx="145" cy="360" rx="18" ry="8" transform="rotate(-38 145 360)"/>
+                                <ellipse cx="132" cy="312" rx="19" ry="8" transform="rotate(-20 132 312)"/>
+                                <ellipse cx="135" cy="262" rx="19" ry="8" transform="rotate(8 135 262)"/>
+                                <ellipse cx="152" cy="212" rx="18" ry="8" transform="rotate(32 152 212)"/>
+                                <path d="M405,435 C480,375 490,245 430,165" fill="none" stroke="#15803d" stroke-width="8" stroke-linecap="round"/>
+                                <ellipse cx="455" cy="360" rx="18" ry="8" transform="rotate(38 455 360)"/>
+                                <ellipse cx="468" cy="312" rx="19" ry="8" transform="rotate(20 468 312)"/>
+                                <ellipse cx="465" cy="262" rx="19" ry="8" transform="rotate(-8 465 262)"/>
+                                <ellipse cx="448" cy="212" rx="18" ry="8" transform="rotate(-32 448 212)"/>
+                            </g>
+
+                            <!-- Escudo central SP -->
+                            <path d="M198,136 L402,136 L402,290 C402,368 354,415 300,444 C246,415 198,368 198,290 Z" fill="#dc2626" stroke="#64748b" stroke-width="7"/>
+                            <!-- Espada vertical central -->
+                            <polygon points="300,148 314,175 310,370 290,370 286,175" fill="#e2e8f0" stroke="#94a3b8" stroke-width="2"/>
+                            <rect x="268" y="366" width="64" height="10" rx="4" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2"/>
+                            <rect x="294" y="376" width="12" height="30" rx="3" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2"/>
+                            <!-- Letras S P -->
+                            <text x="242" y="290" text-anchor="middle" font-family="Georgia, serif" font-size="96" font-weight="700" fill="#ffffff">S</text>
+                            <text x="358" y="290" text-anchor="middle" font-family="Georgia, serif" font-size="96" font-weight="700" fill="#ffffff">P</text>
+
+                            <!-- Faixa inferior PRO BRASILIA FIANT EXIMIA -->
+                            <path d="M98,430 Q300,484 502,430 L514,472 Q300,526 86,472 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="3"/>
+                            <path id="spBannerArc" d="M108,464 Q300,516 492,464" fill="none"/>
+                            <text font-family="Montserrat, Arial, sans-serif" font-size="16" font-weight="800" fill="#0369a1" letter-spacing="2">
+                                <textPath href="#spBannerArc" startOffset="50%" text-anchor="middle">PRO BRASILIA FIANT EXIMIA</textPath>
+                            </text>
+                        </svg>
+
+                        <!-- 3. CONTEÚDO PRINCIPAL -->
+                        <div class="cert-content-layer">
+
+                            <!-- TOPO -->
+                            <div class="cert-header-area">
+                                <!-- Selo Circular República P&B (Esquerda) -->
+                                <svg class="cert-selo-pb" viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
+                                    <circle cx="90" cy="90" r="82" fill="#ffffff" stroke="#18181b" stroke-width="3"/>
+                                    <circle cx="90" cy="90" r="76" fill="none" stroke="#18181b" stroke-width="1"/>
+                                    <circle cx="90" cy="90" r="50" fill="none" stroke="#18181b" stroke-width="2"/>
+                                    <!-- Arco circular para o texto REPÚBLICA FEDERATIVA DO BRASIL -->
+                                    <defs>
+                                        <path id="sealArcTop" d="M 32,120 A 65,65 0 1,1 148,120"/>
+                                        <path id="sealArcBot" d="M 30,118 A 66,66 0 0,0 150,118"/>
+                                    </defs>
+                                    <text font-family="Montserrat, Arial, sans-serif" font-size="10.2" font-weight="800" fill="#18181b" letter-spacing="0.9">
+                                        <textPath href="#sealArcTop" startOffset="50%" text-anchor="middle">REPÚBLICA FEDERATIVA DO</textPath>
+                                    </text>
+                                    <text font-family="Montserrat, Arial, sans-serif" font-size="11.8" font-weight="800" fill="#18181b" letter-spacing="2.8">
+                                        <textPath href="#sealArcBot" startOffset="50%" text-anchor="middle">BRASIL</textPath>
+                                    </text>
+                                    <!-- Esfera interna e faixa Ordem e Progresso -->
+                                    <circle cx="90" cy="90" r="46" fill="#ffffff"/>
+                                    <path d="M 43,83 Q 92,72 137,93 L 135,103 Q 90,82 45,93 Z" fill="#ffffff" stroke="#18181b" stroke-width="1.6"/>
+                                    <text x="90" y="90" text-anchor="middle" transform="rotate(8 90 90)" font-family="Montserrat, Arial, sans-serif" font-size="5.6" font-weight="800" fill="#18181b" letter-spacing="0.4">ORDEM E PROGRESSO</text>
+                                    <!-- Estrelas Cruzeiro do Sul e constelações em P&B -->
+                                    <g fill="#18181b">
+                                        <polygon points="103,64 104.5,68 108.5,68 105.2,70.3 106.5,74 103,71.7 99.5,74 100.8,70.3 97.5,68 101.5,68"/>
+                                        <circle cx="66" cy="70" r="1.8"/><circle cx="78" cy="63" r="1.6"/><circle cx="118" cy="74" r="1.6"/>
+                                        <circle cx="62" cy="103" r="1.8"/><circle cx="74" cy="112" r="2.2"/><circle cx="88" cy="108" r="2.1"/>
+                                        <circle cx="96" cy="119" r="2.4"/><circle cx="105" cy="107" r="1.9"/><circle cx="89" cy="126" r="1.5"/>
+                                        <circle cx="115" cy="115" r="2"/><circle cx="124" cy="106" r="1.6"/><circle cx="90" cy="133" r="1.4"/>
+                                    </g>
+                                </svg>
+
+                                <!-- Bloco Central da Escola e Governo Federal -->
+                                <div class="cert-school-center">
+                                    <div class="cert-school-name" id="prev_escola">E. E. DONA VENERANDA MARTINS SIQUEIRA</div>
+                                    <div class="cert-school-addr" id="prev_end1">Endereço:R. Girlane Simões - Jardim Mercedes,</div>
+                                    <div class="cert-school-addr" id="prev_end2">Campinas - SP, 13056-660</div>
+                                    <div class="cert-school-lei" id="prev_lei">Lei nº 9394 de 07/10/1996 C.E.C. 10/12/1996 D.O 20/12/1996</div>
+                                    <div class="cert-header-rule"></div>
+
+                                    <div class="cert-gov-row">
+                                        <img src="assets/brasao_republica.svg" alt="Brasão da República" class="cert-brasao-gov">
+                                        <div class="cert-gov-text">
+                                            <div class="cert-gov-title" id="prev_gov1">GOVERNO FEDERAL</div>
+                                            <div class="cert-gov-sub1" id="prev_gov2">Ministério da Educação</div>
+                                            <div class="cert-gov-sub2" id="prev_gov3">Secretaría de Educação</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Carimbo Escolar Superior Direito Inclinado -->
+                                <div class="cert-stamp-right">
+                                    <div id="prev_stamp_r1">E.E. Brasília Castanho de Oliveira Dona</div>
+                                    <div id="prev_stamp_r2">Criação decreto nº2809, D.O 12/01/98</div>
+                                    <div id="prev_stamp_r3">Autorização SEC 1169611, LEI nº9394/96</div>
+                                    <div id="prev_stamp_r4">Publicado em D.O nº1147 20/12/00</div>
+                                </div>
+                            </div>
+
+                            <!-- BLOCO CENTRAL: NOME + TÍTULO -->
+                            <div class="cert-title-area">
+                                <div class="cert-student-hero" id="prev_aluno_hero">ANDREA LUCIANE BARBIERO</div>
+                                <div class="cert-doc-heading">CERTIFICADO DE CONCLUSÃO DE ENSINO MÉDIO</div>
+                            </div>
+
+                            <!-- CORPO DO TEXTO OFICIAL -->
+                            <div class="cert-body-area">
+                                <div class="cert-body-line1">
+                                    <span>O DIRETOR(A) DA, no uso de suas atribuições legais, confere presente</span>
+                                    <span class="cert-b" id="prev_escola_body">E. E. DONA VENERANDA MARTINS SIQUEIRA</span>
+                                    <span class="cert-b">CERTIFICADO</span>
+                                </div>
+                                <div class="cert-body-line2">
+                                    <span>a <strong class="cert-b" id="prev_aluno_body">ANDREA LUCIANE BARBIERO</strong> , nascido (a) em <strong class="cert-b" id="prev_nasc">15 DE MAIO DE 1971</strong> , com o RG : <strong class="cert-b" id="prev_rg">24.292.891-2</strong> tendo em vista haver concluído o <strong class="cert-b" id="prev_grau">ENSINO MÉDIO</strong></span>
+                                </div>
+                                <div class="cert-body-line3">
+                                    no ano de &nbsp;<strong class="cert-b" id="prev_ano">2018</strong>, para poder gozar de todos os direitos, regalias e prerrogativas concedidos a este título pelas leis do país
+                                </div>
+                                <div class="cert-body-date" id="prev_data_local">Campinas - SP, 16 de DEZEMBRO de 2018</div>
+                            </div>
+
+                            <!-- RODAPÉ: SECRETÁRIO + CARIMBO MEC + DIRETOR -->
+                            <div class="cert-footer-area">
+                                <!-- Secretário Geral -->
+                                <div class="cert-sig-col">
+                                    <div class="cert-sig-img-wrap">
+                                        <img id="prev_sec_sig_img" class="cert-sig-img" alt="Assinatura Secretário">
+                                    </div>
+                                    <div class="cert-sig-line"></div>
+                                    <div class="cert-sig-meta">
+                                        <div class="cert-sig-name" id="prev_sec_nome">MARIA DE LOURDES OLIVEIRA</div>
+                                        <div id="prev_sec_cargo">SECRETÁRIO GERAL SEE 1827/96</div>
+                                        <div id="prev_sec_rg">RG 75650000</div>
+                                        <div id="prev_sec_mec">MEC 9884744/12</div>
+                                    </div>
+                                </div>
+
+                                <!-- Carimbo MEC Central Inclinado -->
+                                <div class="cert-stamp-mec">
+                                    <div class="cert-mec-logo">MEC</div>
+                                    <div class="cert-mec-lines">
+                                        <div>Autorizado pelo Ministério da Educação</div>
+                                        <div id="prev_mec_seb">SEB 738329/ 2008</div>
+                                        <div>Autorizado pela Secretaria de Educação</div>
+                                        <div id="prev_mec_see">SEE 98483/ 2008</div>
+                                    </div>
+                                </div>
+
+                                <!-- Diretor Escolar -->
+                                <div class="cert-sig-col">
+                                    <div class="cert-sig-img-wrap">
+                                        <img id="prev_dir_sig_img" class="cert-sig-img" alt="Assinatura Diretor">
+                                    </div>
+                                    <div class="cert-sig-line"></div>
+                                    <div class="cert-sig-meta">
+                                        <div class="cert-sig-name" id="prev_dir_nome">ANTÔNIO FÁBIO COSTA DIAS</div>
+                                        <div id="prev_dir_cargo">DIRETOR ESCOLAR</div>
+                                        <div id="prev_dir_rg">RG 5075639 SEE 1357/88</div>
+                                        <div id="prev_dir_mec">MEC 98278454/92</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Marca d'água preview dev (removida automaticamente ao gerar o PDF) -->
+                        <div class="cert-dev-watermark" id="certWatermarkOverlay">
+                            <div class="cert-dev-pill">MODO DEV • PRÉVIA</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        let currentZoom = 0.72;
+        const sigStylesState = { sec: 0, dir: 1 };
+
+        const CERT_DEFAULTS = {
+            inp_escola: 'E. E. DONA VENERANDA MARTINS SIQUEIRA',
+            inp_end1: 'Endereço:R. Girlane Simões - Jardim Mercedes,',
+            inp_end2: 'Campinas - SP, 13056-660',
+            inp_lei: 'Lei nº 9394 de 07/10/1996 C.E.C. 10/12/1996 D.O 20/12/1996',
+            inp_aluno: 'ANDREA LUCIANE BARBIERO',
+            inp_nasc: '15 DE MAIO DE 1971',
+            inp_rg: '24.292.891-2',
+            inp_grau: 'ENSINO MÉDIO',
+            inp_ano: '2018',
+            inp_data_local: 'Campinas - SP, 16 de DEZEMBRO de 2018',
+            inp_gov1: 'GOVERNO FEDERAL',
+            inp_gov2: 'Ministério da Educação',
+            inp_gov3: 'Secretaría de Educação',
+            inp_stamp_r1: 'E.E. Brasília Castanho de Oliveira Dona',
+            inp_stamp_r2: 'Criação decreto nº2809, D.O 12/01/98',
+            inp_stamp_r3: 'Autorização SEC 1169611, LEI nº9394/96',
+            inp_stamp_r4: 'Publicado em D.O nº1147 20/12/00',
+            inp_mec_seb: 'SEB 738329/ 2008',
+            inp_mec_see: 'SEE 98483/ 2008',
+            inp_sec_nome: 'MARIA DE LOURDES OLIVEIRA',
+            inp_sec_cargo: 'SECRETÁRIO GERAL SEE 1827/96',
+            inp_sec_rg: 'RG 75650000',
+            inp_sec_mec: 'MEC 9884744/12',
+            inp_sec_sig_txt: 'Daniel Silva',
+            inp_dir_nome: 'ANTÔNIO FÁBIO COSTA DIAS',
+            inp_dir_cargo: 'DIRETOR ESCOLAR',
+            inp_dir_rg: 'RG 5075639 SEE 1357/88',
+            inp_dir_mec: 'MEC 98278454/92',
+            inp_dir_sig_txt: 'Antonio F'
+        };
+
+        function renderGuillochePerimeter() {
+            const g = document.getElementById('guillochePaths');
+            if (!g) return;
+            const SVG_NS = 'http://www.w3.org/2000/svg';
+            g.innerHTML = '';
+
+            // Topo e Base: x de 49 até 1151 => 1102px -> 16 módulos esticados exatamente
+            const hSpan = 1102;
+            const hCount = 16;
+            const hScaleX = (hSpan / hCount) / 70;
+            for (let i = 0; i < hCount; i++) {
+                const x = 49 + i * (hSpan / hCount);
+                const uTop = document.createElementNS(SVG_NS, 'use');
+                uTop.setAttribute('href', '#guilH');
+                uTop.setAttribute('transform', `translate(${x.toFixed(2)}, 15) scale(${hScaleX.toFixed(4)}, 1)`);
+                g.appendChild(uTop);
+
+                const uBot = document.createElementNS(SVG_NS, 'use');
+                uBot.setAttribute('href', '#guilH');
+                uBot.setAttribute('transform', `translate(${x.toFixed(2)}, 801) scale(${hScaleX.toFixed(4)}, 1)`);
+                g.appendChild(uBot);
+            }
+
+            // Esquerda e Direita: y de 49 até 799 => 750px -> 11 módulos verticais
+            const vSpan = 750;
+            const vCount = 11;
+            const vScaleX = (vSpan / vCount) / 70;
+            for (let i = 0; i < vCount; i++) {
+                const y = 49 + i * (vSpan / vCount);
+                const uLeft = document.createElementNS(SVG_NS, 'use');
+                uLeft.setAttribute('href', '#guilH');
+                uLeft.setAttribute('transform', `translate(47, ${y.toFixed(2)}) rotate(90) scale(${vScaleX.toFixed(4)}, 1)`);
+                g.appendChild(uLeft);
+
+                const uRight = document.createElementNS(SVG_NS, 'use');
+                uRight.setAttribute('href', '#guilH');
+                uRight.setAttribute('transform', `translate(1185, ${y.toFixed(2)}) rotate(90) scale(${vScaleX.toFixed(4)}, 1)`);
+                g.appendChild(uRight);
+            }
+        }
+
+        function drawRealisticSignature(text, variant) {
+            const c = document.createElement('canvas');
+            c.width = 440;
+            c.height = 110;
+            const ctx = c.getContext('2d');
+            ctx.clearRect(0, 0, c.width, c.height);
+
+            const txt = String(text || 'Assinatura').trim() || 'Assinatura';
+            const styleMode = variant % 3;
+            ctx.strokeStyle = '#3f3f46';
+            ctx.fillStyle = '#3f3f46';
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            if (styleMode === 0) {
+                // Traço cursivo fino + laço lateral sobre a linha (estilo Secretário da imagem)
+                ctx.save();
+                ctx.font = "600 42px 'Great Vibes', 'Alex Brush', 'Dancing Script', cursive";
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(txt, 220, 56);
+                ctx.restore();
+
+                ctx.lineWidth = 2.0;
+                ctx.beginPath();
+                ctx.moveTo(48, 66);
+                ctx.bezierCurveTo(105, 36, 175, 20, 240, 44);
+                ctx.bezierCurveTo(288, 62, 338, 72, 390, 52);
+                ctx.stroke();
+
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.moveTo(64, 78);
+                ctx.quadraticCurveTo(220, 74, 382, 72);
+                ctx.stroke();
+            } else if (styleMode === 1) {
+                // Rubrica enrolada compacta (estilo Diretor da imagem)
+                ctx.save();
+                ctx.font = "700 44px 'Dancing Script', 'Allura', cursive";
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(txt.split(/\s+/)[0] || txt, 215, 54);
+                ctx.restore();
+
+                ctx.lineWidth = 2.1;
+                ctx.beginPath();
+                ctx.moveTo(100, 74);
+                ctx.bezierCurveTo(125, 22, 188, 18, 198, 56);
+                ctx.bezierCurveTo(205, 86, 250, 86, 265, 42);
+                ctx.bezierCurveTo(280, 12, 335, 30, 325, 64);
+                ctx.bezierCurveTo(318, 88, 165, 92, 118, 84);
+                ctx.stroke();
+            } else {
+                // Rubrica rápida inclinada
+                ctx.save();
+                ctx.translate(220, 54);
+                ctx.rotate(-0.07);
+                ctx.font = "700 40px 'Caveat', 'Alex Brush', cursive";
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(txt, 0, 0);
+                ctx.restore();
+
+                ctx.lineWidth = 1.9;
+                ctx.beginPath();
+                ctx.moveTo(80, 76);
+                ctx.bezierCurveTo(160, 62, 270, 58, 368, 68);
+                ctx.stroke();
+            }
+
+            return c.toDataURL('image/png');
+        }
+
+        function refreshSignatures() {
+            const secImg = document.getElementById('prev_sec_sig_img');
+            const dirImg = document.getElementById('prev_dir_sig_img');
+            const secTxt = document.getElementById('inp_sec_sig_txt')?.value || 'Daniel Silva';
+            const dirTxt = document.getElementById('inp_dir_sig_txt')?.value || 'Antonio F';
+            if (secImg) secImg.src = drawRealisticSignature(secTxt, sigStylesState.sec);
+            if (dirImg) dirImg.src = drawRealisticSignature(dirTxt, sigStylesState.dir);
+        }
+
+        function cycleSigStyle(role) {
+            sigStylesState[role] = (sigStylesState[role] + 1) % 3;
+            refreshSignatures();
+        }
+
+        function syncCertFields() {
+            const gv = id => (document.getElementById(id)?.value || '');
+            const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+
+            const escola = gv('inp_escola').toUpperCase();
+            const aluno = gv('inp_aluno').toUpperCase();
+
+            set('prev_escola', escola);
+            set('prev_escola_body', escola);
+            set('prev_end1', gv('inp_end1'));
+            set('prev_end2', gv('inp_end2'));
+            set('prev_lei', gv('inp_lei'));
+
+            set('prev_gov1', gv('inp_gov1'));
+            set('prev_gov2', gv('inp_gov2'));
+            set('prev_gov3', gv('inp_gov3'));
+
+            set('prev_stamp_r1', gv('inp_stamp_r1'));
+            set('prev_stamp_r2', gv('inp_stamp_r2'));
+            set('prev_stamp_r3', gv('inp_stamp_r3'));
+            set('prev_stamp_r4', gv('inp_stamp_r4'));
+
+            set('prev_aluno_hero', aluno);
+            set('prev_aluno_body', aluno);
+            set('prev_nasc', gv('inp_nasc').toUpperCase());
+            set('prev_rg', gv('inp_rg'));
+            set('prev_grau', gv('inp_grau').toUpperCase());
+            set('prev_ano', gv('inp_ano'));
+            set('prev_data_local', gv('inp_data_local'));
+
+            set('prev_mec_seb', gv('inp_mec_seb'));
+            set('prev_mec_see', gv('inp_mec_see'));
+
+            set('prev_sec_nome', gv('inp_sec_nome').toUpperCase());
+            set('prev_sec_cargo', gv('inp_sec_cargo').toUpperCase());
+            set('prev_sec_rg', gv('inp_sec_rg'));
+            set('prev_sec_mec', gv('inp_sec_mec'));
+
+            set('prev_dir_nome', gv('inp_dir_nome').toUpperCase());
+            set('prev_dir_cargo', gv('inp_dir_cargo').toUpperCase());
+            set('prev_dir_rg', gv('inp_dir_rg'));
+            set('prev_dir_mec', gv('inp_dir_mec'));
+
+            refreshSignatures();
+        }
+
+        function resetCertDefaults() {
+            Object.entries(CERT_DEFAULTS).forEach(([id, val]) => {
+                const el = document.getElementById(id);
+                if (el) el.value = val;
+            });
+            sigStylesState.sec = 0;
+            sigStylesState.dir = 1;
+            syncCertFields();
+        }
+
+        function applyZoom() {
+            const w = document.getElementById('zoomWrapper');
+            const lbl = document.getElementById('zoomValText');
+            if (w) {
+                w.style.transform = `scale(${currentZoom})`;
+                w.style.height = `${Math.round(848 * currentZoom)}px`;
+            }
+            if (lbl) lbl.textContent = `${Math.round(currentZoom * 100)}%`;
+        }
+        function adjustZoom(delta) {
+            currentZoom = Math.min(1.3, Math.max(0.35, Number((currentZoom + delta).toFixed(2))));
+            applyZoom();
+        }
+        function fitZoom() {
+            const c = document.getElementById('canvasContainer');
+            if (!c) return;
+            const avail = Math.max(320, c.clientWidth - 20);
+            currentZoom = Math.min(1.0, Math.max(0.35, Number((avail / 1200).toFixed(2))));
+            applyZoom();
+        }
+
+        function refreshUserSaldoUI() {
+            try {
+                const u = JSON.parse((localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user')) || '{}');
+                const saldo = (window.MGSaldo && typeof window.MGSaldo.get === 'function')
+                    ? window.MGSaldo.get()
+                    : (parseFloat(u.saldo) || 0);
+                const el = document.getElementById('userHeaderSaldo');
+                if (el) el.textContent = `Saldo R$ ${saldo.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            } catch (e) {}
+        }
+
+        async function exportCertEmPdf() {
+            const btn = document.getElementById('btnEmitirCertEm');
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<span>⏳ Gerando Certificado PDF...</span>';
+            }
+
+            try {
+                try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (eF) {}
+                const sheet = document.getElementById('sheetDoc');
+                const clone = sheet.cloneNode(true);
+                const wm = clone.querySelector('#certWatermarkOverlay');
+                if (wm) wm.remove();
+
+                const hiddenHost = document.createElement('div');
+                hiddenHost.style.cssText = 'position:fixed; left:-99999px; top:0; width:1200px; height:848px; background:#ffffff; z-index:-99999;';
+                hiddenHost.appendChild(clone);
+                document.body.appendChild(hiddenHost);
+
+                await new Promise(r => setTimeout(r, 180));
+
+                const canvas = await html2canvas(clone, {
+                    scale: 3,
+                    useCORS: true,
+                    allowTaint: true,
+                    backgroundColor: '#ffffff',
+                    logging: false,
+                    width: 1200,
+                    height: 848,
+                    windowWidth: 1200,
+                    windowHeight: 848
+                });
+                hiddenHost.remove();
+
+                const JsPDF = window.jspdf ? window.jspdf.jsPDF : window.jsPDF;
+                if (!JsPDF) throw new Error('jsPDF não carregado.');
+
+                const pdf = new JsPDF({
+                    orientation: 'landscape',
+                    unit: 'px',
+                    format: [1200, 848],
+                    hotfixes: ['px_scaling']
+                });
+
+                const imgData = canvas.toDataURL('image/png');
+                pdf.addImage(imgData, 'PNG', 0, 0, 1200, 848, undefined, 'FAST');
+
+                const alunoSlug = (document.getElementById('inp_aluno')?.value || 'ALUNO')
+                    .toUpperCase()
+                    .replace(/[^A-Z0-9]+/g, '_')
+                    .replace(/^_|_$/g, '');
+                const fileName = `CERTIFICADO_ENSINO_MEDIO_${alunoSlug}.pdf`;
+                pdf.save(fileName);
+
+                // Salva registro local em modo dev
+                try {
+                    const u = JSON.parse((localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user')) || '{}');
+                    const email = (u.email || 'admin').toLowerCase().trim();
+                    const key = 'happynation_certificados_em_' + email;
+                    const list = JSON.parse(localStorage.getItem(key) || '[]');
+                    list.unshift({
+                        id: 'CEM-' + Date.now().toString(36).toUpperCase(),
+                        aluno: document.getElementById('inp_aluno')?.value || '',
+                        escola: document.getElementById('inp_escola')?.value || '',
+                        rg: document.getElementById('inp_rg')?.value || '',
+                        ano: document.getElementById('inp_ano')?.value || '',
+                        created_at: new Date().toISOString()
+                    });
+                    localStorage.setItem(key, JSON.stringify(list.slice(0, 50)));
+                } catch (eSave) {}
+            } catch (err) {
+                alert('Erro ao gerar Certificado: ' + (err && err.message ? err.message : err));
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = origHtml;
+                }
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            renderGuillochePerimeter();
+            fitZoom();
+            Object.keys(CERT_DEFAULTS).forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener('input', syncCertFields);
+            });
+            syncCertFields();
+            refreshUserSaldoUI();
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(refreshSignatures).catch(() => {});
+            }
+            window.addEventListener('resize', fitZoom);
+            window.addEventListener('mg_saldo_updated', refreshUserSaldoUI);
+        });
+    </script>
+</body>
+</html>
