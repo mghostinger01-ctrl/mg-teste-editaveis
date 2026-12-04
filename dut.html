@@ -880,11 +880,11 @@
                         <tr>
                             <th style="width: 40px;"><input type="checkbox" id="selectAllCheckbox" onchange="toggleSelectAll(this)" style="accent-color:var(--primary); cursor:pointer;"></th>
                             <th>ID</th>
-                            <th>Placa / Comprador</th>
+                            <th>Placa / Compr.</th>
                             <th>RENAVAM</th>
-                            <th>Vendedor / Veículo</th>
+                            <th>Veículo / Vend.</th>
                             <th>Status</th>
-                            <th>Data e Hora da Geração</th>
+                            <th>Data / Hora</th>
                             <th>Ações</th>
                         </tr>
                     </thead>
@@ -1257,18 +1257,31 @@
             }
 
             let html = '';
+            const abbrStr = (s, n) => {
+                const t = String(s || '').trim();
+                return t.length > n ? t.slice(0, n - 1).trim() + '…' : t;
+            };
+            const abbrDutTitle = (full) => {
+                const parts = String(full || '').split('•').map(x => x.trim());
+                if (parts.length === 2) {
+                    const words = parts[1].split(/\s+/).filter(Boolean);
+                    const shortName = words.length > 1 ? `${words[0]} ${words[1][0]}.` : (words[0] || '');
+                    return `${parts[0]} • ${shortName}`;
+                }
+                return abbrStr(full, 20);
+            };
             pageItems.forEach(item => {
                 const rawDt = item.data || '';
                 const dtFmt = /^\d{4}-\d{2}-\d{2}T/.test(rawDt)
                     ? new Date(rawDt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-                    : rawDt;
+                    : abbrStr(rawDt, 16);
                 html += `
                     <tr>
                         <td><input type="checkbox" class="row-select-cb" value="${item.id}" onchange="updateSelectCount()" style="accent-color:var(--primary); cursor:pointer;"></td>
                         <td class="id-cell">${item.id || '—'}</td>
-                        <td class="name-cell" title="${item.nome || ''}" onclick="verCertificado('${item.id}')">${item.nome || '—'}</td>
+                        <td class="name-cell" title="${item.nome || ''}" onclick="verCertificado('${item.id}')">${abbrDutTitle(item.nome || '—')}</td>
                         <td class="cpf-cell">${item.cpf || '—'}</td>
-                        <td class="curso-cell" title="${item.curso || ''}">${item.curso || 'ATPV-e'}</td>
+                        <td class="curso-cell" title="${item.curso || ''}">${abbrStr(item.curso || 'ATPV-e', 22)}</td>
                         <td class="status-cell" style="color:#00dc82 !important;">${item.status || 'Aprovado'}</td>
                         <td class="date-cell">${dtFmt || '—'}</td>
                         <td>
