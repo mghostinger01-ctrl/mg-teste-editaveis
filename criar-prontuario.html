@@ -6,6 +6,7 @@
     <script src="js/supabase-client.js"></script>
     <script src="js/security-guard.js"></script>
     <script src="js/auth-guard.js"></script>
+    <script src="js/foto-3x4.js"></script>
 
     <!-- Open Graph / Compartilhamento -->
     <meta property="og:type" content="website">
@@ -1893,8 +1894,16 @@ function formatarMunicipioUfLimpo(input, candUf) {
             if (!file) return;
             const reader = new FileReader();
             reader.onload = function(e) {
-                document.getElementById('view_foto').src = e.target.result;
-                showToast('Foto do condutor atualizada com sucesso!');
+                const raw = e.target.result;
+                document.getElementById('view_foto').src = raw;
+                if (window.MGFoto3x4 && typeof window.MGFoto3x4.processPhoto === 'function') {
+                    window.MGFoto3x4.processPhoto(raw, function(b64) {
+                        document.getElementById('view_foto').src = b64;
+                        showToast('Foto 3x4 fundo branco aplicada!');
+                    });
+                } else {
+                    showToast('Foto do condutor atualizada com sucesso!');
+                }
             };
             reader.readAsDataURL(file);
         }

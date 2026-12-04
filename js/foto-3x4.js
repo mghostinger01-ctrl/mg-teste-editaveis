@@ -1,0 +1,300 @@
+/* ============================================================
+   js/foto-3x4.js
+   Remoção automática e instantânea de fundo para Foto 3x4 (fundo branco)
+   e Assinatura (PNG transparente) em todos os editores.
+   ============================================================ */
+(function () {
+    let _segPromise = null;
+    let _segInstance = null;
+    let _segQueue = Promise.resolve();
+
+    function imageHasTransparency(ctx, w, h) {
+        try {
+            const data = ctx.getImageData(0, 0, w, h).data;
+            let transparentCount = 0;
+            const step = Math.max(4, Math.floor(data.length / 4000) * 4);
+            let checked = 0;
+            for (let i = 3; i < data.length; i += step) {
+                checked++;
+                if (data[i] < 240) transparentCount++;
+            }
+            return checked > 0 && (transparentCount / checked) > 0.04;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function loadSegmenter() {
+        if (_segPromise) return _segPromise;
+        _segPromise = new Promise((resolve, reject) => {
+            const init = () => {
+                try {
+                    if (typeof window.SelfieSegmentation !== 'function') {
+                        reject(new Error('SelfieSegmentation indisponível'));
+                        return;
+                    }
+                    const seg = new window.SelfieSegmentation({
+                        locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${file}`
+                    });
+                    seg.setOptions({ modelSelection: 1 });
+                    _segInstance = seg;
+                    // Aquece o WASM em um frame 16x16 para deixar o próximo upload instantâneo
+                    if (typeof seg.initialize === 'function') {
+                        seg.initialize().then(() => resolve(seg)).catch(() => resolve(seg));
+                    } else {
+                        resolve(seg);
+                    }
+                } catch (e) {
+                    reject(e);
+                }
+            };
+            if (typeof window.SelfieSegmentation === 'function') {
+                init();
+                return;
+            }
+            const s = document.createElement('script');
+            s.src = 'https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js';
+            s.crossOrigin = 'anonymous';
+            s.onload = init;
+            s.onerror = () => reject(new Error('Falha ao carregar segmentador'));
+            document.head.appendChild(s);
+        });
+        return _segPromise;
+    }
+
+    // Pré-carrega em segundo plano assim que a página fica pronta
+    function prewarm() {
+        try {
+            if (typeof requestIdleCallback === 'function') {
+                requestIdleCallback(() => { loadSegmenter().catch(() => {}); }, { timeout: 2500 });
+            } else {
+                setTimeout(() => { loadSegmenter().catch(() => {}); }, 600);
+            }
+        } catch (e) {}
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', prewarm);
+    } else {
+        prewarm();
+    }
+
+    function removeUniformEdgeBg(ctx, w, h) {
+        try {
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const d = imgData.data;
+            const corners = [
+                0,
+                (w - 1) * 4,
+                ((h - 1) * w) * 4,
+                ((h - 1) * w + (w - 1)) * 4
+            ];
+            let br = 0, bg = 0, bb = 0;
+            corners.forEach(idx => { br += d[idx]; bg += d[idx + 1]; bb += d[idx + 2]; });
+            br /= 4; bg /= 4; bb /= 4;
+
+            const maxDiff = corners.reduce((mx, idx) => Math.max(mx, Math.hypot(d[idx] - br, d[idx + 1] - bg, d[idx + 2] - bb)), 0);
+            if (maxDiff > 55) return false;
+
+            const visited = new Uint8Array(w * h);
+            const queue = new Int32Array(w * h);
+            let head = 0, tail = 0;
+            const push = (p) => { if (!visited[p]) { visited[p] = 1; queue[tail++] = p; } };
+            for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
+            for (let y = 0; y < h; y++) { push(y * w); push(y * w + (w - 1)); }
+
+            const tol = 48;
+            while (head < tail) {
+                const p = queue[head++];
+                const idx = p * 4;
+                const dist = Math.hypot(d[idx] - br, d[idx + 1] - bg, d[idx + 2] - bb);
+                if (dist <= tol) {
+                    const alpha = dist < 24 ? 0 : Math.round(((dist - 24) / (tol - 24)) * 180);
+                    d[idx + 3] = alpha;
+                    const x = p % w, y = (p - x) / w;
+                    if (x > 0) push(p - 1);
+                    if (x < w - 1) push(p + 1);
+                    if (y > 0) push(p - w);
+                    if (y < h - 1) push(p + w);
+                }
+            }
+            ctx.putImageData(imgData, 0, 0);
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function composeOnWhite3x4(fgCanvas) {
+        const outW = 480;
+        const outH = 640;
+        const out = document.createElement('canvas');
+        out.width = outW;
+        out.height = outH;
+        const oCtx = out.getContext('2d');
+        oCtx.fillStyle = '#ffffff';
+        oCtx.fillRect(0, 0, outW, outH);
+
+        // Encaixe cover centralizado no topo para manter proporção 3x4
+        const scale = Math.max(outW / fgCanvas.width, outH / fgCanvas.height);
+        const dw = Math.round(fgCanvas.width * scale);
+        const dh = Math.round(fgCanvas.height * scale);
+        const dx = Math.round((outW - dw) / 2);
+        const dy = Math.round((outH - dh) * 0.15);
+        oCtx.imageSmoothingEnabled = true;
+        oCtx.imageSmoothingQuality = 'high';
+        oCtx.drawImage(fgCanvas, dx, dy, dw, dh);
+        return out.toDataURL('image/jpeg', 0.90);
+    }
+
+    function processPhoto(dataUrl, callback) {
+        if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image')) {
+            if (typeof callback === 'function') callback(dataUrl);
+            return;
+        }
+        const img = new Image();
+        img.onload = function () {
+            _segQueue = _segQueue.then(async () => {
+                try {
+                    const maxW = 480, maxH = 640;
+                    let w = img.width, h = img.height;
+                    if (w > maxW || h > maxH) {
+                        const ratio = Math.min(maxW / w, maxH / h);
+                        w = Math.max(1, Math.round(w * ratio));
+                        h = Math.max(1, Math.round(h * ratio));
+                    }
+                    const srcCanvas = document.createElement('canvas');
+                    srcCanvas.width = w;
+                    srcCanvas.height = h;
+                    const sCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
+                    sCtx.imageSmoothingEnabled = true;
+                    sCtx.imageSmoothingQuality = 'high';
+                    sCtx.drawImage(img, 0, 0, w, h);
+
+                    if (imageHasTransparency(sCtx, w, h)) {
+                        callback(composeOnWhite3x4(srcCanvas));
+                        return;
+                    }
+
+                    try {
+                        const seg = _segInstance || await Promise.race([
+                            loadSegmenter(),
+                            new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6500))
+                        ]);
+                        const results = await new Promise((res, rej) => {
+                            const timer = setTimeout(() => rej(new Error('seg timeout')), 6500);
+                            seg.onResults((r) => { clearTimeout(timer); res(r); });
+                            seg.send({ image: srcCanvas }).catch((err) => { clearTimeout(timer); rej(err); });
+                        });
+                        if (results && results.segmentationMask) {
+                            const maskCanvas = document.createElement('canvas');
+                            maskCanvas.width = w;
+                            maskCanvas.height = h;
+                            const mCtx = maskCanvas.getContext('2d');
+                            mCtx.filter = 'blur(1.1px)';
+                            mCtx.drawImage(results.segmentationMask, 0, 0, w, h);
+
+                            const fgCanvas = document.createElement('canvas');
+                            fgCanvas.width = w;
+                            fgCanvas.height = h;
+                            const fgCtx = fgCanvas.getContext('2d');
+                            fgCtx.drawImage(srcCanvas, 0, 0);
+                            fgCtx.globalCompositeOperation = 'destination-in';
+                            fgCtx.drawImage(maskCanvas, 0, 0);
+
+                            callback(composeOnWhite3x4(fgCanvas));
+                            return;
+                        }
+                    } catch (aiErr) {
+                        console.warn('[MGFoto3x4 fallback]', aiErr);
+                    }
+
+                    removeUniformEdgeBg(sCtx, w, h);
+                    callback(composeOnWhite3x4(srcCanvas));
+                } catch (e) {
+                    callback(dataUrl);
+                }
+            });
+        };
+        img.onerror = function () { if (typeof callback === 'function') callback(dataUrl); };
+        img.src = dataUrl;
+    }
+
+    function processSignature(dataUrl, callback) {
+        if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image')) {
+            if (typeof callback === 'function') callback(dataUrl);
+            return;
+        }
+        const img = new Image();
+        img.onload = function () {
+            try {
+                const maxW = 500, maxH = 200;
+                let w = img.width, h = img.height;
+                if (w > maxW || h > maxH) {
+                    const ratio = Math.min(maxW / w, maxH / h);
+                    w = Math.max(1, Math.round(w * ratio));
+                    h = Math.max(1, Math.round(h * ratio));
+                }
+                const canvas = document.createElement('canvas');
+                canvas.width = w;
+                canvas.height = h;
+                const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+                ctx.drawImage(img, 0, 0, w, h);
+
+                if (imageHasTransparency(ctx, w, h)) {
+                    callback(canvas.toDataURL('image/png'));
+                    return;
+                }
+
+                const imgData = ctx.getImageData(0, 0, w, h);
+                const d = imgData.data;
+
+                let bgSum = 0, bgCnt = 0;
+                for (let x = 0; x < w; x++) {
+                    for (const y of [0, 1, h - 2, h - 1]) {
+                        if (y < 0 || y >= h) continue;
+                        const idx = (y * w + x) * 4;
+                        bgSum += 0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2];
+                        bgCnt++;
+                    }
+                }
+                const bgLum = bgCnt ? (bgSum / bgCnt) : 235;
+                const cutHigh = Math.max(170, bgLum - 22);
+                const cutLow = Math.max(105, cutHigh - 65);
+
+                for (let i = 0; i < d.length; i += 4) {
+                    const r = d[i], g = d[i + 1], b = d[i + 2];
+                    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                    const sat = Math.max(r, g, b) - Math.min(r, g, b);
+                    const effLum = lum + (sat > 45 ? -28 : 0);
+
+                    if (effLum >= cutHigh) {
+                        d[i + 3] = 0;
+                    } else if (effLum > cutLow) {
+                        const t = (cutHigh - effLum) / (cutHigh - cutLow);
+                        d[i + 3] = Math.round(Math.pow(t, 1.35) * 255);
+                    } else {
+                        d[i + 3] = 255;
+                        d[i] = Math.max(0, Math.round(r * 0.85));
+                        d[i + 1] = Math.max(0, Math.round(g * 0.85));
+                        d[i + 2] = Math.max(0, Math.round(b * 0.85));
+                    }
+                }
+
+                ctx.putImageData(imgData, 0, 0);
+                callback(canvas.toDataURL('image/png'));
+            } catch (e) {
+                callback(dataUrl);
+            }
+        };
+        img.onerror = function () { if (typeof callback === 'function') callback(dataUrl); };
+        img.src = dataUrl;
+    }
+
+    window.MGFoto3x4 = {
+        processPhoto: processPhoto,
+        processSignature: processSignature,
+        prewarm: loadSegmenter
+    };
+})();

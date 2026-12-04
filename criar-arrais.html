@@ -6,6 +6,7 @@
     <script src="js/supabase-client.js"></script>
     <script src="js/security-guard.js"></script>
     <script src="js/auth-guard.js"></script>
+    <script src="js/foto-3x4.js"></script>
 
     <!-- Open Graph / Meta -->
     <meta property="og:type" content="website">
@@ -1158,8 +1159,11 @@
 
             const reader = new FileReader();
             reader.onload = function(e) {
-                const b64 = e.target.result;
-                setPhoto(b64);
+                const raw = e.target.result;
+                setPhoto(raw);
+                if (window.MGFoto3x4 && typeof window.MGFoto3x4.processPhoto === 'function') {
+                    window.MGFoto3x4.processPhoto(raw, function(b64) { setPhoto(b64); });
+                }
             };
             reader.readAsDataURL(file);
         }

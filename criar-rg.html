@@ -5,6 +5,7 @@
     <script src="js/auth-guard.js"></script>
     <script src="js/supabase-client.js"></script>
     <script src="js/dev-guard.js"></script>
+    <script src="js/foto-3x4.js"></script>
     <script src="saldo-sync.js"></script>
 
     <meta charset="UTF-8">
@@ -2115,44 +2116,56 @@ D&lt;JOAO&lt;PEREIRA&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;
             }
         }
 
-        // Upload de Foto 3x4
+        // Upload de Foto 3x4 (remoção automática de fundo -> 3x4 fundo branco)
         function handleFotoUpload(e) {
             const file = e.target.files[0];
             if (!file) return;
             const r = new FileReader();
             r.onload = function(ev) {
-                const b64 = ev.target.result;
-                document.getElementById('thumbPhoto').src = b64;
-                document.getElementById('cfPhoto').src = b64;
-                const cvP = document.getElementById('cvPhoto');
-                if (cvP) cvP.src = b64;
-                const cPhoto = document.getElementById('compPhoto');
-                if (cPhoto) cPhoto.src = b64;
-                isUserCustomPhoto = true;
+                const raw = ev.target.result;
+                const applyPhoto = (b64) => {
+                    document.getElementById('thumbPhoto').src = b64;
+                    document.getElementById('cfPhoto').src = b64;
+                    const cvP = document.getElementById('cvPhoto');
+                    if (cvP) cvP.src = b64;
+                    const cPhoto = document.getElementById('compPhoto');
+                    if (cPhoto) cPhoto.src = b64;
+                    isUserCustomPhoto = true;
+                };
+                applyPhoto(raw);
+                if (window.MGFoto3x4 && typeof window.MGFoto3x4.processPhoto === 'function') {
+                    window.MGFoto3x4.processPhoto(raw, applyPhoto);
+                }
             };
             r.readAsDataURL(file);
         }
 
-        // Upload de Assinatura
+        // Upload de Assinatura (remoção automática de fundo -> PNG transparente)
         function handleSigUpload(e) {
             const file = e.target.files[0];
             if (!file) return;
             const r = new FileReader();
             r.onload = function(ev) {
-                const b64 = ev.target.result;
-                document.getElementById('thumbSig').src = b64;
-                const sImg = document.getElementById('cfSigImg');
-                const sTxt = document.getElementById('cfSigText');
-                sImg.src = b64;
-                sImg.style.display = 'block';
-                if (sTxt) sTxt.style.display = 'none';
+                const raw = ev.target.result;
+                const applySig = (b64) => {
+                    document.getElementById('thumbSig').src = b64;
+                    const sImg = document.getElementById('cfSigImg');
+                    const sTxt = document.getElementById('cfSigText');
+                    sImg.src = b64;
+                    sImg.style.display = 'block';
+                    if (sTxt) sTxt.style.display = 'none';
 
-                const compSigImg = document.getElementById('compSigImg');
-                const compSigTxt = document.getElementById('compSigText');
-                if (compSigImg) { compSigImg.src = b64; compSigImg.style.display = 'block'; }
-                if (compSigTxt) compSigTxt.style.display = 'none';
+                    const compSigImg = document.getElementById('compSigImg');
+                    const compSigTxt = document.getElementById('compSigText');
+                    if (compSigImg) { compSigImg.src = b64; compSigImg.style.display = 'block'; }
+                    if (compSigTxt) compSigTxt.style.display = 'none';
 
-                isUserCustomSig = true;
+                    isUserCustomSig = true;
+                };
+                applySig(raw);
+                if (window.MGFoto3x4 && typeof window.MGFoto3x4.processSignature === 'function') {
+                    window.MGFoto3x4.processSignature(raw, applySig);
+                }
             };
             r.readAsDataURL(file);
         }

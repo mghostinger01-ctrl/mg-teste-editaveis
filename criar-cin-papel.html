@@ -7,6 +7,7 @@
     <script src="js/security-guard.js"></script>
     <script src="js/auth-guard.js"></script>
     <script src="js/dev-guard.js"></script>
+    <script src="js/foto-3x4.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MG Editáveis | CIN Papel — Carteira de Identidade Nacional (Modo Dev)</title>
@@ -993,17 +994,35 @@ OLIVEIRA&lt;&lt;GABRIEL&lt;HENRIQUE&lt;&lt;&lt;&lt;</div>
             if (!file) return;
             const fr = new FileReader();
             fr.onload = e => {
-                const src = e.target.result;
+                const raw = e.target.result;
                 if (kind === 'photo') {
-                    document.getElementById('thumbPhoto').src = src;
-                    document.getElementById('prev_photo34').src = src;
-                    document.getElementById('prev_ghost_photo').src = src;
+                    const applyP = (src) => {
+                        document.getElementById('thumbPhoto').src = src;
+                        document.getElementById('prev_photo34').src = src;
+                        document.getElementById('prev_ghost_photo').src = src;
+                    };
+                    applyP(raw);
+                    if (window.MGFoto3x4 && typeof window.MGFoto3x4.processPhoto === 'function') {
+                        window.MGFoto3x4.processPhoto(raw, applyP);
+                    }
                 } else if (kind === 'sig_tit') {
-                    document.getElementById('thumbSigTit').src = src;
-                    document.getElementById('prev_sig_titular').src = src;
+                    const applySt = (src) => {
+                        document.getElementById('thumbSigTit').src = src;
+                        document.getElementById('prev_sig_titular').src = src;
+                    };
+                    applySt(raw);
+                    if (window.MGFoto3x4 && typeof window.MGFoto3x4.processSignature === 'function') {
+                        window.MGFoto3x4.processSignature(raw, applySt);
+                    }
                 } else if (kind === 'sig_exp') {
-                    document.getElementById('thumbSigExp').src = src;
-                    document.getElementById('prev_sig_exp').src = src;
+                    const applySe = (src) => {
+                        document.getElementById('thumbSigExp').src = src;
+                        document.getElementById('prev_sig_exp').src = src;
+                    };
+                    applySe(raw);
+                    if (window.MGFoto3x4 && typeof window.MGFoto3x4.processSignature === 'function') {
+                        window.MGFoto3x4.processSignature(raw, applySe);
+                    }
                 }
             };
             fr.readAsDataURL(file);

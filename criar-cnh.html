@@ -6,6 +6,7 @@
     <script src="js/supabase-client.js"></script>
     <script src="js/security-guard.js"></script>
     <script src="js/auth-guard.js"></script>
+    <script src="js/foto-3x4.js"></script>
 
             <!-- Open Graph / Compartilhamento de Links (WhatsApp Banner Grande em Cima) -->
     <meta property="og:type" content="website">
@@ -4146,11 +4147,10 @@ function removePhotoBgToPng(dataUrl, callback) {
     img.src = dataUrl;
 }
 
-// Receivers for photo/signature uploads from iframe com remoção automática de fundo
+// Receivers for photo/signature uploads from iframe com remoção automática de fundo (3x4 fundo branco / assinatura PNG)
 window.onIframeFotoLoaded = function(base64) {
     window._currentFotoBase64 = base64;
-    if (typeof showToast === 'function') showToast('⏳ Removendo fundo da foto...');
-    removePhotoBgToPng(base64, function(comp) {
+    const applyProcessed = (comp) => {
         window._currentFotoBase64 = comp;
         try {
             sessionStorage.setItem('happynation_combo_foto', comp);
@@ -4167,16 +4167,20 @@ window.onIframeFotoLoaded = function(base64) {
             const iframe = document.getElementById('cnhEditorIframe');
             const doc = iframe.contentDocument || iframe.contentWindow.document;
             const fa = doc.getElementById('foto-area');
-            if (fa) fa.style.background = 'transparent';
+            if (fa) fa.style.background = '#ffffff';
             const img = doc.querySelector('#foto-area img');
             if (img && img.src !== comp) img.src = comp;
         } catch(ex) {}
-        if (typeof showToast === 'function') showToast('✅ Fundo da foto removido!');
-    });
+    };
+    if (window.MGFoto3x4 && typeof window.MGFoto3x4.processPhoto === 'function') {
+        window.MGFoto3x4.processPhoto(base64, applyProcessed);
+    } else {
+        compressImage(base64, 480, 640, 0.88, applyProcessed);
+    }
 };
 window.onIframeAssLoaded  = function(base64) {
     window._currentAssBase64  = base64;
-    removeSignatureBgToPng(base64, function(comp) {
+    const applySig = (comp) => {
         window._currentAssBase64 = comp;
         try {
             const iframe = document.getElementById('cnhEditorIframe');
@@ -4186,8 +4190,12 @@ window.onIframeAssLoaded  = function(base64) {
             const img = doc.querySelector('#assinatura-area img');
             if (img && img.src !== comp) img.src = comp;
         } catch(ex) {}
-        if (typeof showToast === 'function') showToast('✅ Assinatura convertida para PNG sem fundo!');
-    });
+    };
+    if (window.MGFoto3x4 && typeof window.MGFoto3x4.processSignature === 'function') {
+        window.MGFoto3x4.processSignature(base64, applySig);
+    } else {
+        removeSignatureBgToPng(base64, applySig);
+    }
 };
 
 window.limparFotoIframe = function() {
