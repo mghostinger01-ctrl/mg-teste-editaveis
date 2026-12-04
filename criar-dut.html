@@ -875,24 +875,17 @@ JD SOUZA CEP: 04917-130</div>
             try {
                 const params = new URLSearchParams(window.location.search);
                 const queryId = params.get('id');
+                if (!queryId) return;
 
                 let editData = null;
-                const sess = sessionStorage.getItem('happynation_edit_dut');
-                const loc = localStorage.getItem('happynation_edit_dut');
-
-                if (sess) { try { editData = JSON.parse(sess); } catch (e) {} }
-                if (!editData && loc) { try { editData = JSON.parse(loc); } catch (e) {} }
-
-                if (!editData && queryId) {
-                    let uEmail = 'cliente';
-                    try { uEmail = (JSON.parse(localStorage.getItem('happynation_user') || '{}').email || 'cliente').toLowerCase().trim(); } catch (e) {}
-                    const duts = JSON.parse(localStorage.getItem('happynation_duts_' + uEmail) || localStorage.getItem('happynation_dut_history') || '[]');
-                    editData = duts.find(d => d.id === queryId || d.placa === queryId);
-                }
+                let uEmail = 'cliente';
+                try { uEmail = (JSON.parse(localStorage.getItem('happynation_user') || '{}').email || 'cliente').toLowerCase().trim(); } catch (e) {}
+                const duts = JSON.parse(localStorage.getItem('happynation_duts_' + uEmail) || localStorage.getItem('happynation_dut_history') || '[]');
+                editData = duts.find(d => d.id === queryId || d.placa === queryId);
 
                 if (editData) {
                     editDutId = editData.id || queryId || ('DUT-' + Math.floor(1000 + Math.random() * 9000));
-                    isDutLiberado = true;
+                    isDutLiberado = false;
 
                     const setVal = (id, val) => {
                         const el = document.getElementById(id);
@@ -977,10 +970,6 @@ JD SOUZA CEP: 04917-130</div>
             }
 
             try {
-                isDutLiberado = true;
-                updateDutQr(true);
-                await new Promise(r => setTimeout(r, 150));
-
                 const sheet = document.getElementById('sheetDoc');
                 const placa = (document.getElementById('inp_placa')?.value || 'VEICULO').toUpperCase().replace(/[^A-Z0-9]/g, '');
                 const dutFilename = `DUT_ATPVE_${placa}.pdf`;
@@ -988,6 +977,13 @@ JD SOUZA CEP: 04917-130</div>
                 const clone = sheet.cloneNode(true);
                 const wmClone = clone.querySelector('#dutWatermarkOverlay');
                 if (wmClone) wmClone.remove();
+                const qrLockClone = clone.querySelector('.qr-lock-overlay');
+                if (qrLockClone) qrLockClone.remove();
+                const qrWrapClone = clone.querySelector('#dutQrVio > div');
+                if (qrWrapClone) {
+                    qrWrapClone.style.filter = 'none';
+                    qrWrapClone.style.opacity = '1';
+                }
 
                 const hiddenDiv = document.createElement('div');
                 hiddenDiv.style.cssText = 'position:fixed; left:-99999px; top:0; width:1024px; height:1442px; background:#ffffff; z-index:-99999;';
@@ -1041,9 +1037,6 @@ JD SOUZA CEP: 04917-130</div>
                 } catch (eB) {
                     pdf.save(dutFilename);
                 }
-
-                const liveWm = document.getElementById('dutWatermarkOverlay');
-                if (liveWm) liveWm.remove();
 
                 let savedDutRec = null;
                 try {
@@ -1105,6 +1098,10 @@ JD SOUZA CEP: 04917-130</div>
                     });
                 }
                 refreshUserSaldoUI();
+                const liveWm = document.getElementById('dutWatermarkOverlay');
+                if (liveWm) liveWm.remove();
+                isDutLiberado = true;
+                updateDutQr(true);
                 showToast('✅ DUT / ATPV-e emitido com sucesso!');
 
                 try {
