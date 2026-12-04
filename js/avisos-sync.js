@@ -775,20 +775,84 @@
             '  display: flex;',
             '  flex-direction: column;',
             '  gap: 10px;',
-            '  max-width: min(370px, calc(100vw - 24px));',
+            '  width: min(390px, calc(100vw - 24px));',
             '  pointer-events: none;',
             '}',
             '.mg-aviso-toast {',
             '  pointer-events: auto;',
-            '  background: #131618;',
-            '  border: 1px solid rgba(239, 68, 68, 0.55);',
-            '  border-left: 4px solid #ef4444;',
-            '  border-radius: 12px;',
-            '  padding: 13px 14px;',
-            '  box-shadow: 0 18px 42px rgba(0,0,0,0.75);',
+            '  position: relative;',
+            '  overflow: hidden;',
+            '  background: rgba(18, 22, 25, 0.96);',
+            '  backdrop-filter: blur(16px);',
+            '  -webkit-backdrop-filter: blur(16px);',
+            '  border: 1px solid #262c30;',
+            '  border-radius: 14px;',
+            '  padding: 15px 15px 14px;',
+            '  box-shadow: 0 22px 54px rgba(0,0,0,0.82), 0 0 0 1px rgba(255,255,255,0.03);',
             '  color: #f1f5f9;',
             '  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;',
             '  animation: mgPanelFadeIn 0.22s ease-out;',
+            '}',
+            '.mg-aviso-toast-bar {',
+            '  position: absolute;',
+            '  top: 0;',
+            '  left: 0;',
+            '  right: 0;',
+            '  height: 2.5px;',
+            '}',
+            '.mg-aviso-toast-close {',
+            '  display: inline-flex;',
+            '  align-items: center;',
+            '  justify-content: center;',
+            '  width: 24px;',
+            '  height: 24px;',
+            '  border-radius: 7px;',
+            '  background: transparent;',
+            '  border: none;',
+            '  color: #64748b;',
+            '  cursor: pointer;',
+            '  transition: all 0.15s;',
+            '  flex-shrink: 0;',
+            '}',
+            '.mg-aviso-toast-close:hover {',
+            '  background: rgba(255,255,255,0.08);',
+            '  color: #e2e8f0;',
+            '}',
+            '.mg-aviso-toast-btn-primary {',
+            '  display: inline-flex;',
+            '  align-items: center;',
+            '  gap: 5px;',
+            '  background: rgba(0,220,130,0.14);',
+            '  color: #00dc82;',
+            '  border: 1px solid rgba(0,220,130,0.34);',
+            '  border-radius: 8px;',
+            '  padding: 6px 12px;',
+            '  font-size: 11.5px;',
+            '  font-weight: 700;',
+            '  cursor: pointer;',
+            '  transition: all 0.15s;',
+            '}',
+            '.mg-aviso-toast-btn-primary:hover {',
+            '  background: #00dc82;',
+            '  color: #052014;',
+            '}',
+            '.mg-aviso-toast-btn-sec {',
+            '  display: inline-flex;',
+            '  align-items: center;',
+            '  gap: 5px;',
+            '  background: rgba(255,255,255,0.04);',
+            '  color: #cbd5e1;',
+            '  border: 1px solid rgba(255,255,255,0.1);',
+            '  border-radius: 8px;',
+            '  padding: 6px 11px;',
+            '  font-size: 11.5px;',
+            '  font-weight: 600;',
+            '  cursor: pointer;',
+            '  transition: all 0.15s;',
+            '}',
+            '.mg-aviso-toast-btn-sec:hover {',
+            '  background: rgba(255,255,255,0.09);',
+            '  color: #ffffff;',
             '}'
         ].join('\n');
         document.head.appendChild(style);
@@ -1018,23 +1082,27 @@
         var meta = TIPO_META[notice.tipo] || TIPO_META.aviso;
         var toast = document.createElement('div');
         toast.className = 'mg-aviso-toast';
+        var toastIconLg = (meta.svg || ICON_BELL_SVG).replace('width="12" height="12"', 'width="16" height="16"');
         toast.innerHTML =
-            '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
-            '  <div style="display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;color:#f87171;">' +
-            '    <span style="display:inline-flex;align-items:center;">' + ICON_BELL_SVG + '</span>' +
-            '    <span>Novo Aviso da Administração</span>' +
-            (unreadCount > 1 ? '<span style="background:#ef4444;color:#fff;padding:1px 6px;border-radius:999px;font-size:10px;">' + unreadCount + '</span>' : '') +
+            '<div class="mg-aviso-toast-bar" style="background:' + meta.color + ';"></div>' +
+            '<div style="display:flex;align-items:flex-start;gap:12px;">' +
+            '  <div style="width:36px;height:36px;border-radius:10px;background:' + meta.bg + ';border:1px solid ' + meta.border + ';color:' + meta.color + ';display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;">' + toastIconLg + '</div>' +
+            '  <div style="flex:1;min-width:0;">' +
+            '    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+            '      <div style="display:flex;align-items:center;gap:6px;min-width:0;">' +
+            '        <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;padding:2px 7px;border-radius:5px;color:' + meta.color + ';background:' + meta.bg + ';border:1px solid ' + meta.border + ';">' + meta.label + '</span>' +
+            '        <span style="font-size:11px;color:#64748b;font-weight:500;white-space:nowrap;">Novo comunicado</span>' +
+            (unreadCount > 1 ? '<span style="background:rgba(255,255,255,0.08);color:#cbd5e1;border:1px solid rgba(255,255,255,0.1);padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700;">+' + (unreadCount - 1) + '</span>' : '') +
+            '      </div>' +
+            '      <button type="button" data-close-toast class="mg-aviso-toast-close" aria-label="Fechar">' + ICON_CLOSE_SVG + '</button>' +
+            '    </div>' +
+            '    <div style="font-size:13.5px;font-weight:700;color:#f8fafc;margin-top:6px;line-height:1.35;word-break:break-word;">' + escapeHtml(notice.titulo) + '</div>' +
+            (notice.mensagem ? '<div style="font-size:12px;color:#94a3b8;margin-top:3px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;">' + escapeHtml(notice.mensagem) + '</div>' : '') +
+            '    <div style="display:flex;align-items:center;gap:8px;margin-top:11px;">' +
+            '      <button type="button" data-open-notifs class="mg-aviso-toast-btn-primary">Ler aviso</button>' +
+            '      <button type="button" data-mark-toast-read class="mg-aviso-toast-btn-sec">' + ICON_CHECK_ALL_SVG + '<span>Marcar como lida</span></button>' +
+            '    </div>' +
             '  </div>' +
-            '  <button type="button" data-close-toast aria-label="Fechar" style="display:inline-flex;align-items:center;justify-content:center;background:transparent;border:none;color:#64748b;cursor:pointer;padding:2px;">' + ICON_CLOSE_SVG + '</button>' +
-            '</div>' +
-            '<div style="display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:800;color:#fff;margin-top:6px;">' +
-            '  <span style="display:inline-flex;align-items:center;color:' + meta.color + ';">' + meta.svg + '</span>' +
-            '  <span>' + escapeHtml(notice.titulo) + '</span>' +
-            '</div>' +
-            (notice.mensagem ? '<div style="font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.45;max-height:72px;overflow:hidden;">' + escapeHtml(notice.mensagem) + '</div>' : '') +
-            '<div style="display:flex;align-items:center;gap:8px;margin-top:10px;">' +
-            '  <button type="button" data-open-notifs style="background:#ef4444;color:#fff;border:none;border-radius:7px;padding:5px 11px;font-size:11.5px;font-weight:700;cursor:pointer;">Ler aviso</button>' +
-            '  <button type="button" data-mark-toast-read style="background:rgba(255,255,255,0.06);color:#cbd5e1;border:1px solid rgba(255,255,255,0.12);border-radius:7px;padding:5px 10px;font-size:11.5px;font-weight:600;cursor:pointer;">Marcar como lida</button>' +
             '</div>';
 
         wrap.innerHTML = '';
