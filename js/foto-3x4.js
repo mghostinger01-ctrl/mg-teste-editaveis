@@ -1,7 +1,7 @@
 /* ============================================================
    js/foto-3x4.js
-   Remoção automática e instantânea de fundo para Foto 3x4 (fundo branco)
-   e Assinatura (PNG transparente) em todos os editores.
+   Remoção automática e instantânea de fundo + enquadramento 3x4
+   automático (rosto/peito) com fundo branco (#ffffff) e assinatura PNG.
    ============================================================ */
 (function () {
     let _segPromise = null;
@@ -38,7 +38,6 @@
                     });
                     seg.setOptions({ modelSelection: 1 });
                     _segInstance = seg;
-                    // Aquece o WASM em um frame 16x16 para deixar o próximo upload instantâneo
                     if (typeof seg.initialize === 'function') {
                         seg.initialize().then(() => resolve(seg)).catch(() => resolve(seg));
                     } else {
@@ -62,7 +61,6 @@
         return _segPromise;
     }
 
-    // Pré-carrega em segundo plano assim que a página fica pronta
     function prewarm() {
         try {
             if (typeof requestIdleCallback === 'function') {
@@ -124,7 +122,84 @@
         }
     }
 
-    function composeOnWhite3x4(fgCanvas) {
+    // Analisa o alpha da silhueta para localizar topo da cabeça, largura da cabeça e centro do rosto
+    function detectPortraitCropRect(alphaCanvas) {
+        const w = alphaCanvas.width;
+        const h = alphaCanvas.height;
+        try {
+            const ctx = alphaCanvas.getContext('2d', { willReadFrequently: true });
+            const d = ctx.getImageData(0, 0, w, h).data;
+
+            let topY = -1;
+            let botY = -1;
+            const rowSpan = new Array(h);
+
+            for (let y = 0; y < h; y++) {
+                let rMinX = w;
+                let rMaxX = -1;
+                const rowOff = y * w * 4;
+                for (let x = 0; x < w; x++) {
+                    if (d[rowOff + x * 4 + 3] > 110) {
+                        if (x < rMinX) rMinX = x;
+                        if (x > rMaxX) rMaxX = x;
+                    }
+                }
+                if (rMaxX >= rMinX) {
+                    if (topY === -1) topY = y;
+                    botY = y;
+                    rowSpan[y] = { minX: rMinX, maxX: rMaxX, width: rMaxX - rMinX + 1, midX: (rMinX + rMaxX) / 2 };
+                }
+            }
+
+            if (topY === -1 || botY <= topY) return null;
+
+            const personH = botY - topY + 1;
+            // Amostra a faixa superior (entre 6% e 22% da altura da pessoa, limitada a 28% da imagem) para medir a cabeça
+            const sampleStart = Math.min(botY, topY + Math.max(4, Math.round(personH * 0.05)));
+            const sampleEnd = Math.min(botY, topY + Math.max(18, Math.round(Math.min(personH * 0.24, h * 0.28))));
+
+            const widths = [];
+            let midSum = 0;
+            let midCnt = 0;
+            for (let y = sampleStart; y <= sampleEnd; y++) {
+                const sp = rowSpan[y];
+                if (sp && sp.width > 8) {
+                    widths.push(sp.width);
+                    midSum += sp.midX;
+                    midCnt++;
+                }
+            }
+            if (!widths.length) return null;
+
+            widths.sort((a, b) => a - b);
+            const headW = widths[Math.floor(widths.length * 0.6)];
+            const headCenterX = midSum / midCnt;
+
+            // Padrão 3x4: altura do quadro ~ 3.0x a largura da cabeça (cabeça + pescoço + ombros/peito)
+            let cropH = Math.round(headW * 3.05);
+            cropH = Math.max(cropH, Math.round(h * 0.26));
+            cropH = Math.min(cropH, h);
+
+            let cropW = Math.round(cropH * 0.75);
+            if (cropW > w) {
+                cropW = w;
+                cropH = Math.min(h, Math.round(cropW / 0.75));
+            }
+
+            // Centraliza o rosto horizontalmente e deixa ~8% de margem branca acima da cabeça
+            let cropX = Math.round(headCenterX - cropW / 2);
+            cropX = Math.max(0, Math.min(w - cropW, cropX));
+
+            let cropY = Math.round(topY - cropH * 0.085);
+            cropY = Math.max(0, Math.min(h - cropH, cropY));
+
+            return { x: cropX, y: cropY, w: cropW, h: cropH };
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function composeOnWhite3x4(fgCanvas, cropRect) {
         const outW = 480;
         const outH = 640;
         const out = document.createElement('canvas');
@@ -133,16 +208,19 @@
         const oCtx = out.getContext('2d');
         oCtx.fillStyle = '#ffffff';
         oCtx.fillRect(0, 0, outW, outH);
-
-        // Encaixe cover centralizado no topo para manter proporção 3x4
-        const scale = Math.max(outW / fgCanvas.width, outH / fgCanvas.height);
-        const dw = Math.round(fgCanvas.width * scale);
-        const dh = Math.round(fgCanvas.height * scale);
-        const dx = Math.round((outW - dw) / 2);
-        const dy = Math.round((outH - dh) * 0.15);
         oCtx.imageSmoothingEnabled = true;
         oCtx.imageSmoothingQuality = 'high';
-        oCtx.drawImage(fgCanvas, dx, dy, dw, dh);
+
+        if (cropRect && cropRect.w > 0 && cropRect.h > 0) {
+            oCtx.drawImage(fgCanvas, cropRect.x, cropRect.y, cropRect.w, cropRect.h, 0, 0, outW, outH);
+        } else {
+            const scale = Math.max(outW / fgCanvas.width, outH / fgCanvas.height);
+            const dw = Math.round(fgCanvas.width * scale);
+            const dh = Math.round(fgCanvas.height * scale);
+            const dx = Math.round((outW - dw) / 2);
+            const dy = Math.round((outH - dh) * 0.08);
+            oCtx.drawImage(fgCanvas, dx, dy, dw, dh);
+        }
         return out.toDataURL('image/jpeg', 0.90);
     }
 
@@ -155,10 +233,10 @@
         img.onload = function () {
             _segQueue = _segQueue.then(async () => {
                 try {
-                    const maxW = 480, maxH = 640;
+                    const maxDim = 960;
                     let w = img.width, h = img.height;
-                    if (w > maxW || h > maxH) {
-                        const ratio = Math.min(maxW / w, maxH / h);
+                    if (w > maxDim || h > maxDim) {
+                        const ratio = Math.min(maxDim / w, maxDim / h);
                         w = Math.max(1, Math.round(w * ratio));
                         h = Math.max(1, Math.round(h * ratio));
                     }
@@ -171,7 +249,8 @@
                     sCtx.drawImage(img, 0, 0, w, h);
 
                     if (imageHasTransparency(sCtx, w, h)) {
-                        callback(composeOnWhite3x4(srcCanvas));
+                        const rect = detectPortraitCropRect(srcCanvas);
+                        callback(composeOnWhite3x4(srcCanvas, rect));
                         return;
                     }
 
@@ -201,15 +280,17 @@
                             fgCtx.globalCompositeOperation = 'destination-in';
                             fgCtx.drawImage(maskCanvas, 0, 0);
 
-                            callback(composeOnWhite3x4(fgCanvas));
+                            const rect = detectPortraitCropRect(fgCanvas);
+                            callback(composeOnWhite3x4(fgCanvas, rect));
                             return;
                         }
                     } catch (aiErr) {
                         console.warn('[MGFoto3x4 fallback]', aiErr);
                     }
 
-                    removeUniformEdgeBg(sCtx, w, h);
-                    callback(composeOnWhite3x4(srcCanvas));
+                    const removed = removeUniformEdgeBg(sCtx, w, h);
+                    const rect = removed ? detectPortraitCropRect(srcCanvas) : null;
+                    callback(composeOnWhite3x4(srcCanvas, rect));
                 } catch (e) {
                     callback(dataUrl);
                 }
