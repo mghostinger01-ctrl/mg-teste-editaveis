@@ -750,21 +750,47 @@ JD SOUZA CEP: 04917-130</div>
         }
 
         function buildDutQrUrl() {
-            const g = id => (document.getElementById(id)?.value || '').trim().toUpperCase();
-            const payload = [
+            const g = (id, upper = true) => {
+                const raw = (document.getElementById(id)?.value || '').trim();
+                return upper ? raw.toUpperCase() : raw;
+            };
+            const fields = [
                 g('inp_detran_uf'),
-                g('inp_renavam'),
                 g('inp_placa'),
-                g('inp_num_atpve'),
+                g('inp_cat'),
+                g('inp_renavam'),
+                g('inp_chassi'),
+                g('inp_ano_fab'),
+                g('inp_ano_mod'),
+                g('inp_cor'),
+                g('inp_marca_modelo'),
                 g('inp_num_crv'),
                 g('inp_cod_seg_crv'),
-                g('inp_chassi'),
+                g('inp_num_atpve'),
+                g('inp_data_emissao_crv'),
+                g('inp_hodometro'),
+                g('inp_vend_nome'),
                 g('inp_vend_cpf'),
+                g('inp_vend_email'),
+                g('inp_vend_municipio'),
+                g('inp_vend_uf'),
+                g('inp_valor_venda'),
+                g('inp_local_venda'),
+                g('inp_data_venda'),
+                g('inp_comp_nome'),
                 g('inp_comp_cpf'),
-                g('inp_valor_venda')
-            ].join('|');
-            const encoded = btoa(unescape(encodeURIComponent(payload))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-            return `https://portalsenatran.serpro.gov.br/atpve/valida?d=${encoded}`;
+                g('inp_comp_email'),
+                g('inp_comp_municipio'),
+                g('inp_comp_uf'),
+                g('inp_comp_endereco'),
+                g('inp_mensagens')
+            ];
+            const clean = fields.map(f => String(f).replace(/\x1e/g, ' ')).join('\x1e');
+            const encoded = btoa(unescape(encodeURIComponent(clean)))
+                .replace(/\+/g, '-')
+                .replace(/\//g, '_')
+                .replace(/=+$/, '');
+            return `https://senatran-dut.vercel.app/?d=${encoded}`;
         }
 
         function updateDutQr(forceReal = false) {
