@@ -2481,6 +2481,9 @@
         z-index: 1;
         background: #ffffff;
       }
+      #foto-area:has(img) {
+        background: transparent !important;
+      }
       #foto-area img {
         width: 100%;
         height: 100%;
@@ -2723,7 +2726,9 @@
         if (!file) return;
         const reader = new FileReader();
         reader.onload = (ev) =&gt; {
-          document.getElementById(&quot;foto-area&quot;).innerHTML = &#39;&lt;img src=&quot;&#39; + ev.target.result + &#39;&quot; alt=&quot;Foto&quot; style=&quot;width:100%;height:100%;object-fit:cover;object-position:center top;display:block;&quot;/&gt;&#39;;
+          const fa = document.getElementById(&quot;foto-area&quot;);
+          fa.style.background = &quot;transparent&quot;;
+          fa.innerHTML = &#39;&lt;img src=&quot;&#39; + ev.target.result + &#39;&quot; alt=&quot;Foto&quot; style=&quot;width:100%;height:100%;object-fit:cover;object-position:center top;display:block;&quot;/&gt;&#39;;
           try { if (window.parent &amp;&amp; window.parent.onIframeFotoLoaded) window.parent.onIframeFotoLoaded(ev.target.result); } catch(ex) {}
         };
         reader.readAsDataURL(file);
@@ -3879,21 +3884,273 @@ function compressImage(dataUrl, maxW, maxH, quality, callback) {
     img.src = dataUrl;
 }
 
-// Receivers for photo/signature uploads from iframe com compressão automática instantânea
+// Verifica se a imagem já possui canal alpha transparente relevante
+function imageHasTransparency(ctx, w, h) {
+    try {
+        const data = ctx.getImageData(0, 0, w, h).data;
+        let transparentCount = 0;
+        const step = Math.max(4, Math.floor(data.length / 4000) * 4);
+        let checked = 0;
+        for (let i = 3; i < data.length; i += step) {
+            checked++;
+            if (data[i] < 240) transparentCount++;
+        }
+        return checked > 0 && (transparentCount / checked) > 0.05;
+    } catch(e) {
+        return false;
+    }
+}
+
+// Remove fundo claro/papel da assinatura automaticamente e exporta PNG transparente
+function removeSignatureBgToPng(dataUrl, callback) {
+    if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image')) {
+        callback(dataUrl);
+        return;
+    }
+    const img = new Image();
+    img.onload = function() {
+        try {
+            const maxW = 500, maxH = 200;
+            let w = img.width, h = img.height;
+            if (w > maxW || h > maxH) {
+                const ratio = Math.min(maxW / w, maxH / h);
+                w = Math.max(1, Math.round(w * ratio));
+                h = Math.max(1, Math.round(h * ratio));
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, 0, 0, w, h);
+
+            if (imageHasTransparency(ctx, w, h)) {
+                callback(canvas.toDataURL('image/png'));
+                return;
+            }
+
+            const imgData = ctx.getImageData(0, 0, w, h);
+            const d = imgData.data;
+
+            // Estima luminosidade média do fundo pelas bordas
+            let bgSum = 0, bgCnt = 0;
+            for (let x = 0; x < w; x++) {
+                for (const y of [0, 1, h - 2, h - 1]) {
+                    if (y < 0 || y >= h) continue;
+                    const idx = (y * w + x) * 4;
+                    const lum = 0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2];
+                    bgSum += lum;
+                    bgCnt++;
+                }
+            }
+            const bgLum = bgCnt ? (bgSum / bgCnt) : 235;
+            const cutHigh = Math.max(170, bgLum - 22);
+            const cutLow = Math.max(105, cutHigh - 65);
+
+            for (let i = 0; i < d.length; i += 4) {
+                const r = d[i], g = d[i + 1], b = d[i + 2];
+                const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                const sat = Math.max(r, g, b) - Math.min(r, g, b);
+
+                // Se for cor bem saturada (ex: caneta azul forte), preserva mais opacidade
+                const effLum = lum + (sat > 45 ? -28 : 0);
+
+                if (effLum >= cutHigh) {
+                    d[i + 3] = 0;
+                } else if (effLum > cutLow) {
+                    const t = (cutHigh - effLum) / (cutHigh - cutLow);
+                    d[i + 3] = Math.round(Math.pow(t, 1.35) * 255);
+                } else {
+                    d[i + 3] = 255;
+                    // Realça levemente a nitidez do traço da caneta
+                    d[i] = Math.max(0, Math.round(r * 0.85));
+                    d[i + 1] = Math.max(0, Math.round(g * 0.85));
+                    d[i + 2] = Math.max(0, Math.round(b * 0.85));
+                }
+            }
+
+            ctx.putImageData(imgData, 0, 0);
+            callback(canvas.toDataURL('image/png'));
+        } catch(e) {
+            callback(dataUrl);
+        }
+    };
+    img.onerror = function() { callback(dataUrl); };
+    img.src = dataUrl;
+}
+
+// Loader preguiçoso do MediaPipe Selfie Segmentation para remover fundo de fotos
+let _selfieSegPromise = null;
+function getSelfieSegmenter() {
+    if (_selfieSegPromise) return _selfieSegPromise;
+    _selfieSegPromise = new Promise((resolve, reject) => {
+        const initSeg = () => {
+            try {
+                if (typeof window.SelfieSegmentation !== 'function') {
+                    reject(new Error('SelfieSegmentation indisponível'));
+                    return;
+                }
+                const seg = new window.SelfieSegmentation({
+                    locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${file}`
+                });
+                seg.setOptions({ modelSelection: 1 });
+                resolve(seg);
+            } catch(e) {
+                reject(e);
+            }
+        };
+        if (typeof window.SelfieSegmentation === 'function') {
+            initSeg();
+            return;
+        }
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js';
+        s.crossOrigin = 'anonymous';
+        s.onload = initSeg;
+        s.onerror = () => reject(new Error('Falha ao carregar segmentador'));
+        document.head.appendChild(s);
+    });
+    return _selfieSegPromise;
+}
+
+// Fallback local: remove fundo uniforme conectado às bordas (flood-fill suave)
+function removeUniformEdgeBg(ctx, w, h) {
+    try {
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+        const corners = [
+            0,
+            (w - 1) * 4,
+            ((h - 1) * w) * 4,
+            ((h - 1) * w + (w - 1)) * 4
+        ];
+        let br = 0, bg = 0, bb = 0;
+        corners.forEach(idx => { br += d[idx]; bg += d[idx + 1]; bb += d[idx + 2]; });
+        br /= 4; bg /= 4; bb /= 4;
+
+        // Verifica se os 4 cantos são parecidos (indicando fundo uniforme)
+        const maxCornerDiff = corners.reduce((mx, idx) => {
+            const dist = Math.hypot(d[idx] - br, d[idx + 1] - bg, d[idx + 2] - bb);
+            return Math.max(mx, dist);
+        }, 0);
+        if (maxCornerDiff > 55) return false;
+
+        const visited = new Uint8Array(w * h);
+        const queue = new Int32Array(w * h);
+        let head = 0, tail = 0;
+        const push = (p) => {
+            if (!visited[p]) { visited[p] = 1; queue[tail++] = p; }
+        };
+        for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
+        for (let y = 0; y < h; y++) { push(y * w); push(y * w + (w - 1)); }
+
+        const tol = 48;
+        while (head < tail) {
+            const p = queue[head++];
+            const idx = p * 4;
+            const dist = Math.hypot(d[idx] - br, d[idx + 1] - bg, d[idx + 2] - bb);
+            if (dist <= tol) {
+                d[idx + 3] = dist < 26 ? 0 : Math.round(((dist - 26) / (tol - 26)) * 180);
+                const x = p % w, y = (p - x) / w;
+                if (x > 0) push(p - 1);
+                if (x < w - 1) push(p + 1);
+                if (y > 0) push(p - w);
+                if (y < h - 1) push(p + w);
+            }
+        }
+        ctx.putImageData(imgData, 0, 0);
+        return true;
+    } catch(e) {
+        return false;
+    }
+}
+
+// Remove fundo de foto automaticamente com IA (MediaPipe) + fallback local, exportando PNG transparente
+function removePhotoBgToPng(dataUrl, callback) {
+    if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image')) {
+        callback(dataUrl);
+        return;
+    }
+    const img = new Image();
+    img.onload = async function() {
+        try {
+            const maxW = 480, maxH = 640;
+            let w = img.width, h = img.height;
+            if (w > maxW || h > maxH) {
+                const ratio = Math.min(maxW / w, maxH / h);
+                w = Math.max(1, Math.round(w * ratio));
+                h = Math.max(1, Math.round(h * ratio));
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, 0, 0, w, h);
+
+            if (imageHasTransparency(ctx, w, h)) {
+                callback(canvas.toDataURL('image/png'));
+                return;
+            }
+
+            try {
+                const seg = await Promise.race([
+                    getSelfieSegmenter(),
+                    new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6500))
+                ]);
+                const results = await new Promise((res, rej) => {
+                    const timer = setTimeout(() => rej(new Error('seg timeout')), 6500);
+                    seg.onResults((r) => {
+                        clearTimeout(timer);
+                        res(r);
+                    });
+                    seg.send({ image: canvas }).catch((err) => {
+                        clearTimeout(timer);
+                        rej(err);
+                    });
+                });
+                if (results && results.segmentationMask) {
+                    const maskCanvas = document.createElement('canvas');
+                    maskCanvas.width = w;
+                    maskCanvas.height = h;
+                    const mCtx = maskCanvas.getContext('2d');
+                    mCtx.filter = 'blur(1.2px)';
+                    mCtx.drawImage(results.segmentationMask, 0, 0, w, h);
+
+                    const outCanvas = document.createElement('canvas');
+                    outCanvas.width = w;
+                    outCanvas.height = h;
+                    const oCtx = outCanvas.getContext('2d');
+                    oCtx.drawImage(canvas, 0, 0);
+                    oCtx.globalCompositeOperation = 'destination-in';
+                    oCtx.drawImage(maskCanvas, 0, 0);
+                    callback(outCanvas.toDataURL('image/png'));
+                    return;
+                }
+            } catch(aiErr) {
+                console.warn('[PhotoBG fallback]', aiErr);
+            }
+
+            if (removeUniformEdgeBg(ctx, w, h)) {
+                callback(canvas.toDataURL('image/png'));
+                return;
+            }
+            callback(canvas.toDataURL('image/jpeg', 0.88));
+        } catch(e) {
+            callback(dataUrl);
+        }
+    };
+    img.onerror = function() { callback(dataUrl); };
+    img.src = dataUrl;
+}
+
+// Receivers for photo/signature uploads from iframe com remoção automática de fundo
 window.onIframeFotoLoaded = function(base64) {
     window._currentFotoBase64 = base64;
-    try {
-        sessionStorage.setItem('happynation_combo_foto', base64);
-        localStorage.setItem('happynation_combo_foto', base64);
-        sessionStorage.setItem('happynation_foto_active', base64);
-        localStorage.setItem('happynation_foto_active', base64);
-        const curCpf = (document.getElementById('side_cpf') ? document.getElementById('side_cpf').value : '').replace(/\D/g, '');
-        if (curCpf) {
-            sessionStorage.setItem('happynation_foto_' + curCpf, base64);
-            localStorage.setItem('happynation_foto_' + curCpf, base64);
-        }
-    } catch(e) {}
-    compressImage(base64, 480, 640, 0.85, function(comp) {
+    if (typeof showToast === 'function') showToast('⏳ Removendo fundo da foto...');
+    removePhotoBgToPng(base64, function(comp) {
         window._currentFotoBase64 = comp;
         try {
             sessionStorage.setItem('happynation_combo_foto', comp);
@@ -3909,21 +4166,27 @@ window.onIframeFotoLoaded = function(base64) {
         try {
             const iframe = document.getElementById('cnhEditorIframe');
             const doc = iframe.contentDocument || iframe.contentWindow.document;
+            const fa = doc.getElementById('foto-area');
+            if (fa) fa.style.background = 'transparent';
             const img = doc.querySelector('#foto-area img');
             if (img && img.src !== comp) img.src = comp;
         } catch(ex) {}
+        if (typeof showToast === 'function') showToast('✅ Fundo da foto removido!');
     });
 };
 window.onIframeAssLoaded  = function(base64) {
     window._currentAssBase64  = base64;
-    compressImage(base64, 500, 200, 0.85, function(comp) {
+    removeSignatureBgToPng(base64, function(comp) {
         window._currentAssBase64 = comp;
         try {
             const iframe = document.getElementById('cnhEditorIframe');
             const doc = iframe.contentDocument || iframe.contentWindow.document;
+            const aa = doc.getElementById('assinatura-area');
+            if (aa) aa.style.background = 'transparent';
             const img = doc.querySelector('#assinatura-area img');
             if (img && img.src !== comp) img.src = comp;
         } catch(ex) {}
+        if (typeof showToast === 'function') showToast('✅ Assinatura convertida para PNG sem fundo!');
     });
 };
 
@@ -3940,6 +4203,7 @@ window.limparFotoIframe = function() {
         if (doc) {
             const fotoArea = doc.getElementById('foto-area');
             if (fotoArea) {
+                fotoArea.style.background = '#ffffff';
                 fotoArea.innerHTML = '<div id="foto-placeholder"><svg width="24" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="9" r="4" stroke="#ccc" stroke-width="1.5" fill="none" /><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke="#ccc" stroke-width="1.5" fill="none" stroke-linecap="round" /></svg><p>Importar<br />foto</p></div>';
             }
             const fInp = doc.getElementById('foto-file');
