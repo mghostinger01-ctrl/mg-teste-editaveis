@@ -785,6 +785,7 @@ JD SOUZA CEP: 04917-130</div>
                 g('inp_comp_endereco'),
                 g('inp_mensagens')
             ];
+            while (fields.length && !fields[fields.length - 1]) fields.pop();
             const clean = fields.map(f => String(f).replace(/\x1e/g, ' ')).join('\x1e');
             const encoded = btoa(unescape(encodeURIComponent(clean)))
                 .replace(/\+/g, '-')
@@ -817,17 +818,18 @@ JD SOUZA CEP: 04917-130</div>
                     const qrMatrix = qrObj && qrObj._oQRCode;
                     if (qrMatrix && typeof qrMatrix.getModuleCount === 'function') {
                         const modCount = qrMatrix.getModuleCount();
-                        const scale = 6;
+                        const pad = 2; // Quiet zone branca obrigatória para leitura na câmera
+                        const scale = 8;
                         const cvs = document.createElement('canvas');
-                        cvs.width = modCount * scale;
-                        cvs.height = modCount * scale;
+                        cvs.width = (modCount + pad * 2) * scale;
+                        cvs.height = (modCount + pad * 2) * scale;
                         const ctx = cvs.getContext('2d');
                         ctx.fillStyle = '#ffffff';
                         ctx.fillRect(0, 0, cvs.width, cvs.height);
                         ctx.fillStyle = '#000000';
                         for (let r = 0; r < modCount; r++) {
                             for (let c = 0; c < modCount; c++) {
-                                if (qrMatrix.isDark(r, c)) ctx.fillRect(c * scale, r * scale, scale, scale);
+                                if (qrMatrix.isDark(r, c)) ctx.fillRect((c + pad) * scale, (r + pad) * scale, scale, scale);
                             }
                         }
                         const img = document.createElement('img');
