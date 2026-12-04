@@ -6,10 +6,9 @@
     <script src="js/supabase-client.js"></script>
     <script src="js/security-guard.js"></script>
     <script src="js/auth-guard.js"></script>
-    <script src="js/dev-guard.js"></script>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MG Editáveis | Certificado de Conclusão de Ensino Médio (Modo Dev)</title>
+    <title>MG Editáveis | Certificado de Conclusão de Ensino Médio</title>
     <link rel="icon" type="image/png" href="favicon.png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
 
@@ -550,10 +549,6 @@
             </a>
 
             <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-                <span class="badge-dev-admin">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                    MODO DEV • EM HOMOLOGAÇÃO
-                </span>
                 <a href="recargas.html" style="background:#141f1a; border:1px solid #1a3f2b; color:#00dc82; font-weight:700; font-size:12px; padding:6px 12px; border-radius:20px; text-decoration:none;">
                     <span id="userHeaderSaldo">Saldo R$ 0,00</span>
                 </a>
@@ -707,7 +702,7 @@
 
             <div class="checkout-actions-card">
                 <div class="checkout-price-row">
-                    <span class="price-label">Modo Dev • Emissão</span>
+                    <span class="price-label">Valor Unitário</span>
                     <span class="price-value" id="priceCertEmLabel">R$ 30,00</span>
                 </div>
                 <button type="button" class="btn-action-primary" id="btnEmitirCertEm" onclick="exportCertEmPdf()">
@@ -824,11 +819,6 @@
                             <div id="prev_dir_cargo" style="text-transform:uppercase;">DIRETOR ESCOLAR</div>
                             <div id="prev_dir_rg">RG:5075639 SEE 1357/88</div>
                             <div id="prev_dir_mec">MEC 982784-54/92</div>
-                        </div>
-
-                        <!-- Marca d'água preview dev (removida automaticamente ao gerar o PDF) -->
-                        <div class="cert-dev-watermark" id="certWatermarkOverlay">
-                            <div class="cert-dev-pill">MODO DEV • PRÉVIA</div>
                         </div>
                     </div>
                 </div>
@@ -1038,6 +1028,17 @@
         }
 
         async function exportCertEmPdf() {
+            const precoCert = parseFloat(localStorage.getItem('happynation_cert_em_price')) || 30.00;
+            let loggedUser = {};
+            try { loggedUser = JSON.parse((localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user')) || '{}'); } catch (e) {}
+            const userSaldo = (window.MGSaldo ? window.MGSaldo.get() : (loggedUser.saldo !== undefined ? parseFloat(loggedUser.saldo) : 0));
+
+            if (precoCert > 0 && userSaldo < precoCert) {
+                alert(`⚠️ Saldo insuficiente! Você possui R$ ${userSaldo.toFixed(2).replace('.', ',')} e a emissão custa R$ ${precoCert.toFixed(2).replace('.', ',')}.\n\nRedirecionando para recargas...`);
+                window.location.href = 'recargas.html';
+                return;
+            }
+
             const btn = document.getElementById('btnEmitirCertEm');
             const origHtml = btn ? btn.innerHTML : '';
             if (btn) {
@@ -1091,6 +1092,17 @@
                     .replace(/^_|_$/g, '');
                 const fileName = `CERTIFICADO_ENSINO_MEDIO_${alunoSlug}.pdf`;
                 pdf.save(fileName);
+
+                if (window.MGSaldo && typeof window.MGSaldo.deduct === 'function') {
+                    await window.MGSaldo.deduct(precoCert, {
+                        tipo: 'certificado_em',
+                        descricao: document.getElementById('inp_aluno')?.value || 'Certificado Ensino Médio',
+                        subRotulo: 'Certificado de Conclusão',
+                        tagClass: 'badge-diploma',
+                        tagText: 'CERT'
+                    });
+                }
+                refreshUserSaldoUI();
 
                 try {
                     const u = JSON.parse((localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user')) || '{}');
