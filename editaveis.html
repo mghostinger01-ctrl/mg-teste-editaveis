@@ -425,12 +425,97 @@
             font-weight: 700;
         }
 
-        /* ─── GRID DE CARDS PREMIUM ─── */
+        /* ─── GRID DE CARDS PREMIUM (AGRUPADO POR CATEGORIA) ─── */
         .cards-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+        .cat-section {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .cat-section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .cat-section-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+            color: #f8fafc;
+        }
+        .cat-section-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--cat-color, #00dc82);
+            box-shadow: 0 0 10px var(--cat-color, #00dc82);
+            flex-shrink: 0;
+        }
+        .cat-section-count {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--cat-color, #00dc82);
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 4px 10px;
+            border-radius: 20px;
+        }
+        .cat-section-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 18px;
         }
+        @media (max-width: 1080px) { .cat-section-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 680px) { .cat-section-grid { grid-template-columns: 1fr; } }
+
+        /* Cor única e coesa por categoria */
+        .cat-section .doc-card {
+            --card-accent: var(--cat-color) !important;
+            --card-glow: var(--cat-glow) !important;
+            --card-icon-bg: var(--cat-soft) !important;
+            --card-icon-border: var(--cat-border) !important;
+            --card-pill-bg: var(--cat-soft) !important;
+            --card-pill-border: var(--cat-border) !important;
+            --card-btn-bg: var(--cat-color) !important;
+            --card-btn-glow: var(--cat-glow) !important;
+            --card-border-hover: var(--cat-border) !important;
+        }
+        .cat-section .doc-card .card-icon-box {
+            color: var(--cat-color) !important;
+            background: var(--cat-soft) !important;
+            border-color: var(--cat-border) !important;
+        }
+        .cat-section .doc-card .card-badge-pill,
+        .cat-section .doc-card .delivery-pill {
+            color: var(--cat-color) !important;
+            background: var(--cat-soft) !important;
+            border-color: var(--cat-border) !important;
+        }
+        .cat-section .doc-card .price-currency {
+            color: var(--cat-color) !important;
+        }
+        .cat-section .doc-card .btn-card-emitir {
+            background: var(--cat-color) !important;
+            color: var(--cat-btn-text, #ffffff) !important;
+            box-shadow: 0 4px 14px -2px var(--cat-glow) !important;
+        }
+        .cat-theme-transito   { --cat-color: #10b981; --cat-soft: rgba(16,185,129,0.12); --cat-border: rgba(16,185,129,0.32); --cat-glow: rgba(16,185,129,0.3); --cat-btn-text: #042f2e; }
+        .cat-theme-educacao   { --cat-color: #3b82f6; --cat-soft: rgba(59,130,246,0.12); --cat-border: rgba(59,130,246,0.32); --cat-glow: rgba(59,130,246,0.3); --cat-btn-text: #ffffff; }
+        .cat-theme-saude      { --cat-color: #06b6d4; --cat-soft: rgba(6,182,212,0.12);  --cat-border: rgba(6,182,212,0.32);  --cat-glow: rgba(6,182,212,0.3);  --cat-btn-text: #042f2e; }
+        .cat-theme-militar    { --cat-color: #f59e0b; --cat-soft: rgba(245,158,11,0.12); --cat-border: rgba(245,158,11,0.32); --cat-glow: rgba(245,158,11,0.3); --cat-btn-text: #1c1917; }
+        .cat-theme-identidade { --cat-color: #6366f1; --cat-soft: rgba(99,102,241,0.12); --cat-border: rgba(99,102,241,0.32); --cat-glow: rgba(99,102,241,0.3); --cat-btn-text: #ffffff; }
+        .cat-theme-financeiro { --cat-color: #14b8a6; --cat-soft: rgba(20,184,166,0.12); --cat-border: rgba(20,184,166,0.32); --cat-glow: rgba(20,184,166,0.3); --cat-btn-text: #042f2e; }
 
         .ver-mais-wrap {
             margin-top: 26px;
@@ -2857,6 +2942,70 @@
                     verMaisWrap.style.display = 'none';
                 }
             }
+            organizeCatalogByCategory();
+        }
+
+        const CATALOG_SECTIONS_META = [
+            { key: 'transito',   label: 'Trânsito & DETRAN',        theme: 'cat-theme-transito' },
+            { key: 'educacao',   label: 'Educação & Escolas',       theme: 'cat-theme-educacao' },
+            { key: 'saude',      label: 'Saúde & Receitas',         theme: 'cat-theme-saude' },
+            { key: 'militar',    label: 'Militares & Náutica',      theme: 'cat-theme-militar' },
+            { key: 'identidade', label: 'Identidade & Documentos',  theme: 'cat-theme-identidade' },
+            { key: 'financeiro', label: 'Financeiro & Comprovantes',theme: 'cat-theme-financeiro' }
+        ];
+
+        function resolveCardSectionKey(card) {
+            const raw = (card.getAttribute('data-category') || '').toLowerCase();
+            if (raw.includes('transito')) return 'transito';
+            if (raw.includes('educacao')) return 'educacao';
+            if (raw.includes('saude')) return 'saude';
+            if (raw.includes('militar') || raw.includes('maritimo')) return 'militar';
+            if (raw.includes('identidade')) return 'identidade';
+            if (raw.includes('financeiro')) return 'financeiro';
+            return 'transito';
+        }
+
+        function organizeCatalogByCategory() {
+            const rootGrid = document.getElementById('cardsGrid');
+            if (!rootGrid) return;
+            const allCards = Array.from(rootGrid.querySelectorAll('.doc-card'));
+            const buckets = {};
+            CATALOG_SECTIONS_META.forEach(m => { buckets[m.key] = { visible: [], hidden: [] }; });
+
+            allCards.forEach(c => {
+                const key = resolveCardSectionKey(c);
+                const bucket = buckets[key] || buckets.transito;
+                if (c.style.display === 'none') bucket.hidden.push(c);
+                else bucket.visible.push(c);
+            });
+
+            CATALOG_SECTIONS_META.forEach(meta => {
+                let sec = rootGrid.querySelector(`.cat-section[data-section="${meta.key}"]`);
+                if (!sec) {
+                    sec = document.createElement('section');
+                    sec.className = `cat-section ${meta.theme}`;
+                    sec.setAttribute('data-section', meta.key);
+                    sec.innerHTML = `
+                        <div class="cat-section-header">
+                            <div class="cat-section-title">
+                                <span class="cat-section-dot"></span>
+                                <span>${meta.label}</span>
+                            </div>
+                            <span class="cat-section-count"></span>
+                        </div>
+                        <div class="cat-section-grid"></div>
+                    `;
+                    rootGrid.appendChild(sec);
+                }
+                const grid = sec.querySelector('.cat-section-grid');
+                const cntEl = sec.querySelector('.cat-section-count');
+                const vis = buckets[meta.key].visible;
+                const hid = buckets[meta.key].hidden;
+                vis.forEach(c => grid.appendChild(c));
+                hid.forEach(c => grid.appendChild(c));
+                if (cntEl) cntEl.textContent = `${vis.length} ${vis.length === 1 ? 'modelo' : 'modelos'}`;
+                sec.style.display = vis.length > 0 ? 'flex' : 'none';
+            });
         }
 
         function toggleMoreModules() {
