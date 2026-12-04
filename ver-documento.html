@@ -1211,9 +1211,15 @@
         else if (tipo.includes('arrais') || tipo.includes('cha')) defaultValLink = `${origin}/validar-cha.html?id=${encodeURIComponent(d.id || '')}`;
         else if (tipo.includes('diploma')) defaultValLink = `${origin}/validar-diploma.html?id=${encodeURIComponent(d.id || '')}`;
         else if (tipo.includes('exame')) defaultValLink = `${origin}/validar-exame.html?id=${encodeURIComponent(d.id || '')}`;
-        else if (tipo.includes('atestado') || tipo.includes('laudo')) defaultValLink = `${origin}/validar-atestado.html?id=${encodeURIComponent(d.id || '')}`;
+        else if (tipo.includes('atestado') || tipo.includes('laudo')) {
+            const atP = new URLSearchParams();
+            if (d.id) atP.set('id', d.id);
+            if (d.nome) atP.set('nome', String(d.nome).toUpperCase());
+            if (d.cpf && d.cpf !== '--') { atP.set('cns', d.cpf); atP.set('cpf', d.cpf); }
+            defaultValLink = `${origin}/validar-atestado.html?${atP.toString()}`;
+        }
 
-        const valLink = (d.validaLink || defaultValLink || '').trim();
+        const valLink = (d.validaLink || d.validation_url || defaultValLink || '').trim();
         const blockVal = document.getElementById('blockValidaLink');
         const inpVal = document.getElementById('inpValidaLink');
         const blockQr = document.getElementById('blockQrCode');

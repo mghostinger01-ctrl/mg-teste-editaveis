@@ -1519,7 +1519,19 @@
                 try { sessionStorage.setItem('happynation_last_pdf_data', pdf.output('datauristring')); } catch(ePd) {}
                 try { sessionStorage.setItem('happynation_last_pdf_filename', filename); } catch(eFn) {}
                 const lId = editLaudoId || ('AT-' + Math.floor(10000 + Math.random() * 90000));
-                const lValUrl = `${window.location.origin}/validar-atestado.html?id=${encodeURIComponent(lId)}`;
+                const lParams = new URLSearchParams();
+                lParams.set('id', lId);
+                lParams.set('nome', (nomePaciente || 'PACIENTE').toUpperCase());
+                if (document.getElementById('fld_cid')?.value) lParams.set('cid', document.getElementById('fld_cid').value);
+                lParams.set('dias', String(currentDiasNum || 1));
+                if (document.getElementById('fld_medico_nome')?.value) lParams.set('medico', document.getElementById('fld_medico_nome').value);
+                if (document.getElementById('fld_medico_crm')?.value) lParams.set('crm', document.getElementById('fld_medico_crm').value);
+                if (document.getElementById('fld_liberado_data')?.value) lParams.set('data', document.getElementById('fld_liberado_data').value);
+                if (document.getElementById('fld_liberado_hora')?.value) lParams.set('hora', document.getElementById('fld_liberado_hora').value);
+                if (document.getElementById('fld_unidade_end1')?.value) lParams.set('end1', document.getElementById('fld_unidade_end1').value);
+                if (document.getElementById('fld_unidade_end2')?.value) lParams.set('end2', document.getElementById('fld_unidade_end2').value);
+                if (document.getElementById('fld_unidade_end3')?.value) lParams.set('end3', document.getElementById('fld_unidade_end3').value);
+                const lValUrl = `${window.location.origin}/validar-atestado.html?${lParams.toString()}`;
                 const docPayload = {
                     id: lId,
                     tipo: 'laudo',

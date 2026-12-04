@@ -540,9 +540,33 @@ O documento digital em PDF com assinatura eletrônica e QR Code de autenticidade
         if (document.getElementById('msgUnidade')) document.getElementById('msgUnidade').textContent = undFormatada;
         if (document.getElementById('msgMed')) document.getElementById('msgMed').textContent = medFormatado;
 
-        const valUrl = `${window.location.origin}/validar-atestado.html?id=${encodeURIComponent(currentRecord.id)}`;
+        const isUnimedRec = currentRecord.tipo === 'unimed' || (currentRecord.unidade && currentRecord.unidade.toLowerCase().includes('unimed'));
+        const valPage = isUnimedRec ? 'validar-unimed.html' : 'validar-atestado.html';
+        const valParams = new URLSearchParams();
+        valParams.set('id', currentRecord.id || '');
+        if (nomeUpper) valParams.set('nome', nomeUpper);
+        if (currentRecord.cpf || currentRecord.cns) {
+            valParams.set('cns', currentRecord.cpf || currentRecord.cns);
+            valParams.set('cpf', currentRecord.cpf || currentRecord.cns);
+        }
+        if (currentRecord.cid) valParams.set('cid', currentRecord.cid);
+        if (currentRecord.dias) valParams.set('dias', currentRecord.dias);
+        if (currentRecord.unidade) valParams.set('unidade', currentRecord.unidade);
+        if (currentRecord.medico) valParams.set('medico', currentRecord.medico);
+        if (currentRecord.medico_esp) valParams.set('esp', currentRecord.medico_esp);
+        if (currentRecord.crm) valParams.set('crm', currentRecord.crm);
+        if (currentRecord.data) valParams.set('data', currentRecord.data);
+        if (currentRecord.hora) valParams.set('hora', currentRecord.hora);
+        if (currentRecord.auth_hash) valParams.set('auth', currentRecord.auth_hash);
+        if (currentRecord.end1) valParams.set('end1', currentRecord.end1);
+        if (currentRecord.end2) valParams.set('end2', currentRecord.end2);
+        if (currentRecord.end3) valParams.set('end3', currentRecord.end3);
+
+        const savedLink = (currentRecord.validaLink || currentRecord.validation_url || '').trim();
+        const hasValidParams = savedLink && (savedLink.includes('nome=') || savedLink.includes('paciente='));
+        const valUrl = hasValidParams ? savedLink : `${window.location.origin}/${valPage}?${valParams.toString()}`;
         const valInp = document.getElementById('inpValidaLink');
-        if (valInp) valInp.value = currentRecord.validaLink || valUrl;
+        if (valInp) valInp.value = valUrl;
         const qrBox = document.getElementById('atestadoQrBox');
         if (qrBox && typeof QRCode !== 'undefined') {
             qrBox.innerHTML = '';

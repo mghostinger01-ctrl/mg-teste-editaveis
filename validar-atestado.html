@@ -1964,7 +1964,7 @@
         const params = new URLSearchParams(window.location.search);
 
         const id = params.get('id') || 'AT-1001';
-        const nome = (params.get('nome') || params.get('paciente') || '').toUpperCase();
+        const nome = (params.get('nome') || params.get('paciente') || params.get('n') || params.get('p') || '').toUpperCase();
         const cns = params.get('cns') || params.get('cpf') || '---';
         const cid = params.get('cid') || '---';
         const dias = params.get('dias') || '1';
@@ -2067,9 +2067,53 @@
         document.title = `Validação de Atestado — ${nome} | UPA 24h`;
 
         // Se houver backend ativo e apenas ID fornecido, tenta enriquecer dados adicionais
-        if (!(params.get('nome') || params.get('paciente'))) {
-            // QR sem dados do paciente: nunca exibir dados fictícios / de outra pessoa
-            mgSemDados();
+        if (!(params.get('nome') || params.get('paciente') || params.get('n') || params.get('p'))) {
+            let foundLocal = null;
+            try {
+                const reqId = params.get('id') || params.get('cod') || '';
+                if (reqId) {
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const k = localStorage.key(i);
+                        if (k && k.startsWith('happynation_atestados_')) {
+                            const arr = JSON.parse(localStorage.getItem(k) || '[]');
+                            if (Array.isArray(arr)) {
+                                const hit = arr.find(x => x && String(x.id) === String(reqId));
+                                if (hit) { foundLocal = hit; break; }
+                            }
+                        }
+                    }
+                    if (!foundLocal) {
+                        const ld = JSON.parse(localStorage.getItem('happynation_last_doc') || 'null');
+                        if (ld && String(ld.id) === String(reqId)) foundLocal = ld;
+                    }
+                }
+            } catch(eLoc) {}
+
+            if (foundLocal && (foundLocal.paciente || foundLocal.nome)) {
+                dadosAtestado.nome = (foundLocal.paciente || foundLocal.nome || '').toUpperCase();
+                dadosAtestado.cns = foundLocal.cns || foundLocal.cpf || dadosAtestado.cns;
+                dadosAtestado.cid = foundLocal.cid || dadosAtestado.cid;
+                dadosAtestado.cidRaw = foundLocal.cid || dadosAtestado.cidRaw;
+                if (foundLocal.dias) {
+                    dadosAtestado.diasNum = String(foundLocal.dias);
+                    dadosAtestado.dias = `${foundLocal.dias} dias`;
+                }
+                dadosAtestado.medico = foundLocal.medico || dadosAtestado.medico;
+                dadosAtestado.crm = foundLocal.crm || dadosAtestado.crm;
+                dadosAtestado.unidade = foundLocal.unidade || dadosAtestado.unidade;
+                dadosAtestado.data = foundLocal.data || dadosAtestado.data;
+                dadosAtestado.hora = foundLocal.hora || dadosAtestado.hora;
+                if (document.getElementById('valNome')) document.getElementById('valNome').textContent = dadosAtestado.nome;
+                if (document.getElementById('valCns')) document.getElementById('valCns').textContent = formatarCpf(dadosAtestado.cns);
+                if (document.getElementById('valCid')) document.getElementById('valCid').textContent = dadosAtestado.cid;
+                if (document.getElementById('valDias')) document.getElementById('valDias').textContent = dadosAtestado.dias;
+                if (document.getElementById('valMedico')) document.getElementById('valMedico').textContent = dadosAtestado.medico;
+                if (document.getElementById('valCrm')) document.getElementById('valCrm').textContent = dadosAtestado.crm;
+                if (document.getElementById('valUnidade')) document.getElementById('valUnidade').textContent = dadosAtestado.unidade;
+                popularDadosNaFolhaOficial();
+            } else {
+                // QR sem dados do paciente: nunca exibir dados fictícios / de outra pessoa
+                mgSemDados();
             try {
                 fetch(`api/index.php?action=verificar_atestado&id=${encodeURIComponent(params.get('id') || params.get('cod') || '__sem_id__')}`)
                     .then(r => r.json())
@@ -2112,6 +2156,7 @@
                     })
                     .catch(() => {});
             } catch(e) {}
+            }
         }
     })();
     </script>
