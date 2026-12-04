@@ -18,251 +18,414 @@
     <script src="saldo-sync.js"></script>
 
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;700&family=Roboto:wght@400;500;700;900&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto:wght@400;500;700;900&display=swap');
 
         :root {
             --bg-color: #0b0d0e;
             --surface: #141718;
             --border: #232729;
             --text-main: #f3f4f6;
-            --primary: #f97316;
-            --font-ui: 'Plus Jakarta Sans', -apple-system, sans-serif;
-            --font-mono: 'Roboto Mono', monospace;
+            --text-muted: #94a3b8;
+            --primary: #00dc82;
+            --accent: #f97316;
+            --font-ui: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
         }
 
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font-ui); }
-        body { background: var(--bg-color); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: var(--bg-color); color: var(--text-main); font-family: var(--font-ui); min-height: 100vh; display: flex; flex-direction: column; }
 
         .header { height: 64px; background: rgba(20,23,24,0.96); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 50; }
-        .header-inner { max-width: 1480px; height: 100%; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; }
-        .brand-link { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; font-weight: 800; font-size: 17px; }
-        .brand-icon { width: 34px; height: 34px; border-radius: 9px; background: rgba(249,115,22,0.15); border: 1px solid rgba(249,115,22,0.35); display: flex; align-items: center; justify-content: center; color: #f97316; }
-        .badge-dev-admin { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 20px; background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.35); color: #10b981; font-size: 11.5px; font-weight: 800; }
-        .btn-back-cat { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 9px; background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: #94a3b8; font-size: 12.5px; font-weight: 600; text-decoration: none; transition: all 0.2s; }
-        .btn-back-cat:hover { background: rgba(255,255,255,0.12); color: #fff; }
+        .header-inner { max-width: 1520px; height: 100%; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; gap: 12px; }
+        .badge-dev-admin { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 20px; background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.35); color: #10b981; font-size: 11.5px; font-weight: 800; white-space: nowrap; }
 
-        .workspace { flex: 1; max-width: 1480px; width: 100%; margin: 0 auto; padding: 24px; display: grid; grid-template-columns: 460px 1fr; gap: 24px; }
-        @media(max-width: 1024px) { .workspace { grid-template-columns: 1fr; } }
+        .workspace { flex: 1; max-width: 1520px; width: 100%; margin: 0 auto; padding: 20px 24px 36px; display: grid; grid-template-columns: 450px 1fr; gap: 22px; align-items: start; }
+        @media(max-width: 1080px) { .workspace { grid-template-columns: 1fr; } }
 
-        .form-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px; height: calc(100vh - 112px); overflow-y: auto; display: flex; flex-direction: column; gap: 18px; }
-        .form-section-title { font-size: 13px; font-weight: 800; color: #f97316; text-transform: uppercase; letter-spacing: 0.8px; display: flex; align-items: center; gap: 8px; }
-        .form-group { display: flex; flex-direction: column; gap: 6px; }
-        .form-label { font-size: 11.5px; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.3px; }
-        .form-input { background: #0c0e10; border: 1px solid #23282b; border-radius: 8px; padding: 10px 12px; color: #fff; font-size: 13px; outline: none; }
-        .form-input:focus { border-color: #f97316; }
-        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .form-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; max-height: calc(100vh - 104px); overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+        @media(max-width: 1080px) { .form-panel { max-height: none; } }
 
-        .btn-export { background: #f97316; color: #fff; border: none; border-radius: 10px; padding: 13px; font-size: 13.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 4px 16px rgba(249,115,22,0.35); margin-top: auto; }
+        .form-section-title { font-size: 12px; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 0.7px; display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06); }
+        .form-section-title:first-child { border-top: none; padding-top: 0; }
+        .form-group { display: flex; flex-direction: column; gap: 5px; }
+        .form-label { font-size: 11px; font-weight: 700; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.3px; }
+        .form-input { background: #0c0e10; border: 1px solid #23282b; border-radius: 8px; padding: 9px 11px; color: #fff; font-size: 12.5px; font-family: var(--font-ui); outline: none; width: 100%; }
+        .form-input:focus { border-color: var(--accent); }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
 
-        .preview-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; overflow-x: auto; }
-        .preview-header { width: 100%; display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
-
-        /* ATPV-E / DUT A4 CANVAS */
-        .dut-page {
-            width: 720px;
-            min-height: 940px;
-            background: #ffffff;
-            color: #000;
-            border: 2px solid #333;
-            padding: 30px 36px;
-            box-shadow: 0 16px 40px rgba(0,0,0,0.6);
-            display: flex;
-            flex-direction: column;
-            font-family: 'Roboto', sans-serif;
-            position: relative;
-        }
-
-        .dut-header-bar { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 18px; }
-        .dut-rep-title { font-size: 12px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; }
-        .dut-sec-title { font-size: 10px; font-weight: 700; color: #333; text-transform: uppercase; }
-        .dut-main-badge { background: #000; color: #fff; padding: 6px 14px; font-weight: 900; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; border-radius: 2px; }
-
-        .dut-block { border: 1px solid #444; margin-bottom: 14px; }
-        .dut-block-title { background: #f1f3f5; border-bottom: 1px solid #444; padding: 5px 10px; font-size: 11px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; }
-        .dut-block-content { padding: 10px; display: grid; gap: 8px; font-size: 12px; }
-        .dut-field-val { font-family: var(--font-mono); font-weight: 700; color: #000; }
-        .dut-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
-        .dut-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-
-        .dut-cartorio-box { margin-top: auto; border: 1px solid #444; padding: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 11px; }
-        .cartorio-sig-box { border-top: 1px dashed #666; padding-top: 6px; text-align: center; }
-    
-        /* Card Resumo / Ações de Checkout Padrão */
         .checkout-actions-card {
             background: rgba(0, 220, 130, 0.05);
-            border: 1px solid rgba(0, 220, 130, 0.2);
+            border: 1px solid rgba(0, 220, 130, 0.22);
             border-radius: 12px;
-            padding: 16px;
+            padding: 15px;
             display: flex;
             flex-direction: column;
             gap: 12px;
-            margin-top: 14px;
+            margin-top: 6px;
         }
-
-        .checkout-price-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-
-        .price-label {
-            font-size: 12px;
-            color: #94a3b8;
-            font-weight: 600;
-        }
-
-        .price-value {
-            font-size: 18px;
-            font-weight: 800;
-            color: #00dc82;
-        }
+        .checkout-price-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .price-label { font-size: 11.5px; color: #94a3b8; font-weight: 600; }
+        .price-value { font-size: 18px; font-weight: 800; color: #00dc82; }
 
         .btn-reset-defaults {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            color: #94a3b8;
-            font-size: 11.5px;
-            font-weight: 700;
-            padding: 7px 12px;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-            backdrop-filter: blur(8px);
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
+            color: #cbd5e1; font-size: 11.5px; font-weight: 700; padding: 7px 12px;
+            border-radius: 8px; cursor: pointer; transition: all 0.2s;
         }
-
-        .btn-reset-defaults:hover {
-            background: rgba(255, 255, 255, 0.12);
-            border-color: rgba(255, 255, 255, 0.25);
-            color: #ffffff;
-            transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-        }
+        .btn-reset-defaults:hover { background: rgba(255,255,255,0.12); color: #fff; }
 
         .btn-action-primary {
-            background: #00dc82;
-            color: #062517;
-            font-weight: 800;
-            font-size: 13.5px;
-            padding: 13px 20px;
-            border-radius: 10px;
-            border: none;
-            cursor: pointer;
+            background: #00dc82; color: #062517; font-weight: 800; font-size: 13.5px;
+            padding: 13px 18px; border-radius: 10px; border: none; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            box-shadow: 0 4px 18px rgba(0, 220, 130, 0.25); transition: all 0.2s; width: 100%;
+        }
+        .btn-action-primary:hover:not(:disabled) { background: #00f590; transform: translateY(-1px); }
+        .btn-action-primary:disabled { opacity: 0.65; cursor: not-allowed; }
+
+        /* ─── PREVIEW & ZOOM (MESMA ESTRUTURA DO CRLV) ─── */
+        .preview-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+        .preview-toolbar { width: 100%; background: #101315; border: 1px solid var(--border); border-radius: 11px; padding: 10px 14px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .preview-badge { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: #00dc82; }
+        .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: #00dc82; box-shadow: 0 0 8px #00dc82; animation: pulseAnim 2s infinite; }
+        @keyframes pulseAnim { 0%, 100% { transform: scale(0.95); opacity: 0.8; } 50% { transform: scale(1.2); opacity: 1; } }
+
+        .zoom-controls { display: flex; align-items: center; gap: 6px; }
+        .btn-zoom { background: #161a1d; border: 1px solid var(--border); color: var(--text-muted); min-width: 28px; height: 28px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-weight: 700; font-size: 13px; padding: 0 8px; }
+        .btn-zoom:hover { color: #fff; border-color: #3a4043; }
+        .zoom-text { font-size: 12px; font-weight: 700; color: var(--text-muted); min-width: 42px; text-align: center; }
+
+        #canvasContainer { width: 100%; display: flex; justify-content: center; overflow-x: auto; padding-bottom: 16px; }
+        #zoomWrapper { transform-origin: top center; transition: transform 0.15s ease-out; }
+
+        /* ═════════════════════════════════════════════════════════════════════
+           ESPELHO ATPV-e / DT (1024x1442 • MESMA TIPOGRAFIA E ESTILO DO CRLV)
+           ═════════════════════════════════════════════════════════════════════ */
+        .sheet-dut-a4 {
+            width: 1024px;
+            height: 1442px;
+            background-color: #ffffff;
+            position: relative;
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+            border-radius: 2px;
+            overflow: hidden;
+            user-select: text;
+        }
+
+        .crlv-lbl {
+            position: absolute;
+            font-family: Arial, 'Helvetica Neue', sans-serif;
+            font-weight: 400;
+            font-size: 9.8px;
+            color: #333333;
+            line-height: 1.15;
+            white-space: nowrap;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        .crlv-hline {
+            position: absolute;
+            height: 1px;
+            background: #b5b5b5;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .crlv-vline {
+            position: absolute;
+            width: 1px;
+            background: #b5b5b5;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .crlv-box {
+            position: absolute;
+            border: 1.5px solid #4d4d4d;
+            border-radius: 8px;
+            background: transparent;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .crlv-box-title {
+            position: absolute;
+            top: -6px;
+            left: 14px;
+            background: #ffffff;
+            padding: 0 6px;
+            font-family: Arial, 'Helvetica Neue', sans-serif;
+            font-weight: 700;
+            font-size: 10.5px;
+            color: #111111;
+            line-height: 1;
+            white-space: nowrap;
+        }
+
+        /* MESMA FONTE DOS DADOS DO CRLV */
+        .crlv-val {
+            position: absolute;
+            font-family: 'Courier New', monospace;
+            font-weight: 700;
+            font-size: 16px;
+            color: #111111;
+            line-height: 1.1;
+            white-space: nowrap;
+            letter-spacing: 0px;
+            z-index: 5;
+        }
+
+        /* MARCA D'ÁGUA DIAGONAL DETRAN EM VERMELHO (IGUAL AO CRLV) */
+        .crlv-detran-watermark-overlay {
+            position: absolute;
+            top: -15%;
+            left: -20%;
+            width: 140%;
+            height: 130%;
+            pointer-events: none;
+            user-select: none;
+            z-index: 60;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-around;
+            overflow: hidden;
+            padding: 20px 0;
+        }
+        .crlv-wm-row {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            transform: rotate(-28deg);
+            white-space: nowrap;
+            gap: 50px;
+            user-select: none;
+        }
+        .crlv-wm-row:nth-child(even) { transform: rotate(-28deg) translateX(-110px); }
+        .crlv-wm-item {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            font-size: 44px;
+            font-weight: 700;
+            color: rgba(220, 38, 38, 0.36);
+            letter-spacing: 10px;
+            text-transform: uppercase;
             display: inline-flex;
             align-items: center;
-            justify-content: center;
-            gap: 8px;
-            box-shadow: 0 4px 18px rgba(0, 220, 130, 0.25);
-            transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
-            width: 100%;
+            gap: 22px;
+        }
+        .crlv-wm-dot { font-size: 24px; opacity: 0.6; }
+
+        .toast {
+            position: fixed; bottom: 24px; right: 24px; background: #141718; color: #fff;
+            border: 1px solid rgba(0,220,130,0.4); padding: 12px 18px; border-radius: 10px;
+            font-size: 13px; font-weight: 700; box-shadow: 0 12px 30px rgba(0,0,0,0.65);
+            z-index: 99999; display: none;
+        }
+        .toast.show { display: block; }
+    </style>
+
+    <script>
+        function resetToDefaults() {
+            if (confirm('Deseja restaurar os dados padrão do DUT / ATPV-e?')) {
+                try {
+                    sessionStorage.removeItem('happynation_edit_dut');
+                    localStorage.removeItem('happynation_edit_dut');
+                } catch (e) {}
+                window.location.href = window.location.pathname;
+            }
         }
 
-        .btn-action-primary:hover {
-            background: #00f590;
-            transform: translateY(-1px);
-            box-shadow: 0 6px 24px rgba(0, 220, 130, 0.35);
+        function getDutPrice() {
+            const raw = parseFloat(localStorage.getItem('happynation_dut_price')) || 25.00;
+            return (window.MGSaldo && typeof window.MGSaldo.calcDiscount === 'function')
+                ? window.MGSaldo.calcDiscount(raw)
+                : raw;
         }
-</style>
-<script>
-function resetToDefaults() {
-    if (confirm('Deseja restaurar os dados padrão do DUT / ATPV-e?')) {
-        window.location.href = window.location.pathname;
-    }
-}
 
-document.addEventListener('DOMContentLoaded', function() {
-    try {
-        const cEl = document.getElementById('custoDutDisplay');
-        const custo = parseFloat(localStorage.getItem('happynation_dut_price')) || 25.00;
-        if (cEl) cEl.textContent = 'R$ ' + custo.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        window.addEventListener('mg_prices_synced', function(ev) {
-            var p = (ev && ev.detail && ev.detail.dut_price) ? parseFloat(ev.detail.dut_price) : (parseFloat(localStorage.getItem('happynation_dut_price')) || 25.00);
-            if (cEl) cEl.textContent = 'R$ ' + p.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        document.addEventListener('DOMContentLoaded', function() {
+            try {
+                const cEl = document.getElementById('custoDutDisplay');
+                const refreshCost = () => {
+                    const p = getDutPrice();
+                    if (cEl) cEl.textContent = 'R$ ' + p.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                };
+                refreshCost();
+                window.addEventListener('mg_prices_synced', refreshCost);
+            } catch (e) {}
         });
-    } catch(e) {}
-});
-</script>
+    </script>
 </head>
 <body>
     <header class="header">
         <div class="header-inner">
             <a href="index.html" class="header-brand" style="display:inline-flex; align-items:center; gap:10px; text-decoration:none;">
                 <div class="brand-logo" style="width:32px; height:32px; border-radius:9px; overflow:hidden; flex-shrink:0;">
-                    <img src="logo-icone.png" alt="MG Logo" class="brand-icon-img" style="width:100%; height:100%; object-fit:cover; display:block;">
+                    <img src="logo-icone.png" alt="MG Logo" style="width:100%; height:100%; object-fit:cover; display:block;">
                 </div>
-                <span class="brand-text" style="font-size:18px; font-weight:800; color:#ffffff; letter-spacing:-0.3px;">MG Editáveis</span>
+                <span style="font-size:18px; font-weight:800; color:#ffffff; letter-spacing:-0.3px;">MG Editáveis</span>
             </a>
-            <div style="display:flex; align-items:center; gap:12px;">
-                <span class="badge-dev-admin">👑 MODO DESENVOLVIMENTO (ADMIN)</span>
+            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                <span class="badge-dev-admin">MODO DESENVOLVIMENTO (ADMIN)</span>
                 <span id="userHeaderSaldo" style="font-size:12.5px; font-weight:700; color:#10b981;">Saldo R$ 0,00</span>
-                <a href="index.html" class="btn-voltar" title="Voltar ao Início" style="display:inline-flex; align-items:center; gap:6px; color:#94a3b8; text-decoration:none; font-size:13px; font-weight:600; padding:6px 14px; border:1px solid rgba(255,255,255,0.1); border-radius:8px; background:rgba(255,255,255,0.05);">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
-        <span>Voltar</span>
-    </a>
+                <a href="editaveis.html" class="btn-voltar" title="Voltar ao Catálogo" style="display:inline-flex; align-items:center; gap:6px; color:#94a3b8; text-decoration:none; font-size:13px; font-weight:600; padding:6px 14px; border:1px solid rgba(255,255,255,0.1); border-radius:8px; background:rgba(255,255,255,0.05);">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="14" height="14"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                    <span>Voltar</span>
+                </a>
             </div>
         </div>
     </header>
 
     <main class="workspace">
+        <!-- FORMULÁRIO DE EDIÇÃO COMPLETO DO DT / ATPV-e -->
         <div class="form-panel">
-            <div class="form-section-title">🚗 Dados do Veículo</div>
-            <div class="form-row">
+            <div class="form-section-title">Dados do Veículo &amp; ATPV-e</div>
+
+            <div class="form-row-3">
                 <div class="form-group">
-                    <label class="form-label">Placa do Veículo</label>
-                    <input type="text" class="form-input" id="inpPlaca" value="BRA2E19" oninput="updateDut()">
+                    <label class="form-label">DETRAN (UF)</label>
+                    <input type="text" class="form-input" id="inp_detran_uf" value="SP" maxlength="2" oninput="syncDutFields()">
                 </div>
+                <div class="form-group">
+                    <label class="form-label">Placa</label>
+                    <input type="text" class="form-input" id="inp_placa" value="DFA8F18" maxlength="8" oninput="syncDutFields()">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">CAT</label>
+                    <input type="text" class="form-input" id="inp_cat" value="***" oninput="syncDutFields()">
+                </div>
+            </div>
+
+            <div class="form-row">
                 <div class="form-group">
                     <label class="form-label">Código RENAVAM</label>
-                    <input type="text" class="form-input" id="inpRenavam" value="01184920391" oninput="updateDut()">
+                    <input type="text" class="form-input" id="inp_renavam" value="00785850783" oninput="syncDutFields()">
                 </div>
-            </div>
-            <div class="form-row">
                 <div class="form-group">
                     <label class="form-label">Chassi</label>
-                    <input type="text" class="form-input" id="inpChassi" value="9BWAA05U2FP084219" oninput="updateDut()">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Marca / Modelo</label>
-                    <input type="text" class="form-input" id="inpModelo" value="VW/GOL 1.6L MB5" oninput="updateDut()">
+                    <input type="text" class="form-input" id="inp_chassi" value="9C2JC30102R237969" oninput="syncDutFields()">
                 </div>
             </div>
 
-            <div class="form-section-title">👤 Dados do Vendedor</div>
+            <div class="form-row-3">
+                <div class="form-group">
+                    <label class="form-label">Ano Fab.</label>
+                    <input type="text" class="form-input" id="inp_ano_fab" value="2002" maxlength="4" oninput="syncDutFields()">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Ano Modelo</label>
+                    <input type="text" class="form-input" id="inp_ano_mod" value="2002" maxlength="4" oninput="syncDutFields()">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Cor</label>
+                    <input type="text" class="form-input" id="inp_cor" value="AZUL" oninput="syncDutFields()">
+                </div>
+            </div>
+
             <div class="form-group">
-                <label class="form-label">Nome Completo do Vendedor</label>
-                <input type="text" class="form-input" id="inpVendNome" value="MARCOS VINICIUS PEREIRA" oninput="updateDut()">
+                <label class="form-label">Marca / Modelo / Versão</label>
+                <input type="text" class="form-input" id="inp_marca_modelo" value="HONDA/CG 125 TITAN KS" oninput="syncDutFields()">
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">Número CRV</label>
+                    <input type="text" class="form-input" id="inp_num_crv" value="223472453362" oninput="syncDutFields()">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Cód. Segurança CRV</label>
+                    <input type="text" class="form-input" id="inp_cod_seg_crv" value="69598665534" oninput="syncDutFields()">
+                </div>
+            </div>
+
+            <div class="form-row-3">
+                <div class="form-group">
+                    <label class="form-label">Número ATPVe</label>
+                    <input type="text" class="form-input" id="inp_num_atpve" value="223521700289340" oninput="syncDutFields()">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Emissão CRV</label>
+                    <input type="text" class="form-input" id="inp_data_emissao_crv" value="08/01/2024" oninput="syncDutFields()">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Hodômetro</label>
+                    <input type="text" class="form-input" id="inp_hodometro" value="66000" oninput="syncDutFields()">
+                </div>
+            </div>
+
+            <div class="form-section-title">Identificação do Vendedor</div>
+            <div class="form-group">
+                <label class="form-label">Nome do Vendedor</label>
+                <input type="text" class="form-input" id="inp_vend_nome" value="FRANCISCO DE ASSIS LESTE" oninput="syncDutFields()">
             </div>
             <div class="form-row">
                 <div class="form-group">
-                    <label class="form-label">CPF / CNPJ</label>
-                    <input type="text" class="form-input" id="inpVendCpf" value="194.820.418-20" maxlength="14" placeholder="000.000.000-00" oninput="mascaraCpf(this); updateDut()">
+                    <label class="form-label">CPF / CNPJ Vendedor</label>
+                    <input type="text" class="form-input" id="inp_vend_cpf" value="607.212.608-10" maxlength="18" oninput="mascaraCpfCnpj(this); syncDutFields()">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Município / UF</label>
-                    <input type="text" class="form-input" id="inpVendUf" value="Campinas - SP" oninput="updateDut()">
+                    <label class="form-label">E-mail Vendedor</label>
+                    <input type="text" class="form-input" id="inp_vend_email" value="FRANCISCO.ASSIS23@GMAIL.COM" oninput="syncDutFields()">
+                </div>
+            </div>
+            <div class="form-row-3">
+                <div class="form-group" style="grid-column: span 2;">
+                    <label class="form-label">Município Vendedor</label>
+                    <input type="text" class="form-input" id="inp_vend_municipio" value="RIBEIRÃO PIRES" oninput="syncDutFields()">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">UF</label>
+                    <input type="text" class="form-input" id="inp_vend_uf" value="SP" maxlength="2" oninput="syncDutFields()">
+                </div>
+            </div>
+            <div class="form-row-3">
+                <div class="form-group">
+                    <label class="form-label">Valor Venda (R$)</label>
+                    <input type="text" class="form-input" id="inp_valor_venda" value="3.000,00" oninput="syncDutFields()">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Local (opc.)</label>
+                    <input type="text" class="form-input" id="inp_local_venda" value="" placeholder="Opcional (cartório)" oninput="syncDutFields()">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Data Venda (opc.)</label>
+                    <input type="text" class="form-input" id="inp_data_venda" value="" placeholder="DD/MM/AAAA" oninput="syncDutFields()">
                 </div>
             </div>
 
-            <div class="form-section-title">🤝 Dados do Comprador</div>
+            <div class="form-section-title">Identificação do Comprador</div>
             <div class="form-group">
-                <label class="form-label">Nome Completo do Comprador</label>
-                <input type="text" class="form-input" id="inpCompNome" value="JULIANA ALVES CAVALCANTE" oninput="updateDut()">
+                <label class="form-label">Nome do Comprador</label>
+                <input type="text" class="form-input" id="inp_comp_nome" value="BRUNO FRANCISCO ROSA DA SILVA" oninput="syncDutFields()">
             </div>
             <div class="form-row">
                 <div class="form-group">
                     <label class="form-label">CPF / CNPJ Comprador</label>
-                    <input type="text" class="form-input" id="inpCompCpf" value="284.910.378-55" maxlength="14" placeholder="000.000.000-00" oninput="mascaraCpf(this); updateDut()">
+                    <input type="text" class="form-input" id="inp_comp_cpf" value="480.886.018-00" maxlength="18" oninput="mascaraCpfCnpj(this); syncDutFields()">
                 </div>
                 <div class="form-group">
-                    <label class="form-label">Valor da Venda (R$)</label>
-                    <input type="text" class="form-input" id="inpValor" value="48.500,00" oninput="updateDut()">
+                    <label class="form-label">E-mail Comprador</label>
+                    <input type="text" class="form-input" id="inp_comp_email" value="BRUNO.ROSAAA1@GMAIL.COM" oninput="syncDutFields()">
+                </div>
+            </div>
+            <div class="form-row-3">
+                <div class="form-group" style="grid-column: span 2;">
+                    <label class="form-label">Município Comprador</label>
+                    <input type="text" class="form-input" id="inp_comp_municipio" value="SÃO PAULO" oninput="syncDutFields()">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">UF</label>
+                    <input type="text" class="form-input" id="inp_comp_uf" value="SP" maxlength="2" oninput="syncDutFields()">
                 </div>
             </div>
             <div class="form-group">
-                <label class="form-label">Endereço do Comprador</label>
-                <input type="text" class="form-input" id="inpCompEnd" value="Rua das Palmeiras, 450 - Jd. Europa, Campinas - SP" oninput="updateDut()">
+                <label class="form-label">Endereço de Domicílio ou Residência</label>
+                <textarea class="form-input" id="inp_comp_endereco" rows="2" style="resize:vertical;" oninput="syncDutFields()">R IPEL 00900
+JD SOUZA CEP: 04917-130</textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Mensagens DENATRAN (opcional)</label>
+                <textarea class="form-input" id="inp_mensagens" rows="2" placeholder="Deixe vazio para espelho padrão" style="resize:vertical;" oninput="syncDutFields()"></textarea>
             </div>
 
             <!-- CARD FINAL DE CHECKOUT: PREÇO E BOTÃO GERAR PDF -->
@@ -278,139 +441,383 @@ document.addEventListener('DOMContentLoaded', function() {
                     </button>
                 </div>
 
-                <button type="button" class="btn-action-primary btn-gerar" onclick="exportDutPdf()">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <button type="button" class="btn-action-primary btn-gerar" id="btnEmitirDut" onclick="exportDutPdf()">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                     <span id="btnGerarTxt">Gerar PDF — DUT / ATPV-e</span>
                 </button>
             </div>
         </div>
 
+        <!-- PAINEL PREVIEW ESPELHO DT / ATPV-e HD (1024x1442 IGUAL AO CRLV) -->
         <div class="preview-panel">
-            <div class="preview-header">
-                <div style="font-size:14px; font-weight:800; color:#fff;">Espelho Oficial SENATRAN / DETRAN • ATPV-e</div>
-                <span style="font-size:12px; color:#9ca3af;">Formato A4 Oficial para Cartório</span>
+            <div class="preview-toolbar">
+                <div class="preview-badge">
+                    <span class="pulse-dot"></span>
+                    <span>Espelho Oficial SENATRAN / DETRAN • ATPV-e (Layout 2.0)</span>
+                </div>
+                <div class="zoom-controls">
+                    <button type="button" class="btn-zoom" onclick="changeZoom(-0.08)" title="Diminuir zoom">-</button>
+                    <span class="zoom-text" id="zoomLevelDisplay">72%</span>
+                    <button type="button" class="btn-zoom" onclick="changeZoom(0.08)" title="Aumentar zoom">+</button>
+                    <button type="button" class="btn-zoom" onclick="resetZoom()" title="Ajustar zoom">Ajustar</button>
+                </div>
             </div>
 
-            <div class="dut-page" id="dutCanvas">
-                <div class="dut-header-bar">
-                    <div>
-                        <div class="dut-rep-title">REPÚBLICA FEDERATIVA DO BRASIL</div>
-                        <div class="dut-sec-title">MINISTÉRIO DOS TRANSPORTES • SENATRAN • DETRAN</div>
-                    </div>
-                    <div class="dut-main-badge">ATPV-e / DUT</div>
-                </div>
+            <div id="canvasContainer">
+                <div id="zoomWrapper">
+                    <div class="sheet-dut-a4" id="sheetDoc">
 
-                <div style="text-align:center; font-weight:900; font-size:14px; margin-bottom:14px;">
-                    AUTORIZAÇÃO PARA TRANSFERÊNCIA DE PROPRIEDADE DE VEÍCULO - DIGITAL
-                </div>
+                        <!-- CABEÇALHO OFICIAL SENATRAN / GOV.BR (MESMO DO CRLV) -->
+                        <img src="assets/crlv_header_hd.png" alt="Cabeçalho SENATRAN" style="position:absolute; left:0; top:0; width:1024px; height:76px; pointer-events:none; z-index:1;" />
 
-                <!-- BLOCO VEÍCULO -->
-                <div class="dut-block">
-                    <div class="dut-block-title">DADOS DO VEÍCULO</div>
-                    <div class="dut-block-content dut-grid-3">
-                        <div>PLACA: <span class="dut-field-val" id="outPlaca">BRA2E19</span></div>
-                        <div>RENAVAM: <span class="dut-field-val" id="outRenavam">01184920391</span></div>
-                        <div>EXERCÍCIO: <span class="dut-field-val">2025</span></div>
-                    </div>
-                    <div class="dut-block-content dut-grid-2" style="padding-top:0;">
-                        <div>MARCA / MODELO: <span class="dut-field-val" id="outModelo">VW/GOL 1.6L MB5</span></div>
-                        <div>CHASSI: <span class="dut-field-val" id="outChassi">9BWAA05U2FP084219</span></div>
-                    </div>
-                </div>
+                        <!-- LINHAS PONTILHADAS DE DOBRA OFICIAIS -->
+                        <div style="position:absolute; left:512px; top:76px; bottom:0; width:0; border-left:1px dashed #8c8c8c; pointer-events:none; z-index:2;"></div>
+                        <div style="position:absolute; left:0; top:725px; width:1024px; height:0; border-top:1px dashed #8c8c8c; pointer-events:none; z-index:2;"></div>
 
-                <!-- BLOCO VENDEDOR -->
-                <div class="dut-block">
-                    <div class="dut-block-title">DADOS DO PROPRIETÁRIO VENDEDOR</div>
-                    <div class="dut-block-content">
-                        <div>NOME: <span class="dut-field-val" id="outVendNome">MARCOS VINICIUS PEREIRA</span></div>
-                        <div class="dut-grid-2">
-                            <div>CPF/CNPJ: <span class="dut-field-val" id="outVendCpf">194.820.418-20</span></div>
-                            <div>MUNICÍPIO / UF: <span class="dut-field-val" id="outVendUf">Campinas - SP</span></div>
+                        <!-- ════════════ QUADRANTE 1 (SUPERIOR ESQUERDO): DETRAN + QR + VEÍCULO ════════════ -->
+                        <div style="position:absolute; left:28px; top:89px; font-family:Arial, 'Helvetica Neue', sans-serif; font-weight:400; font-size:9.5px; color:#222222; white-space:nowrap; z-index:3;">DETRAN - <span id="view_detran_uf">SP</span></div>
+                        <div style="position:absolute; left:28px; top:108px; font-family:Arial, 'Helvetica Neue', sans-serif; font-weight:700; font-size:10.6px; color:#111111; white-space:nowrap; letter-spacing:-0.1px; z-index:3;">AUTORIZAÇÃO PARA TRANSFERÊNCIA DE PROPRIEDADE DE VEÍCULO - DIGITAL</div>
+
+                        <!-- Subcoluna esquerda ao lado do QR Code -->
+                        <div class="crlv-hline" style="left:24px; top:145px; width:224px;"></div>
+                        <div class="crlv-hline" style="left:24px; top:198px; width:224px;"></div>
+                        <div class="crlv-hline" style="left:24px; top:250px; width:224px;"></div>
+                        <div class="crlv-vline" style="left:134px; top:255px; height:48px;"></div>
+                        <div class="crlv-hline" style="left:24px; top:308px; width:472px;"></div>
+
+                        <div class="crlv-lbl" style="left:28px; top:152px;">CÓDIGO RENAVAM</div>
+                        <div class="crlv-lbl" style="left:28px; top:205px;">PLACA</div>
+                        <div class="crlv-lbl" style="left:28px; top:257px;">ANO FABRICAÇÃO</div>
+                        <div class="crlv-lbl" style="left:142px; top:257px;">ANO MODELO</div>
+
+                        <div class="crlv-val" id="view_renavam" style="left:28px; top:172px;">00785850783</div>
+                        <div class="crlv-val" id="view_placa" style="left:28px; top:225px;">DFA8F18</div>
+                        <div class="crlv-val" id="view_ano_fab" style="left:28px; top:280px;">2002</div>
+                        <div class="crlv-val" id="view_ano_mod" style="left:142px; top:280px;">2002</div>
+
+                        <!-- QR CODE VIO OFICIAL -->
+                        <div id="dutQrVio" style="position:absolute; left:276px; top:133px; width:168px; height:168px; background:#fff; overflow:hidden; z-index:4;"></div>
+                        <div style="position:absolute; left:466px; top:297px; transform:rotate(-90deg); transform-origin:left top; font-family:Arial, 'Helvetica Neue', sans-serif; font-size:9.3px; color:#333333; white-space:nowrap; pointer-events:none; z-index:3;">Valide este QR code com o app VIO</div>
+
+                        <!-- Linhas inferiores do Quadrante 1 (largura total esquerda) -->
+                        <div class="crlv-hline" style="left:24px; top:363px; width:472px;"></div>
+                        <div class="crlv-hline" style="left:24px; top:418px; width:472px;"></div>
+                        <div class="crlv-hline" style="left:24px; top:476px; width:472px;"></div>
+                        <div class="crlv-hline" style="left:24px; top:534px; width:472px;"></div>
+                        <div class="crlv-hline" style="left:24px; top:592px; width:472px;"></div>
+                        <div class="crlv-hline" style="left:24px; top:650px; width:472px;"></div>
+
+                        <div class="crlv-vline" style="left:230px; top:423px; height:48px;"></div>
+                        <div class="crlv-vline" style="left:230px; top:481px; height:48px;"></div>
+                        <div class="crlv-vline" style="left:230px; top:539px; height:48px;"></div>
+
+                        <div class="crlv-lbl" style="left:28px; top:315px;">MARCA / MODELO / VERSÃO</div>
+                        <div class="crlv-lbl" style="left:28px; top:370px;">CAT</div>
+                        <div class="crlv-lbl" style="left:28px; top:425px;">COR PREDOMINANTE</div>
+                        <div class="crlv-lbl" style="left:238px; top:425px;">CHASSI</div>
+                        <div class="crlv-lbl" style="left:28px; top:483px;">NÚMERO CRV</div>
+                        <div class="crlv-lbl" style="left:238px; top:483px;">CÓDIGO DE SEGURANÇA CRV</div>
+                        <div class="crlv-lbl" style="left:28px; top:541px;">NÚMERO ATPVe</div>
+                        <div class="crlv-lbl" style="left:238px; top:541px;">DATA EMISSÃO DO CRV</div>
+                        <div class="crlv-lbl" style="left:28px; top:599px;">HODÔMETRO</div>
+
+                        <div class="crlv-val" id="view_marca_modelo" style="left:28px; top:336px;">HONDA/CG 125 TITAN KS</div>
+                        <div class="crlv-val" id="view_cat" style="left:28px; top:392px;">***</div>
+                        <div class="crlv-val" id="view_cor" style="left:28px; top:448px;">AZUL</div>
+                        <div class="crlv-val" id="view_chassi" style="left:238px; top:448px;">9C2JC30102R237969</div>
+                        <div class="crlv-val" id="view_num_crv" style="left:28px; top:506px;">223472453362</div>
+                        <div class="crlv-val" id="view_cod_seg_crv" style="left:238px; top:506px;">69598665534</div>
+                        <div class="crlv-val" id="view_num_atpve" style="left:28px; top:564px;">223521700289340</div>
+                        <div class="crlv-val" id="view_data_emissao_crv" style="left:238px; top:564px;">08/01/2024</div>
+                        <div class="crlv-val" id="view_hodometro" style="left:28px; top:622px;">66000</div>
+
+                        <!-- ════════════ QUADRANTE 2 (SUPERIOR DIREITO): VENDEDOR + VALOR + ASSINATURA ════════════ -->
+                        <div style="position:absolute; left:532px; top:94px; font-family:Arial, 'Helvetica Neue', sans-serif; font-weight:700; font-size:12px; color:#111111; white-space:nowrap; z-index:3;">IDENTIFICAÇÃO DO VENDEDOR</div>
+
+                        <div class="crlv-hline" style="left:528px; top:117px; width:468px;"></div>
+                        <div class="crlv-hline" style="left:528px; top:173px; width:468px;"></div>
+                        <div class="crlv-hline" style="left:528px; top:242px; width:468px;"></div>
+                        <div class="crlv-hline" style="left:528px; top:305px; width:468px;"></div>
+
+                        <div class="crlv-vline" style="left:715px; top:178px; height:59px;"></div>
+                        <div class="crlv-vline" style="left:896px; top:247px; height:53px;"></div>
+
+                        <div class="crlv-lbl" style="left:532px; top:124px;">NOME</div>
+                        <div class="crlv-lbl" style="left:532px; top:180px;">CPF/CNPJ</div>
+                        <div class="crlv-lbl" style="left:723px; top:180px;">E-MAIL</div>
+                        <div class="crlv-lbl" style="left:532px; top:249px;">MUNICÍPIO DE DOMICÍLIO OU RESIDÊNCIA</div>
+                        <div class="crlv-lbl" style="left:906px; top:249px;">UF</div>
+
+                        <div class="crlv-val" id="view_vend_nome" style="left:532px; top:146px;">FRANCISCO DE ASSIS LESTE</div>
+                        <div class="crlv-val" id="view_vend_cpf" style="left:532px; top:208px;">607.212.608-10</div>
+                        <div class="crlv-val" id="view_vend_email" style="left:723px; top:198px; width:270px; white-space:normal; word-break:break-all; line-height:1.15; font-size:14px;">FRANCISCO.ASSIS23@GMAIL.COM</div>
+                        <div class="crlv-val" id="view_vend_municipio" style="left:532px; top:275px;">RIBEIRÃO PIRES</div>
+                        <div class="crlv-val" id="view_vend_uf" style="left:906px; top:275px;">SP</div>
+
+                        <!-- Faixa cinza destaque: Valor declarado na venda -->
+                        <div style="position:absolute; left:528px; top:332px; width:468px; height:32px; background:#d8d8d8; display:flex; align-items:center; padding:0 12px; z-index:2;">
+                            <span style="font-family:Arial, 'Helvetica Neue', sans-serif; font-weight:700; font-size:11px; color:#111111;">Valor declarado na venda: R$</span>
+                            <span id="view_valor_venda" style="font-family:'Courier New', monospace; font-weight:700; font-size:17px; color:#111111; margin-left:8px; letter-spacing:0.4px;">3.000,00</span>
                         </div>
-                    </div>
-                </div>
 
-                <!-- BLOCO COMPRADOR -->
-                <div class="dut-block">
-                    <div class="dut-block-title">DADOS DO COMPRADOR</div>
-                    <div class="dut-block-content">
-                        <div>NOME: <span class="dut-field-val" id="outCompNome">JULIANA ALVES CAVALCANTE</span></div>
-                        <div class="dut-grid-2">
-                            <div>CPF/CNPJ: <span class="dut-field-val" id="outCompCpf">284.910.378-55</span></div>
-                            <div>VALOR DA VENDA: R$ <span class="dut-field-val" id="outValor">48.500,00</span></div>
+                        <!-- Texto autorização legal -->
+                        <div style="position:absolute; left:532px; top:376px; width:460px; font-family:Arial, 'Helvetica Neue', sans-serif; font-weight:400; font-size:9.3px; color:#333333; line-height:1.45; z-index:3;">
+                            Autorizo o órgão ou entidade executivo de trânsito dos Estados ou do Distrito Federal, transferir o registro deste veículo para o comprador acima identificado.
                         </div>
-                        <div>ENDEREÇO: <span class="dut-field-val" id="outCompEnd">Rua das Palmeiras, 450 - Jd. Europa, Campinas - SP</span></div>
-                    </div>
-                </div>
 
-                <div style="display:flex; justify-content:space-between; align-items:center; margin: 18px 0;">
-                    <div id="dutQrCode" style="width:76px; height:76px;"></div>
-                    <div style="font-size:10px; color:#555; text-align:right; line-height:1.4;">
-                        Documento emitido eletronicamente via sistema oficial SENATRAN.<br>
-                        Valide a autenticidade pelo QR Code oficial de segurança.
-                    </div>
-                </div>
+                        <!-- Linhas Local / Data declarada da venda -->
+                        <div class="crlv-lbl" style="left:532px; top:476px;">LOCAL</div>
+                        <div class="crlv-hline" style="left:574px; top:486px; width:422px; background:#4d4d4d;"></div>
+                        <div class="crlv-val" id="view_local_venda" style="left:580px; top:465px;"></div>
 
-                <div class="dut-cartorio-box">
-                    <div class="cartorio-sig-box">
-                        <div style="margin-bottom:24px;">Local e Data: ______________, ___/___/2025</div>
-                        <strong>ASSINATURA DO VENDEDOR</strong>
-                        <div style="font-size:9px; color:#666;">(Reconhecer firma por autenticidade)</div>
-                    </div>
-                    <div class="cartorio-sig-box">
-                        <div style="margin-bottom:24px;">Local e Data: ______________, ___/___/2025</div>
-                        <strong>ASSINATURA DO COMPRADOR</strong>
-                        <div style="font-size:9px; color:#666;">(Reconhecer firma por autenticidade)</div>
+                        <div class="crlv-lbl" style="left:532px; top:538px;">DATA DECLARADA DA VENDA</div>
+                        <div class="crlv-hline" style="left:674px; top:548px; width:322px; background:#4d4d4d;"></div>
+                        <div class="crlv-val" id="view_data_venda" style="left:680px; top:527px;"></div>
+
+                        <!-- Assinatura do Vendedor -->
+                        <div class="crlv-hline" style="left:528px; top:632px; width:468px; background:#4d4d4d;"></div>
+                        <div style="position:absolute; left:528px; top:640px; width:468px; text-align:center; font-family:Arial, 'Helvetica Neue', sans-serif; font-size:9.2px; color:#222222; line-height:1.45; z-index:3;">
+                            <div>ASSINATURA DO PROPRIETÁRIO (VENDEDOR)</div>
+                            <div style="font-size:8.4px; color:#444444;">As assinaturas deverão ser autenticadas conforme resolução específica do Contran.</div>
+                        </div>
+
+                        <!-- ════════════ QUADRANTE 3 (INFERIOR ESQUERDO): COMPRADOR + MENSAGENS DENATRAN ════════════ -->
+                        <div style="position:absolute; left:28px; top:743px; font-family:Arial, 'Helvetica Neue', sans-serif; font-weight:700; font-size:12px; color:#111111; white-space:nowrap; z-index:3;">IDENTIFICAÇÃO DO COMPRADOR</div>
+
+                        <div class="crlv-hline" style="left:24px; top:766px; width:472px;"></div>
+                        <div class="crlv-hline" style="left:24px; top:822px; width:472px;"></div>
+                        <div class="crlv-hline" style="left:24px; top:891px; width:472px;"></div>
+                        <div class="crlv-hline" style="left:24px; top:954px; width:472px;"></div>
+                        <div class="crlv-hline" style="left:24px; top:1036px; width:472px;"></div>
+
+                        <div class="crlv-vline" style="left:212px; top:827px; height:59px;"></div>
+                        <div class="crlv-vline" style="left:392px; top:896px; height:53px;"></div>
+
+                        <div class="crlv-lbl" style="left:28px; top:773px;">NOME</div>
+                        <div class="crlv-lbl" style="left:28px; top:829px;">CPF/CNPJ</div>
+                        <div class="crlv-lbl" style="left:220px; top:829px;">E-MAIL</div>
+                        <div class="crlv-lbl" style="left:28px; top:898px;">MUNICÍPIO DE DOMICÍLIO OU RESIDÊNCIA</div>
+                        <div class="crlv-lbl" style="left:402px; top:898px;">UF</div>
+                        <div class="crlv-lbl" style="left:28px; top:961px;">ENDEREÇO DE DOMICÍLIO OU RESIDÊNCIA</div>
+
+                        <div class="crlv-val" id="view_comp_nome" style="left:28px; top:795px;">BRUNO FRANCISCO ROSA DA SILVA</div>
+                        <div class="crlv-val" id="view_comp_cpf" style="left:28px; top:857px;">480.886.018-00</div>
+                        <div class="crlv-val" id="view_comp_email" style="left:220px; top:847px; width:274px; white-space:normal; word-break:break-all; line-height:1.15; font-size:14px;">BRUNO.ROSAAA1@GMAIL.COM</div>
+                        <div class="crlv-val" id="view_comp_municipio" style="left:28px; top:924px;">SÃO PAULO</div>
+                        <div class="crlv-val" id="view_comp_uf" style="left:402px; top:924px;">SP</div>
+                        <div class="crlv-val" id="view_comp_endereco" style="left:28px; top:982px; width:462px; white-space:pre-wrap; line-height:1.25;">R IPEL 00900
+JD SOUZA CEP: 04917-130</div>
+
+                        <!-- Assinatura do Comprador -->
+                        <div class="crlv-hline" style="left:24px; top:1058px; width:472px; background:#4d4d4d;"></div>
+                        <div style="position:absolute; left:24px; top:1066px; width:472px; text-align:center; font-family:Arial, 'Helvetica Neue', sans-serif; font-size:9.2px; color:#222222; line-height:1.45; z-index:3;">
+                            <div>ASSINATURA DO COMPRADOR</div>
+                            <div style="font-size:8.4px; color:#444444;">As assinaturas deverão ser autenticadas conforme resolução específica do Contran.</div>
+                        </div>
+
+                        <!-- Quadro MENSAGENS DENATRAN -->
+                        <div class="crlv-box" style="left:20px; top:1120px; width:476px; height:222px;">
+                            <div class="crlv-box-title">MENSAGENS DENATRAN</div>
+                        </div>
+                        <div class="crlv-val" id="view_mensagens" style="left:36px; top:1144px; width:444px; white-space:pre-wrap; line-height:1.3; font-size:13.5px;"></div>
+
+                        <!-- ════════════ QUADRANTE 4 (INFERIOR DIREITO): AUTENTICAÇÃO + VERSÃO ════════════ -->
+                        <div class="crlv-box" style="left:528px; top:754px; width:468px; height:588px;">
+                            <div class="crlv-box-title">AUTENTICAÇÃO DAS ASSINATURAS</div>
+                        </div>
+
+                        <div style="position:absolute; right:30px; top:1366px; font-family:Arial, 'Helvetica Neue', sans-serif; font-weight:400; font-size:17px; color:#222222; white-space:nowrap; z-index:3;">Versão do layout: 2.0</div>
+
+                        <!-- MARCA D'ÁGUA DIAGONAL DETRAN EM VERMELHO (IGUAL AO CRLV) -->
+                        <div class="crlv-detran-watermark-overlay" id="dutWatermarkOverlay">
+                            <div class="crlv-wm-row"><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span></div>
+                            <div class="crlv-wm-row"><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span></div>
+                            <div class="crlv-wm-row"><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span></div>
+                            <div class="crlv-wm-row"><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span></div>
+                            <div class="crlv-wm-row"><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span></div>
+                            <div class="crlv-wm-row"><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span></div>
+                            <div class="crlv-wm-row"><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span></div>
+                            <div class="crlv-wm-row"><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span></div>
+                            <div class="crlv-wm-row"><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span></div>
+                            <div class="crlv-wm-row"><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span><span class="crlv-wm-item">DETRAN <span class="crlv-wm-dot">•</span></span></div>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
     </main>
 
+    <div class="toast" id="systemToast"><span id="toastMsg">Operação realizada com sucesso!</span></div>
+
     <script>
-        function updateDut() {
-            const g = id => {
-                const el = document.getElementById(id);
-                return el ? (el.value.trim() || el.dataset.sampleVal || '') : '';
-            };
-            document.getElementById('outPlaca').textContent = g('inpPlaca');
-            document.getElementById('outRenavam').textContent = g('inpRenavam');
-            document.getElementById('outChassi').textContent = g('inpChassi');
-            document.getElementById('outModelo').textContent = g('inpModelo');
-            document.getElementById('outVendNome').textContent = g('inpVendNome');
-            document.getElementById('outVendCpf').textContent = g('inpVendCpf');
-            document.getElementById('outVendUf').textContent = g('inpVendUf');
-            document.getElementById('outCompNome').textContent = g('inpCompNome');
-            document.getElementById('outCompCpf').textContent = g('inpCompCpf');
-            document.getElementById('outValor').textContent = g('inpValor');
-            document.getElementById('outCompEnd').textContent = g('inpCompEnd');
+        let currentZoom = window.innerWidth < 1260 ? 0.56 : 0.72;
+        let isDutLiberado = false;
+        let editDutId = null;
+
+        function showToast(msg) {
+            const t = document.getElementById('systemToast');
+            const m = document.getElementById('toastMsg');
+            if (m) m.textContent = msg;
+            if (t) {
+                t.classList.add('show');
+                clearTimeout(window._dutToastTimer);
+                window._dutToastTimer = setTimeout(() => t.classList.remove('show'), 3600);
+            }
         }
 
-        let isDutLiberado = false;
+        function changeZoom(delta) {
+            currentZoom = Math.min(1.4, Math.max(0.35, currentZoom + delta));
+            applyZoom();
+        }
+
+        function resetZoom() {
+            currentZoom = window.innerWidth < 1260 ? 0.56 : 0.72;
+            applyZoom();
+        }
+
+        function applyZoom() {
+            const el = document.getElementById('zoomWrapper');
+            const disp = document.getElementById('zoomLevelDisplay');
+            if (el) {
+                el.style.transform = `scale(${currentZoom})`;
+                const scaledH = Math.round(1442 * currentZoom);
+                el.style.marginBottom = `${scaledH - 1442 + 24}px`;
+            }
+            if (disp) disp.textContent = `${Math.round(currentZoom * 100)}%`;
+        }
+
+        function mascaraCpfCnpj(inp) {
+            if (!inp) return;
+            let v = inp.value.replace(/\D/g, '');
+            if (v.length <= 11) {
+                v = v.replace(/(\d{3})(\d)/, '$1.$2');
+                v = v.replace(/(\d{3})(\d)/, '$1.$2');
+                v = v.replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+            } else {
+                v = v.slice(0, 14);
+                v = v.replace(/^(\d{2})(\d)/, '$1.$2');
+                v = v.replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3');
+                v = v.replace(/\.(\d{3})(\d)/, '.$1/$2');
+                v = v.replace(/(\d{4})(\d)/, '$1-$2');
+            }
+            inp.value = v;
+        }
+
+        function syncDutFields() {
+            const map = [
+                ['inp_detran_uf', 'view_detran_uf', true],
+                ['inp_renavam', 'view_renavam', true],
+                ['inp_placa', 'view_placa', true],
+                ['inp_ano_fab', 'view_ano_fab', false],
+                ['inp_ano_mod', 'view_ano_mod', false],
+                ['inp_marca_modelo', 'view_marca_modelo', true],
+                ['inp_cat', 'view_cat', true],
+                ['inp_cor', 'view_cor', true],
+                ['inp_chassi', 'view_chassi', true],
+                ['inp_num_crv', 'view_num_crv', true],
+                ['inp_cod_seg_crv', 'view_cod_seg_crv', true],
+                ['inp_num_atpve', 'view_num_atpve', true],
+                ['inp_data_emissao_crv', 'view_data_emissao_crv', false],
+                ['inp_hodometro', 'view_hodometro', false],
+                ['inp_vend_nome', 'view_vend_nome', true],
+                ['inp_vend_cpf', 'view_vend_cpf', false],
+                ['inp_vend_email', 'view_vend_email', true],
+                ['inp_vend_municipio', 'view_vend_municipio', true],
+                ['inp_vend_uf', 'view_vend_uf', true],
+                ['inp_valor_venda', 'view_valor_venda', false],
+                ['inp_local_venda', 'view_local_venda', true],
+                ['inp_data_venda', 'view_data_venda', false],
+                ['inp_comp_nome', 'view_comp_nome', true],
+                ['inp_comp_cpf', 'view_comp_cpf', false],
+                ['inp_comp_email', 'view_comp_email', true],
+                ['inp_comp_municipio', 'view_comp_municipio', true],
+                ['inp_comp_uf', 'view_comp_uf', true],
+                ['inp_comp_endereco', 'view_comp_endereco', true],
+                ['inp_mensagens', 'view_mensagens', true]
+            ];
+
+            map.forEach(([inpId, viewId, upper]) => {
+                const inp = document.getElementById(inpId);
+                const view = document.getElementById(viewId);
+                if (inp && view) {
+                    const val = inp.value;
+                    view.textContent = upper ? val.toUpperCase() : val;
+                }
+            });
+
+            clearTimeout(window._dutQrDebounce);
+            window._dutQrDebounce = setTimeout(() => updateDutQr(isDutLiberado), 250);
+        }
+
+        function buildDutQrUrl() {
+            const g = id => (document.getElementById(id)?.value || '').trim().toUpperCase();
+            const payload = [
+                g('inp_detran_uf'),
+                g('inp_renavam'),
+                g('inp_placa'),
+                g('inp_num_atpve'),
+                g('inp_num_crv'),
+                g('inp_cod_seg_crv'),
+                g('inp_chassi'),
+                g('inp_vend_cpf'),
+                g('inp_comp_cpf'),
+                g('inp_valor_venda')
+            ].join('|');
+            const encoded = btoa(unescape(encodeURIComponent(payload))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            return `https://portalsenatran.serpro.gov.br/atpve/valida?d=${encoded}`;
+        }
 
         function updateDutQr(forceReal = false) {
-            const qrEl = document.getElementById('dutQrCode');
-            if (!qrEl || typeof QRCode === 'undefined') return;
-            qrEl.innerHTML = '';
-            qrEl.style.position = 'relative';
+            const qrBox = document.getElementById('dutQrVio');
+            if (!qrBox) return;
+            qrBox.innerHTML = '';
+            qrBox.style.position = 'relative';
 
             const shouldLock = !isDutLiberado && !forceReal;
-
             const qrWrap = document.createElement('div');
-            qrWrap.style.width = '76px';
-            qrWrap.style.height = '76px';
-            qrWrap.style.display = 'flex';
-            qrWrap.style.alignItems = 'center';
-            qrWrap.style.justifyContent = 'center';
+            qrWrap.style.cssText = 'width:168px;height:168px;display:flex;align-items:center;justify-content:center;';
 
-            new QRCode(qrWrap, {
-                text: 'https://portalsenatran.serpro.gov.br/atpve/valida?doc=' + Math.random().toString(36).substring(2, 12).toUpperCase(),
-                width: 76,
-                height: 76,
-                colorDark: '#000000',
-                colorLight: '#ffffff',
-                correctLevel: QRCode.CorrectLevel.M
-            });
+            if (typeof QRCode !== 'undefined') {
+                try {
+                    const tmpDiv = document.createElement('div');
+                    const qrObj = new QRCode(tmpDiv, {
+                        text: buildDutQrUrl(),
+                        width: 168,
+                        height: 168,
+                        colorDark: '#000000',
+                        colorLight: '#ffffff',
+                        correctLevel: QRCode.CorrectLevel.L
+                    });
+                    const qrMatrix = qrObj && qrObj._oQRCode;
+                    if (qrMatrix && typeof qrMatrix.getModuleCount === 'function') {
+                        const modCount = qrMatrix.getModuleCount();
+                        const scale = 6;
+                        const cvs = document.createElement('canvas');
+                        cvs.width = modCount * scale;
+                        cvs.height = modCount * scale;
+                        const ctx = cvs.getContext('2d');
+                        ctx.fillStyle = '#ffffff';
+                        ctx.fillRect(0, 0, cvs.width, cvs.height);
+                        ctx.fillStyle = '#000000';
+                        for (let r = 0; r < modCount; r++) {
+                            for (let c = 0; c < modCount; c++) {
+                                if (qrMatrix.isDark(r, c)) ctx.fillRect(c * scale, r * scale, scale, scale);
+                            }
+                        }
+                        const img = document.createElement('img');
+                        img.src = cvs.toDataURL('image/png');
+                        img.alt = 'QR Code VIO ATPV-e';
+                        img.style.cssText = 'width:168px;height:168px;display:block;image-rendering:pixelated;';
+                        qrWrap.appendChild(img);
+                    } else {
+                        qrWrap.appendChild(tmpDiv);
+                    }
+                } catch (eQr) {
+                    qrWrap.innerHTML = '<img src="assets/crlv_qr_original.png" style="width:168px;height:168px;display:block;" />';
+                }
+            } else {
+                qrWrap.innerHTML = '<img src="assets/crlv_qr_original.png" style="width:168px;height:168px;display:block;" />';
+            }
 
             if (shouldLock) {
                 qrWrap.style.filter = 'blur(3.5px)';
@@ -421,21 +828,22 @@ document.addEventListener('DOMContentLoaded', function() {
                 wmOverlay.className = 'qr-lock-overlay';
                 wmOverlay.style.cssText = 'position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; background:rgba(255,255,255,0.45); pointer-events:none; z-index:10;';
                 wmOverlay.innerHTML = `
-                    <div style="background:#ffffff; border:1px solid #ef4444; border-radius:6px; padding:2px 4px; box-shadow:0 2px 8px rgba(239,68,68,0.22); display:flex; flex-direction:column; align-items:center; gap:1px; text-align:center;">
-                        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                        <span style="font-size:6px; font-weight:900; color:#dc2626; text-transform:uppercase; line-height:1;">BLOQUEADO</span>
+                    <div style="background:#ffffff; border:1.5px solid #ef4444; border-radius:10px; padding:6px 10px; box-shadow:0 4px 14px rgba(239,68,68,0.22); display:flex; flex-direction:column; align-items:center; gap:3px; text-align:center;">
+                        <div style="width:24px; height:24px; border-radius:50%; background:#fee2e2; border:1px solid #fca5a5; display:flex; align-items:center; justify-content:center;">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        </div>
+                        <span style="font-size:8.5px; font-weight:900; color:#dc2626; letter-spacing:0.4px; line-height:1.1; text-transform:uppercase;">QR CODE<br>BLOQUEADO</span>
+                        <span style="font-size:6.5px; font-weight:700; color:#991b1b; line-height:1;">Liberado ao emitir</span>
                     </div>
                 `;
-                qrEl.appendChild(qrWrap);
-                qrEl.appendChild(wmOverlay);
+                qrBox.appendChild(qrWrap);
+                qrBox.appendChild(wmOverlay);
             } else {
                 qrWrap.style.filter = 'none';
                 qrWrap.style.opacity = '1';
-                qrEl.appendChild(qrWrap);
+                qrBox.appendChild(qrWrap);
             }
         }
-
-        let editDutId = null;
 
         function loadDutEditMode() {
             try {
@@ -446,38 +854,18 @@ document.addEventListener('DOMContentLoaded', function() {
                 const sess = sessionStorage.getItem('happynation_edit_dut');
                 const loc = localStorage.getItem('happynation_edit_dut');
 
-                if (sess) {
-                    try { editData = JSON.parse(sess); } catch(e) {}
-                }
-                if (!editData && loc) {
-                    try { editData = JSON.parse(loc); } catch(e) {}
-                }
+                if (sess) { try { editData = JSON.parse(sess); } catch (e) {} }
+                if (!editData && loc) { try { editData = JSON.parse(loc); } catch (e) {} }
 
                 if (!editData && queryId) {
                     let uEmail = 'cliente';
-                    try { uEmail = (JSON.parse(localStorage.getItem('happynation_user')||'{}').email||'cliente').toLowerCase().trim(); } catch(e){}
+                    try { uEmail = (JSON.parse(localStorage.getItem('happynation_user') || '{}').email || 'cliente').toLowerCase().trim(); } catch (e) {}
                     const duts = JSON.parse(localStorage.getItem('happynation_duts_' + uEmail) || localStorage.getItem('happynation_dut_history') || '[]');
                     editData = duts.find(d => d.id === queryId || d.placa === queryId);
                 }
 
-                if (!editData && params.has('placa')) {
-                    editData = {
-                        placa: params.get('placa'),
-                        renavam: params.get('renavam'),
-                        chassi: params.get('chassi'),
-                        modelo: params.get('modelo'),
-                        vendNome: params.get('vendNome') || params.get('vendedor'),
-                        vendCpf: params.get('vendCpf'),
-                        vendUf: params.get('vendUf'),
-                        compNome: params.get('compNome') || params.get('comprador'),
-                        compCpf: params.get('compCpf'),
-                        valor: params.get('valor'),
-                        compEnd: params.get('compEnd')
-                    };
-                }
-
                 if (editData) {
-                    editDutId = editData.id || queryId || ('DUT-' + Math.floor(1000 + Math.random()*9000));
+                    editDutId = editData.id || queryId || ('DUT-' + Math.floor(1000 + Math.random() * 9000));
                     isDutLiberado = true;
 
                     const setVal = (id, val) => {
@@ -487,46 +875,66 @@ document.addEventListener('DOMContentLoaded', function() {
                         }
                     };
 
-                    setVal('inpPlaca', editData.placa || editData.outPlaca);
-                    setVal('inpRenavam', editData.renavam || editData.outRenavam);
-                    setVal('inpChassi', editData.chassi || editData.outChassi);
-                    setVal('inpModelo', editData.modelo || editData.outModelo);
-                    setVal('inpVendNome', editData.vendNome || editData.vendedor || editData.outVendNome);
-                    setVal('inpVendCpf', editData.vendCpf || editData.outVendCpf);
-                    setVal('inpVendUf', editData.vendUf || editData.outVendUf);
-                    setVal('inpCompNome', editData.compNome || editData.comprador || editData.outCompNome);
-                    setVal('inpCompCpf', editData.compCpf || editData.outCompCpf);
-                    setVal('inpValor', editData.valor || editData.outValor);
-                    setVal('inpCompEnd', editData.compEnd || editData.endereco || editData.outCompEnd);
+                    setVal('inp_detran_uf', editData.detran_uf);
+                    setVal('inp_placa', editData.placa);
+                    setVal('inp_renavam', editData.renavam);
+                    setVal('inp_ano_fab', editData.ano_fab);
+                    setVal('inp_ano_mod', editData.ano_mod);
+                    setVal('inp_marca_modelo', editData.marca_modelo || editData.modelo);
+                    setVal('inp_cat', editData.cat);
+                    setVal('inp_cor', editData.cor);
+                    setVal('inp_chassi', editData.chassi);
+                    setVal('inp_num_crv', editData.num_crv);
+                    setVal('inp_cod_seg_crv', editData.cod_seg_crv);
+                    setVal('inp_num_atpve', editData.num_atpve);
+                    setVal('inp_data_emissao_crv', editData.data_emissao_crv);
+                    setVal('inp_hodometro', editData.hodometro);
+                    setVal('inp_vend_nome', editData.vend_nome || editData.vendNome);
+                    setVal('inp_vend_cpf', editData.vend_cpf || editData.vendCpf);
+                    setVal('inp_vend_email', editData.vend_email);
+                    setVal('inp_vend_municipio', editData.vend_municipio);
+                    setVal('inp_vend_uf', editData.vend_uf || editData.vendUf);
+                    setVal('inp_valor_venda', editData.valor_venda || editData.valor);
+                    setVal('inp_local_venda', editData.local_venda);
+                    setVal('inp_data_venda', editData.data_venda);
+                    setVal('inp_comp_nome', editData.comp_nome || editData.compNome);
+                    setVal('inp_comp_cpf', editData.comp_cpf || editData.compCpf);
+                    setVal('inp_comp_email', editData.comp_email);
+                    setVal('inp_comp_municipio', editData.comp_municipio);
+                    setVal('inp_comp_uf', editData.comp_uf);
+                    setVal('inp_comp_endereco', editData.comp_endereco || editData.compEnd);
+                    setVal('inp_mensagens', editData.mensagens);
 
-                    const btn = document.querySelector('.btn-export');
-                    if (btn) {
-                        btn.innerHTML = '<span>💾 Salvar Alterações & Baixar PDF</span>';
-                    }
+                    const btnTxt = document.getElementById('btnGerarTxt');
+                    if (btnTxt) btnTxt.textContent = 'Salvar Alterações & Baixar PDF';
                 }
-            } catch(e) {
+            } catch (e) {
                 console.error('Erro ao carregar DUT para edição:', e);
             }
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
-            loadDutEditMode();
-            updateDut();
-            updateDutQr(isDutLiberado);
-
+        function refreshUserSaldoUI() {
             try {
-                let user = JSON.parse(localStorage.getItem('happynation_user') || '{}');
-                let saldo = (user && user.saldo !== undefined) ? parseFloat(user.saldo) : 0;
+                let user = JSON.parse((localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user')) || '{}');
+                let saldo = (window.MGSaldo ? window.MGSaldo.get() : (user && user.saldo !== undefined ? parseFloat(user.saldo) : 0));
                 const el = document.getElementById('userHeaderSaldo');
-                if (el) el.textContent = `Saldo R$ ${saldo.toFixed(2).replace('.', ',')}`;
-            } catch(e) {}
+                if (el) el.textContent = `Saldo R$ ${saldo.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            } catch (e) {}
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            applyZoom();
+            loadDutEditMode();
+            syncDutFields();
+            updateDutQr(isDutLiberado);
+            refreshUserSaldoUI();
+            window.addEventListener('mg_saldo_updated', refreshUserSaldoUI);
         });
 
         async function exportDutPdf() {
             let loggedUser = {};
-            try { loggedUser = JSON.parse(localStorage.getItem('happynation_user') || '{}'); } catch(e) {}
-            const rawPrecoDut = parseFloat(localStorage.getItem('happynation_dut_price')) || 25.00;
-            const precoDut = (window.MGSaldo && typeof window.MGSaldo.calcDiscount === 'function') ? window.MGSaldo.calcDiscount(rawPrecoDut) : rawPrecoDut;
+            try { loggedUser = JSON.parse((localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user')) || '{}'); } catch (e) {}
+            const precoDut = getDutPrice();
             let userSaldo = (window.MGSaldo ? window.MGSaldo.get() : (loggedUser.saldo !== undefined ? parseFloat(loggedUser.saldo) : 0));
 
             if (precoDut > 0 && userSaldo < precoDut) {
@@ -535,102 +943,149 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
 
-            const btn = document.querySelector('.btn-export');
-            const orig = btn.innerHTML;
-            btn.innerHTML = '<span>⏳ Gerando DUT em PDF...</span>';
-            btn.disabled = true;
+            const btn = document.getElementById('btnEmitirDut');
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.innerHTML = '<span>⏳ Gerando DUT / ATPV-e em PDF...</span>';
+                btn.disabled = true;
+            }
 
             try {
-                // Libera QR Code oficial sem marca d'água para renderização no PDF
                 isDutLiberado = true;
                 updateDutQr(true);
-                await new Promise(r => setTimeout(r, 120));
+                await new Promise(r => setTimeout(r, 150));
 
-                const sheet = document.getElementById('dutSheet');
-                const canvas = await html2canvas(sheet, {
+                const sheet = document.getElementById('sheetDoc');
+                const placa = (document.getElementById('inp_placa')?.value || 'VEICULO').toUpperCase().replace(/[^A-Z0-9]/g, '');
+                const dutFilename = `DUT_ATPVE_${placa}.pdf`;
+
+                const clone = sheet.cloneNode(true);
+                const wmClone = clone.querySelector('#dutWatermarkOverlay');
+                if (wmClone) wmClone.remove();
+
+                const hiddenDiv = document.createElement('div');
+                hiddenDiv.style.cssText = 'position:fixed; left:-99999px; top:0; width:1024px; height:1442px; background:#ffffff; z-index:-99999;';
+                hiddenDiv.appendChild(clone);
+                document.body.appendChild(hiddenDiv);
+
+                await new Promise(r => setTimeout(r, 220));
+
+                const canvas = await html2canvas(clone, {
                     scale: 3,
                     useCORS: true,
                     allowTaint: true,
-                    backgroundColor: '#ffffff'
+                    backgroundColor: '#ffffff',
+                    logging: false,
+                    width: 1024,
+                    height: 1442,
+                    windowWidth: 1024,
+                    windowHeight: 1442
                 });
+
+                hiddenDiv.remove();
 
                 const JsPDF = window.jspdf ? window.jspdf.jsPDF : window.jsPDF;
+                if (!JsPDF) throw new Error('jsPDF não carregado.');
+
                 const pdf = new JsPDF({
                     orientation: 'portrait',
-                    unit: 'mm',
-                    format: 'a4'
+                    unit: 'px',
+                    format: [1024, 1442],
+                    hotfixes: ['px_scaling']
                 });
 
-                const a4W = 210;
-                const a4H = 297;
-                const ratio = Math.min((a4W - 10) / (canvas.width / 3), (a4H - 10) / (canvas.height / 3));
-                const renderW = (canvas.width / 3) * ratio;
-                const renderH = (canvas.height / 3) * ratio;
-                const posX = (a4W - renderW) / 2;
-                const posY = (a4H - renderH) / 2;
+                let imgData;
+                try {
+                    imgData = canvas.toDataURL('image/png');
+                    pdf.addImage(imgData, 'PNG', 0, 0, 1024, 1442, undefined, 'FAST');
+                } catch (ePng) {
+                    imgData = canvas.toDataURL('image/jpeg', 0.98);
+                    pdf.addImage(imgData, 'JPEG', 0, 0, 1024, 1442);
+                }
 
-                const img = canvas.toDataURL('image/jpeg', 0.98);
-                pdf.addImage(img, 'JPEG', posX, posY, renderW, renderH);
+                try {
+                    const blob = pdf.output('blob');
+                    const blobUrl = URL.createObjectURL(blob);
+                    const dlLink = document.createElement('a');
+                    dlLink.href = blobUrl;
+                    dlLink.download = dutFilename;
+                    document.body.appendChild(dlLink);
+                    dlLink.click();
+                    setTimeout(() => { dlLink.remove(); URL.revokeObjectURL(blobUrl); }, 4000);
+                } catch (eB) {
+                    pdf.save(dutFilename);
+                }
 
-                const placa = (document.getElementById('inpPlaca').value || 'VEICULO').trim().replace(/\s+/g, '_');
-                const dutFilename = `DUT_ATPVE_${placa}.pdf`;
-                pdf.save(dutFilename);
+                const liveWm = document.getElementById('dutWatermarkOverlay');
+                if (liveWm) liveWm.remove();
 
                 let savedDutRec = null;
-                // Salva no histórico para re-edição 100% fiel
                 try {
-                    let uEmail = '';
-                    try { uEmail = (JSON.parse(localStorage.getItem('happynation_user')||sessionStorage.getItem('happynation_user')||'{}').email||'').toLowerCase().trim(); } catch(e){}
-                    const dRecord = {
-                        id: editDutId || ('DUT-' + Math.floor(1000 + Math.random()*9000)),
+                    let uEmail = (loggedUser.email || '').toLowerCase().trim();
+                    const gv = id => (document.getElementById(id)?.value || '');
+                    savedDutRec = {
+                        id: editDutId || ('DUT-' + Math.floor(1000 + Math.random() * 9000)),
                         user_email: uEmail,
-                        placa: document.getElementById('inpPlaca').value,
-                        renavam: document.getElementById('inpRenavam').value,
-                        chassi: document.getElementById('inpChassi').value,
-                        modelo: document.getElementById('inpModelo').value,
-                        vendNome: document.getElementById('inpVendNome').value,
-                        vendCpf: document.getElementById('inpVendCpf').value,
-                        vendUf: document.getElementById('inpVendUf').value,
-                        compNome: document.getElementById('inpCompNome').value,
-                        compCpf: document.getElementById('inpCompCpf').value,
-                        valor: document.getElementById('inpValor').value,
-                        compEnd: document.getElementById('inpCompEnd').value,
+                        detran_uf: gv('inp_detran_uf'),
+                        placa: gv('inp_placa'),
+                        renavam: gv('inp_renavam'),
+                        ano_fab: gv('inp_ano_fab'),
+                        ano_mod: gv('inp_ano_mod'),
+                        marca_modelo: gv('inp_marca_modelo'),
+                        cat: gv('inp_cat'),
+                        cor: gv('inp_cor'),
+                        chassi: gv('inp_chassi'),
+                        num_crv: gv('inp_num_crv'),
+                        cod_seg_crv: gv('inp_cod_seg_crv'),
+                        num_atpve: gv('inp_num_atpve'),
+                        data_emissao_crv: gv('inp_data_emissao_crv'),
+                        hodometro: gv('inp_hodometro'),
+                        vend_nome: gv('inp_vend_nome'),
+                        vend_cpf: gv('inp_vend_cpf'),
+                        vend_email: gv('inp_vend_email'),
+                        vend_municipio: gv('inp_vend_municipio'),
+                        vend_uf: gv('inp_vend_uf'),
+                        valor_venda: gv('inp_valor_venda'),
+                        local_venda: gv('inp_local_venda'),
+                        data_venda: gv('inp_data_venda'),
+                        comp_nome: gv('inp_comp_nome'),
+                        comp_cpf: gv('inp_comp_cpf'),
+                        comp_email: gv('inp_comp_email'),
+                        comp_municipio: gv('inp_comp_municipio'),
+                        comp_uf: gv('inp_comp_uf'),
+                        comp_endereco: gv('inp_comp_endereco'),
+                        mensagens: gv('inp_mensagens'),
                         updated_at: new Date().toISOString()
                     };
-                    savedDutRec = dRecord;
                     if (uEmail) {
                         const hKey = 'happynation_duts_' + uEmail;
                         let hList = JSON.parse(localStorage.getItem(hKey) || '[]');
-                        const existingIdx = hList.findIndex(x => x.id === dRecord.id || x.placa === dRecord.placa);
-                        if (existingIdx >= 0) {
-                            hList[existingIdx] = Object.assign({}, hList[existingIdx], dRecord);
-                        } else {
-                            hList.unshift(dRecord);
-                        }
+                        const existingIdx = hList.findIndex(x => x.id === savedDutRec.id || x.placa === savedDutRec.placa);
+                        if (existingIdx >= 0) hList[existingIdx] = Object.assign({}, hList[existingIdx], savedDutRec);
+                        else hList.unshift(savedDutRec);
                         localStorage.setItem(hKey, JSON.stringify(hList));
                     }
-                    sessionStorage.setItem('happynation_edit_dut', JSON.stringify(dRecord));
-                    localStorage.setItem('happynation_edit_dut', JSON.stringify(dRecord));
-                } catch(eHist) {}
+                    sessionStorage.setItem('happynation_edit_dut', JSON.stringify(savedDutRec));
+                    localStorage.setItem('happynation_edit_dut', JSON.stringify(savedDutRec));
+                } catch (eHist) {}
 
-                // Dedução de Saldo
-                const precoDut = parseFloat(localStorage.getItem('happynation_dut_price')) || 25.00;
                 if (window.MGSaldo && typeof window.MGSaldo.deduct === 'function') {
                     await window.MGSaldo.deduct(precoDut, {
                         tipo: 'dut',
-                        descricao: document.getElementById('inpPlaca').value || 'Transferência Veicular',
+                        descricao: document.getElementById('inp_placa')?.value || 'Transferência Veicular',
                         subRotulo: 'DUT / ATPV-e Digital',
                         tagClass: 'badge-crlv',
                         tagText: 'DUT'
                     });
                 }
+                refreshUserSaldoUI();
+                showToast('✅ DUT / ATPV-e emitido com sucesso!');
 
                 try {
-                    try { sessionStorage.setItem('happynation_last_pdf_data', pdf.output('datauristring')); } catch(eP) {}
-                    try { sessionStorage.setItem('happynation_last_pdf_filename', dutFilename); } catch(eF) {}
+                    try { sessionStorage.setItem('happynation_last_pdf_data', pdf.output('datauristring')); } catch (eP) {}
+                    try { sessionStorage.setItem('happynation_last_pdf_filename', dutFilename); } catch (eF) {}
                     const dId = savedDutRec ? savedDutRec.id : 'DUT-001';
-                    const dComp = (savedDutRec && savedDutRec.compNome) ? savedDutRec.compNome : (savedDutRec?.vendNome || 'PROPRIETÁRIO');
-                    const dPlaca = (savedDutRec && savedDutRec.placa) ? savedDutRec.placa : placa;
+                    const dComp = (savedDutRec && savedDutRec.comp_nome) ? savedDutRec.comp_nome : (savedDutRec?.vend_nome || 'PROPRIETÁRIO');
                     const docPayload = {
                         id: dId,
                         tipo: 'dut',
@@ -640,24 +1095,27 @@ document.addEventListener('DOMContentLoaded', function() {
                         editUrl: 'criar-dut.html',
                         hasPhoto: false,
                         nome: dComp,
-                        cpf: savedDutRec?.compCpf || savedDutRec?.vendCpf || '--',
+                        cpf: savedDutRec?.comp_cpf || savedDutRec?.vend_cpf || '--',
                         campos: [
-                            { label: 'Placa', val: dPlaca },
+                            { label: 'Placa', val: placa },
                             { label: 'RENAVAM', val: savedDutRec?.renavam || '--' },
+                            { label: 'ATPVe', val: savedDutRec?.num_atpve || '--' },
                             { label: 'Comprador', val: dComp }
                         ],
                         filename: dutFilename,
-                        mensagemCliente: `Olá, *${dComp}*!\n\nSua *ATPV-e / DUT Digital (Transferência Veicular)* foi emitida com sucesso.\n\n🚗 *Dados:*\n• *Placa:* ${dPlaca}\n• *RENAVAM:* ${savedDutRec?.renavam || '--'}\n• *Comprador:* ${dComp}\n\nO arquivo PDF oficial já está pronto para download e envio.`
+                        mensagemCliente: `Olá, *${dComp}*!\n\nSua *ATPV-e / DUT Digital (Transferência Veicular)* foi emitida com sucesso.\n\n🚗 *Dados:*\n• *Placa:* ${placa}\n• *RENAVAM:* ${savedDutRec?.renavam || '--'}\n• *ATPVe:* ${savedDutRec?.num_atpve || '--'}\n\nO arquivo PDF oficial já está pronto para download.`
                     };
                     sessionStorage.setItem('happynation_last_doc', JSON.stringify(docPayload));
                     localStorage.setItem('happynation_last_doc', JSON.stringify(docPayload));
                     setTimeout(() => { window.location.href = 'ver-documento.html?tipo=dut&id=' + encodeURIComponent(dId); }, 700);
-                } catch(eRedirD) {}
-            } catch(e) {
+                } catch (eRedir) {}
+            } catch (e) {
                 alert('Erro ao gerar DUT: ' + (e.message || e));
             } finally {
-                btn.innerHTML = orig;
-                btn.disabled = false;
+                if (btn) {
+                    btn.innerHTML = origHtml;
+                    btn.disabled = false;
+                }
             }
         }
     </script>

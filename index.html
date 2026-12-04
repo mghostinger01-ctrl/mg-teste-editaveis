@@ -3184,6 +3184,10 @@
             return (parts[0] || 'CLIENTE').toUpperCase();
         }
 
+        var _welcomeModalTimer = null;
+        var _welcomeModalHandled = false;
+        var _welcomeModalClosed = false;
+
         function openWelcomeClientModal(customName) {
             var overlay = document.getElementById('welcomeClientModalOverlay');
             var nameEl = document.getElementById('welcomeModalClientName');
@@ -3192,6 +3196,9 @@
                 nameEl.textContent = finalName;
             }
             if (overlay) {
+                if (overlay.classList.contains('active') && overlay.style.display === 'flex') {
+                    return;
+                }
                 overlay.style.display = 'flex';
                 overlay.offsetHeight;
                 overlay.classList.add('active');
@@ -3200,11 +3207,19 @@
         window.openWelcomeModal = openWelcomeClientModal;
 
         function closeWelcomeClientModal() {
+            _welcomeModalClosed = true;
+            _welcomeModalHandled = true;
+            if (_welcomeModalTimer) {
+                clearTimeout(_welcomeModalTimer);
+                _welcomeModalTimer = null;
+            }
             var overlay = document.getElementById('welcomeClientModalOverlay');
             if (overlay) {
                 overlay.classList.remove('active');
                 setTimeout(function() {
-                    overlay.style.display = 'none';
+                    if (_welcomeModalClosed) {
+                        overlay.style.display = 'none';
+                    }
                 }, 220);
             }
             try {
@@ -3222,6 +3237,16 @@
 
         function checkAndOpenWelcomeModal(clientName) {
             try {
+                if (_welcomeModalClosed) return;
+                if (_welcomeModalHandled) {
+                    var nameEl = document.getElementById('welcomeModalClientName');
+                    var overlay = document.getElementById('welcomeClientModalOverlay');
+                    if (nameEl && clientName && overlay && overlay.classList.contains('active')) {
+                        nameEl.textContent = clientName;
+                    }
+                    return;
+                }
+
                 var urlParams = new URLSearchParams(window.location.search);
                 var forceWelcome = urlParams.get('welcome') === '1';
                 var showFlag = sessionStorage.getItem('happynation_show_welcome_modal') === 'true';
@@ -3229,8 +3254,17 @@
                 var alreadySeen = sessionStorage.getItem('happynation_welcome_shown_session') === 'true';
 
                 if (forceWelcome || showFlag || justLoggedIn || !alreadySeen) {
-                    setTimeout(function() {
-                        openWelcomeClientModal(clientName);
+                    _welcomeModalHandled = true;
+                    sessionStorage.setItem('happynation_welcome_shown_session', 'true');
+                    sessionStorage.removeItem('happynation_show_welcome_modal');
+                    localStorage.removeItem('happynation_just_logged_in');
+
+                    if (_welcomeModalTimer) clearTimeout(_welcomeModalTimer);
+                    _welcomeModalTimer = setTimeout(function() {
+                        _welcomeModalTimer = null;
+                        if (!_welcomeModalClosed) {
+                            openWelcomeClientModal(clientName);
+                        }
                     }, 400);
                 }
             } catch(e) {}

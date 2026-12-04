@@ -17,11 +17,40 @@
     var LOCAL_CACHE_KEY = 'mg_avisos_globais_cache';
     var BC_NAME = 'happynation_live_sync';
 
+    var ICON_BELL_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
+    var ICON_BELL_LG_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
+    var ICON_CHECK_ALL_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg>';
+    var ICON_CLOSE_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
+
     var TIPO_META = {
-        aviso: { label: 'Aviso', icon: '📢', color: '#38bdf8', bg: 'rgba(56,189,248,0.14)', border: 'rgba(56,189,248,0.32)' },
-        importante: { label: 'Importante', icon: '⚠️', color: '#f59e0b', bg: 'rgba(245,158,11,0.14)', border: 'rgba(245,158,11,0.35)' },
-        novidade: { label: 'Novidade', icon: '✨', color: '#00dc82', bg: 'rgba(0,220,130,0.14)', border: 'rgba(0,220,130,0.32)' },
-        urgente: { label: 'Urgente', icon: '🚨', color: '#ef4444', bg: 'rgba(239,68,68,0.16)', border: 'rgba(239,68,68,0.38)' }
+        aviso: {
+            label: 'Aviso',
+            svg: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+            color: '#38bdf8',
+            bg: 'rgba(56,189,248,0.12)',
+            border: 'rgba(56,189,248,0.28)'
+        },
+        importante: {
+            label: 'Importante',
+            svg: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+            color: '#f59e0b',
+            bg: 'rgba(245,158,11,0.12)',
+            border: 'rgba(245,158,11,0.3)'
+        },
+        novidade: {
+            label: 'Novidade',
+            svg: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+            color: '#00dc82',
+            bg: 'rgba(0,220,130,0.12)',
+            border: 'rgba(0,220,130,0.28)'
+        },
+        urgente: {
+            label: 'Urgente',
+            svg: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
+            color: '#ef4444',
+            bg: 'rgba(239,68,68,0.14)',
+            border: 'rgba(239,68,68,0.34)'
+        }
     };
 
     var _notices = [];
@@ -572,7 +601,7 @@
             '  position: fixed;',
             '  top: 62px;',
             '  right: 20px;',
-            '  width: min(400px, calc(100vw - 24px));',
+            '  width: min(465px, calc(100vw - 24px));',
             '  background: #121517;',
             '  border: 1px solid #262c30;',
             '  border-radius: 14px;',
@@ -593,27 +622,45 @@
             '  display: flex;',
             '  align-items: center;',
             '  justify-content: space-between;',
-            '  gap: 8px;',
-            '  padding: 14px 16px;',
+            '  gap: 10px;',
+            '  padding: 13px 15px;',
             '  border-bottom: 1px solid #1f2428;',
             '  background: #161a1d;',
+            '  flex-wrap: wrap;',
             '}',
             '.mg-notif-head-title {',
             '  display: flex;',
             '  align-items: center;',
             '  gap: 8px;',
-            '  font-size: 13.5px;',
-            '  font-weight: 800;',
+            '  font-size: 13px;',
+            '  font-weight: 700;',
             '  color: #ffffff;',
+            '  min-width: 0;',
+            '  white-space: nowrap;',
+            '}',
+            '.mg-notif-head-icon {',
+            '  display: inline-flex;',
+            '  align-items: center;',
+            '  justify-content: center;',
+            '  width: 28px;',
+            '  height: 28px;',
+            '  border-radius: 8px;',
+            '  background: rgba(239,68,68,0.12);',
+            '  border: 1px solid rgba(239,68,68,0.24);',
+            '  color: #f87171;',
+            '  flex-shrink: 0;',
             '}',
             '.mg-notif-unread-pill {',
             '  font-size: 10.5px;',
-            '  font-weight: 800;',
+            '  font-weight: 700;',
             '  padding: 2px 8px;',
             '  border-radius: 999px;',
-            '  background: rgba(239,68,68,0.16);',
+            '  background: rgba(239,68,68,0.14);',
             '  color: #f87171;',
-            '  border: 1px solid rgba(239,68,68,0.35);',
+            '  border: 1px solid rgba(239,68,68,0.3);',
+            '  white-space: nowrap;',
+            '  flex-shrink: 0;',
+            '  line-height: 1.4;',
             '}',
             '.mg-notif-unread-pill.all-read {',
             '  background: rgba(0,220,130,0.12);',
@@ -621,16 +668,21 @@
             '  border-color: rgba(0,220,130,0.28);',
             '}',
             '.mg-notif-mark-btn {',
-            '  background: rgba(0,220,130,0.14);',
+            '  display: inline-flex;',
+            '  align-items: center;',
+            '  gap: 5px;',
+            '  margin-left: auto;',
+            '  background: rgba(0,220,130,0.12);',
             '  color: #00dc82;',
-            '  border: 1px solid rgba(0,220,130,0.35);',
-            '  border-radius: 7px;',
-            '  padding: 5px 10px;',
-            '  font-size: 11px;',
+            '  border: 1px solid rgba(0,220,130,0.32);',
+            '  border-radius: 8px;',
+            '  padding: 5px 9px;',
+            '  font-size: 10.5px;',
             '  font-weight: 700;',
             '  cursor: pointer;',
             '  transition: all 0.15s;',
             '  white-space: nowrap;',
+            '  flex-shrink: 0;',
             '}',
             '.mg-notif-mark-btn:hover:not(:disabled) {',
             '  background: #00dc82;',
@@ -655,32 +707,36 @@
             '  background: #0d1012;',
             '  border: 1px solid #1e2327;',
             '  border-radius: 10px;',
-            '  padding: 12px 13px;',
+            '  padding: 13px 14px;',
             '  transition: all 0.15s;',
             '  cursor: pointer;',
             '  position: relative;',
             '}',
             '.mg-notif-item:hover { border-color: #31383e; background: #121619; }',
             '.mg-notif-item.unread {',
-            '  background: rgba(239, 68, 68, 0.06);',
-            '  border-color: rgba(239, 68, 68, 0.32);',
+            '  background: rgba(239, 68, 68, 0.05);',
+            '  border-color: rgba(239, 68, 68, 0.28);',
             '}',
             '.mg-notif-item-top {',
             '  display: flex;',
             '  align-items: center;',
             '  justify-content: space-between;',
             '  gap: 8px;',
-            '  margin-bottom: 6px;',
+            '  margin-bottom: 8px;',
             '}',
             '.mg-notif-type-badge {',
+            '  display: inline-flex;',
+            '  align-items: center;',
+            '  gap: 5px;',
             '  font-size: 10px;',
-            '  font-weight: 800;',
-            '  padding: 2px 7px;',
+            '  font-weight: 700;',
+            '  padding: 3px 8px;',
             '  border-radius: 6px;',
             '  text-transform: uppercase;',
-            '  letter-spacing: 0.4px;',
+            '  letter-spacing: 0.5px;',
+            '  line-height: 1.2;',
             '}',
-            '.mg-notif-date { font-size: 10.5px; color: #64748b; font-weight: 500; }',
+            '.mg-notif-date { font-size: 10.5px; color: #64748b; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }',
             '.mg-notif-title {',
             '  font-size: 13px;',
             '  font-weight: 700;',
@@ -807,11 +863,11 @@
             panel.innerHTML =
                 '<div class="mg-notif-head">' +
                 '  <div class="mg-notif-head-title">' +
-                '    <span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;background:rgba(239,68,68,0.14);color:#ef4444;">🔔</span>' +
-                '    <span>Avisos & Notificações</span>' +
+                '    <span class="mg-notif-head-icon">' + ICON_BELL_SVG + '</span>' +
+                '    <span>Avisos &amp; Notificações</span>' +
                 '    <span class="mg-notif-unread-pill" id="mgNotifUnreadPill">0</span>' +
                 '  </div>' +
-                '  <button type="button" class="mg-notif-mark-btn" id="mgBtnMarkAllRead">✓ Marcar todas como lidas</button>' +
+                '  <button type="button" class="mg-notif-mark-btn" id="mgBtnMarkAllRead">' + ICON_CHECK_ALL_SVG + '<span>Marcar todas como lidas</span></button>' +
                 '</div>' +
                 '<div class="mg-notif-body" id="mgNotifBody"></div>';
 
@@ -893,7 +949,7 @@
         if (!_notices || _notices.length === 0) {
             body.innerHTML =
                 '<div class="mg-notif-empty">' +
-                '  <div style="font-size:26px; margin-bottom:8px;">🔔</div>' +
+                '  <div style="display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);color:#64748b;margin-bottom:10px;">' + ICON_BELL_LG_SVG + '</div>' +
                 '  <div style="font-weight:700; color:#cbd5e1; margin-bottom:3px;">Nenhum aviso no momento</div>' +
                 '  <div style="font-size:11.5px; color:#64748b;">Quando a administração enviar algum comunicado, ele aparecerá aqui em tempo real.</div>' +
                 '</div>';
@@ -906,7 +962,7 @@
             return (
                 '<div class="mg-notif-item' + (unread ? ' unread' : '') + '" data-notice-id="' + escapeHtml(n.id) + '">' +
                 '  <div class="mg-notif-item-top">' +
-                '    <span class="mg-notif-type-badge" style="color:' + meta.color + ';background:' + meta.bg + ';border:1px solid ' + meta.border + ';">' + meta.icon + ' ' + meta.label + '</span>' +
+                '    <span class="mg-notif-type-badge" style="color:' + meta.color + ';background:' + meta.bg + ';border:1px solid ' + meta.border + ';">' + meta.svg + '<span>' + meta.label + '</span></span>' +
                 '    <span class="mg-notif-date">' + escapeHtml(formatDateBr(n.created_at)) + '</span>' +
                 '  </div>' +
                 '  <div class="mg-notif-title">' +
@@ -965,13 +1021,16 @@
         toast.innerHTML =
             '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">' +
             '  <div style="display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;color:#f87171;">' +
-            '    <span>🔔</span>' +
+            '    <span style="display:inline-flex;align-items:center;">' + ICON_BELL_SVG + '</span>' +
             '    <span>Novo Aviso da Administração</span>' +
             (unreadCount > 1 ? '<span style="background:#ef4444;color:#fff;padding:1px 6px;border-radius:999px;font-size:10px;">' + unreadCount + '</span>' : '') +
             '  </div>' +
-            '  <button type="button" data-close-toast style="background:transparent;border:none;color:#64748b;font-size:15px;cursor:pointer;line-height:1;">✕</button>' +
+            '  <button type="button" data-close-toast aria-label="Fechar" style="display:inline-flex;align-items:center;justify-content:center;background:transparent;border:none;color:#64748b;cursor:pointer;padding:2px;">' + ICON_CLOSE_SVG + '</button>' +
             '</div>' +
-            '<div style="font-size:13.5px;font-weight:800;color:#fff;margin-top:6px;">' + meta.icon + ' ' + escapeHtml(notice.titulo) + '</div>' +
+            '<div style="display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:800;color:#fff;margin-top:6px;">' +
+            '  <span style="display:inline-flex;align-items:center;color:' + meta.color + ';">' + meta.svg + '</span>' +
+            '  <span>' + escapeHtml(notice.titulo) + '</span>' +
+            '</div>' +
             (notice.mensagem ? '<div style="font-size:12px;color:#cbd5e1;margin-top:4px;line-height:1.45;max-height:72px;overflow:hidden;">' + escapeHtml(notice.mensagem) + '</div>' : '') +
             '<div style="display:flex;align-items:center;gap:8px;margin-top:10px;">' +
             '  <button type="button" data-open-notifs style="background:#ef4444;color:#fff;border:none;border-radius:7px;padding:5px 11px;font-size:11.5px;font-weight:700;cursor:pointer;">Ler aviso</button>' +
