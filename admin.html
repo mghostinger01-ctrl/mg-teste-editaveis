@@ -332,8 +332,8 @@
     <meta property="og:site_name" content="MG Editáveis">
     <meta property="og:title" content="MG Editáveis • Sistema de Gestão Digital">
     <meta property="og:description" content="Acesse seu painel exclusivo com segurança e agilidade para emissão e controle de documentos em tempo real.">
-    <meta property="og:image" content="https://mg-editaveis.vercel.app/og-image.png">
-    <meta property="og:image:secure_url" content="https://mg-editaveis.vercel.app/og-image.png">
+    <meta property="og:image" content="https://painel-mg-editaveis.vercel.app/og-image.png">
+    <meta property="og:image:secure_url" content="https://painel-mg-editaveis.vercel.app/og-image.png">
     <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
@@ -342,8 +342,8 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="MG Editáveis • Sistema de Gestão Digital">
     <meta name="twitter:description" content="Acesse seu painel exclusivo com segurança e agilidade para emissão e controle de documentos em tempo real.">
-    <meta name="twitter:image" content="https://mg-editaveis.vercel.app/og-image.png">
-    <link rel="image_src" href="https://mg-editaveis.vercel.app/og-image.png">
+    <meta name="twitter:image" content="https://painel-mg-editaveis.vercel.app/og-image.png">
+    <link rel="image_src" href="https://painel-mg-editaveis.vercel.app/og-image.png">
     <link rel="image_src" href="https://painel-mg-editaveis.com/og-image.jpg">
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="favicon.png">
@@ -1416,20 +1416,23 @@
             gap: 4px;
             font-size: 10px;
             font-family: var(--font-mono, monospace);
-            padding: 2px 6px;
-            border-radius: 4px;
-            line-height: 1.2;
-            margin-top: 3px;
+            padding: 2px 7px;
+            border-radius: 999px;
+            line-height: 1.25;
+            white-space: nowrap;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
         .ip-tag.verified {
-            background: rgba(56, 189, 248, 0.1);
+            background: rgba(56, 189, 248, 0.08);
             color: #38bdf8;
-            border: 1px solid rgba(56, 189, 248, 0.25);
+            border: 1px solid rgba(56, 189, 248, 0.22);
         }
         .ip-tag.divergent {
-            background: rgba(239, 68, 68, 0.18);
-            color: #f87171;
-            border: 1px solid rgba(239, 68, 68, 0.4);
+            background: rgba(239, 68, 68, 0.12);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.35);
             font-weight: 700;
         }
         .ip-tag.none {
@@ -7835,6 +7838,11 @@
             const ipLast = u.last_ip || ipReg;
             const hasIp = Boolean(ipReg && ipReg !== '--' && ipReg !== 'Não registrado');
             const isDivergent = Boolean(hasIp && ipLast && String(ipReg).trim() !== String(ipLast).trim() && ipLast !== '--' && ipLast !== 'Não registrado');
+            const shortIp = (ipStr) => {
+                const s = String(ipStr || '').trim();
+                if (s.length <= 18) return s;
+                return s.slice(0, 10) + '…' + s.slice(-4);
+            };
 
             const tr = document.createElement('tr');
             tr.className = 'user-row-clickable';
@@ -7843,26 +7851,26 @@
             tr.setAttribute('title', `Clique para abrir todos os detalhes de ${uNome}`);
 
             tr.innerHTML = `
-                <td style="max-width:250px;">
+                <td style="max-width:280px;">
                     <div class="user-cell">
                         <div class="user-avatar-sm" style="${isAdm ? 'background:linear-gradient(135deg, rgba(0,220,130,0.25), rgba(15,23,42,0.95)); border:1.5px solid #00dc82; color:#00dc82;' : ''}">${uNome.charAt(0).toUpperCase()}</div>
-                        <div style="min-width:0; overflow:hidden;">
-                            <div style="display:flex; align-items:center; gap:6px;">
+                        <div style="min-width:0; flex:1; overflow:hidden;">
+                            <div style="display:flex; align-items:center; gap:6px; min-width:0;">
                                 <span class="user-name" style="text-overflow:ellipsis; overflow:hidden; white-space:nowrap;">${uNome}</span>
-                                ${isAdm ? `<span style="background:rgba(0,220,130,0.18); color:#00dc82; border:1px solid rgba(0,220,130,0.35); font-size:9.5px; font-weight:800; padding:1px 6px; border-radius:4px; letter-spacing:0.5px;">ADMIN</span>` : ''}
+                                ${isAdm ? `<span style="background:rgba(0,220,130,0.18); color:#00dc82; border:1px solid rgba(0,220,130,0.35); font-size:9.5px; font-weight:800; padding:1px 6px; border-radius:4px; letter-spacing:0.5px; flex-shrink:0;">ADMIN</span>` : ''}
                                 ${getUserActivityBadge(u)}
                             </div>
                             <div class="user-email" style="text-overflow:ellipsis; overflow:hidden; white-space:nowrap;">${u.email || ''}</div>
-                            <div style="display:flex; align-items:center; gap:4px; margin-top:2px;">
+                            <div style="display:flex; align-items:center; flex-wrap:wrap; gap:5px; margin-top:4px;">
                                 ${isAdm ? `
-                                    <span class="ip-tag exempt" style="background:rgba(0, 220, 130, 0.12); color:#00dc82; border:1px solid rgba(0, 220, 130, 0.35); font-weight:700; font-size:10.5px; padding:2px 7px; border-radius:5px; display:inline-flex; align-items:center; gap:4px;" title="Administrador: Sem bloqueio de IP. Acesso livre e irrestrito de qualquer máquina, Wi-Fi ou rede móvel.">
-                                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                                    <span class="ip-tag exempt" style="background:rgba(0, 220, 130, 0.10); color:#00dc82; border:1px solid rgba(0, 220, 130, 0.30); font-weight:700; font-size:10px; padding:2px 8px;" title="Administrador: Sem bloqueio de IP. Acesso livre e irrestrito de qualquer máquina, Wi-Fi ou rede móvel.">
+                                        <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                                         <span>Sem Bloqueio de IP</span>
                                     </span>
                                 ` : hasIp ? `
                                     <span class="ip-tag verified" title="IP Vinculado no Cadastro: ${ipReg}">
                                         <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                                        <span>${ipReg}</span>
+                                        <span>${shortIp(ipReg)}</span>
                                     </span>
                                 ` : `
                                     <span class="ip-tag none" title="IP livre para o 1º login">
@@ -7871,7 +7879,7 @@
                                     </span>
                                 `}
                                 ${!isAdm && isDivergent ? `
-                                    <span class="ip-tag divergent" title="Tentativa divergente detectada: ${ipLast}">⚠️ Divergente: ${ipLast}</span>
+                                    <span class="ip-tag divergent" title="IP divergente detectado: ${ipLast}">⚠ Divergente (${shortIp(ipLast)})</span>
                                 ` : ''}
                             </div>
                         </div>
