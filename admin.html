@@ -4385,7 +4385,6 @@
                                 <div>
                                     <label style="font-size:11.5px; color:var(--text-secondary); display:block; margin-bottom:5px; font-weight:600;">Status do Desenvolvimento</label>
                                     <select class="cfg-input" id="rmNewStatus" style="cursor:pointer; height:40px;">
-                                        <option value="planejado">🔵 Planejado</option>
                                         <option value="desenvolvimento">🟡 Em Desenvolvimento</option>
                                         <option value="testes">🟣 Em Testes</option>
                                     </select>
@@ -4447,7 +4446,6 @@
                             </div>
                             <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;" id="rmFilterChips">
                                 <button type="button" class="rm-filter-btn active" onclick="setRoadmapFilter('all')" data-filter="all" style="padding:4px 10px; font-size:11px; border-radius:6px; border:1px solid #00dc82; background:rgba(0,220,130,0.15); color:#00dc82; font-weight:700; cursor:pointer;">Todos</button>
-                                <button type="button" class="rm-filter-btn" onclick="setRoadmapFilter('planejado')" data-filter="planejado" style="padding:4px 10px; font-size:11px; border-radius:6px; border:1px solid #282d31; background:transparent; color:#94a3b8; font-weight:600; cursor:pointer;">🔵 Planejados</button>
                                 <button type="button" class="rm-filter-btn" onclick="setRoadmapFilter('desenvolvimento')" data-filter="desenvolvimento" style="padding:4px 10px; font-size:11px; border-radius:6px; border:1px solid #282d31; background:transparent; color:#94a3b8; font-weight:600; cursor:pointer;">🟡 Em Dev</button>
                                 <button type="button" class="rm-filter-btn" onclick="setRoadmapFilter('testes')" data-filter="testes" style="padding:4px 10px; font-size:11px; border-radius:6px; border:1px solid #282d31; background:transparent; color:#94a3b8; font-weight:600; cursor:pointer;">🟣 Em Testes</button>
                             </div>
@@ -11978,13 +11976,7 @@
     
         // ─── ROADMAP ADMIN MANAGEMENT (ORGANIZADO, SEGURO & PERSISTENTE) ─────────────
         const DEFAULT_ROADMAP_DATA = [
-            { id: 'rm_1', status: 'planejado', tag: 'CHAs', priority: 'media', nextDelivery: true,
-              title: 'Sistema de GERADOR de CHA (Carteira de Habilitação Alternativa)',
-              desc: 'Estrutura inicial para geração de CHAs dentro da plataforma.' },
-            { id: 'rm_2', status: 'planejado', tag: 'RG', priority: 'media', nextDelivery: false,
-              title: 'Geração de RG',
-              desc: 'Implementação do sistema completo para criação de RG.' },
-            { id: 'rm_3', status: 'desenvolvimento', tag: 'Geral', priority: 'media', nextDelivery: false,
+            { id: 'rm_3', status: 'desenvolvimento', tag: 'Geral', priority: 'media', nextDelivery: true,
               title: 'Consultas e Puxadas',
               desc: 'Funcionalidade futura para consulta de dados e integração com serviços externos.' },
             { id: 'rm_4', status: 'testes', tag: 'Geral', priority: 'baixa', nextDelivery: false,
@@ -12023,6 +12015,7 @@
 
             for (const item of data) {
                 if (!item) continue;
+                if (item.status === 'planejado') continue;
                 const idStr = item.id ? String(item.id) : ('rm_' + Math.random().toString(36).substr(2, 8));
                 item.id = idStr;
                 const titleNorm = (item.title || '').trim().toLowerCase();
@@ -12084,8 +12077,8 @@
             }).catch(() => {});
         }
 
-        const STATUS_LABELS = { planejado: 'Planejado', desenvolvimento: 'Em Desenvolvimento', testes: 'Em Testes' };
-        const STATUS_COLORS = { planejado: '#38bdf8', desenvolvimento: '#fbbf24', testes: '#c084fc' };
+        const STATUS_LABELS = { desenvolvimento: 'Em Desenvolvimento', testes: 'Em Testes' };
+        const STATUS_COLORS = { desenvolvimento: '#fbbf24', testes: '#c084fc' };
         const PRIO_LABELS = { alta: 'Alta Prioridade', media: 'Média Prioridade', baixa: 'Baixa Prioridade' };
         const PRIO_COLORS = { alta: '#ef4444', media: '#fbbf24', baixa: '#94a3b8' };
 
@@ -12117,17 +12110,11 @@
             // KPI CONTADORES SUPERIORES
             const sBar = document.getElementById('roadmapSummaryBar');
             if (sBar) {
-                const cPlan = data.filter(x => x.status === 'planejado').length;
                 const cDev = data.filter(x => x.status === 'desenvolvimento').length;
                 const cTest = data.filter(x => x.status === 'testes').length;
 
                 sBar.innerHTML = `
                     <span style="font-size:12px; color:#64748b; font-weight:600; margin-right:4px;">${data.length} itens no roadmap</span>
-                    <span style="display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:20px;background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.3);font-size:11.5px;font-weight:700;color:#38bdf8;">
-                        <span style="width:6px;height:6px;border-radius:50%;background:#38bdf8;box-shadow:0 0 6px #38bdf8;display:inline-block;"></span>
-                        Planejado ${cPlan}
-                    </span>
-                    <span style="color:#2d3748;font-size:12px;">→</span>
                     <span style="display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:20px;background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.3);font-size:11.5px;font-weight:700;color:#fbbf24;">
                         <span style="width:6px;height:6px;border-radius:50%;background:#fbbf24;box-shadow:0 0 6px #fbbf24;display:inline-block;"></span>
                         Em Desenvolvimento ${cDev}
@@ -12229,7 +12216,7 @@
 
                 const tag = (document.getElementById('rmNewTag')?.value || '').trim();
                 const desc = (document.getElementById('rmNewDesc')?.value || '').trim();
-                const status = document.getElementById('rmNewStatus')?.value || 'planejado';
+                const status = document.getElementById('rmNewStatus')?.value || 'desenvolvimento';
                 const priority = document.getElementById('rmNewPriority')?.value || 'media';
                 const nextDelivery = !!document.getElementById('rmNewNextDelivery')?.checked;
 
@@ -12301,7 +12288,7 @@
             document.getElementById('rmNewTitle').value = item.title || '';
             document.getElementById('rmNewTag').value = item.tag || '';
             document.getElementById('rmNewDesc').value = item.desc || '';
-            document.getElementById('rmNewStatus').value = item.status || 'planejado';
+            document.getElementById('rmNewStatus').value = (item.status === 'testes' ? 'testes' : 'desenvolvimento');
             document.getElementById('rmNewPriority').value = item.priority || 'media';
             document.getElementById('rmNewNextDelivery').checked = !!item.nextDelivery;
 
