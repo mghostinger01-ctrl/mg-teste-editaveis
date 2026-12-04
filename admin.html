@@ -4629,7 +4629,7 @@
                                 <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
                                     <label style="font-size:11px; color:#cbd5e1; font-weight:700; display:flex; align-items:center; gap:6px;">
                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#00dc82" stroke-width="2.2"><rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                                        <span>Mídia do Item (Foto ou Vídeo curto até 20s)</span>
+                                        <span>Mídia acima do produto (Foto ou Vídeo até 20s)</span>
                                     </label>
                                     <span id="adminStoreProdMediaStatus" style="font-size:11px; color:#94a3b8; font-weight:600;">Opcional</span>
                                 </div>
@@ -4637,14 +4637,18 @@
                                 <input type="hidden" id="adminStoreProdMediaType">
                                 <input type="file" id="adminStoreProdMediaFile" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime" onchange="handleAdminStoreMediaUpload(this)" style="display:none;">
                                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:8px;">
-                                    <button type="button" id="btnUploadStoreMedia" onclick="document.getElementById('adminStoreProdMediaFile').click()" style="background:rgba(0,220,130,0.12); border:1px solid rgba(0,220,130,0.35); color:#34d399; padding:7px 12px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
-                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                                        <span>Enviar Foto ou Vídeo (máx 20s)</span>
+                                    <button type="button" id="btnUploadStorePhoto" onclick="triggerAdminStoreMediaPicker('image')" style="background:rgba(0,220,130,0.12); border:1px solid rgba(0,220,130,0.35); color:#34d399; padding:7px 12px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                                        <span>Enviar Foto</span>
                                     </button>
-                                    <button type="button" id="btnClearStoreMedia" onclick="clearAdminStoreMedia()" style="display:none; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.35); color:#f87171; padding:7px 11px; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer;">Remover Mídia</button>
+                                    <button type="button" id="btnUploadStoreMedia" onclick="triggerAdminStoreMediaPicker('video')" style="background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.35); color:#38bdf8; padding:7px 12px; border-radius:8px; font-size:12px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                                        <span>Enviar Vídeo (máx 20s)</span>
+                                    </button>
+                                    <button type="button" id="btnClearStoreMedia" onclick="clearAdminStoreMedia()" style="display:none; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.35); color:#f87171; padding:7px 11px; border-radius:8px; font-size:11.5px; font-weight:700; cursor:pointer;">Remover</button>
                                 </div>
                                 <input type="text" class="cfg-input" id="adminStoreProdMediaUrlInp" oninput="handleAdminStoreMediaUrlInput(this.value)" placeholder="Ou cole URL direta de Foto, GIF ou Vídeo (.mp4/.webm)" style="font-size:11.5px;">
-                                <div id="adminStoreProdMediaPreview" style="display:none; margin-top:10px; width:100%; height:170px; border-radius:10px; overflow:hidden; background:#07090b; border:1px solid rgba(255,255,255,0.1); position:relative;"></div>
+                                <div id="adminStoreProdMediaPreview" style="display:none; margin-top:10px; width:100%; height:180px; border-radius:10px; overflow:hidden; background:#07090b; border:1px solid rgba(255,255,255,0.1); position:relative;"></div>
                             </div>
                             <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-top:4px;">
                                 <label style="display:inline-flex; align-items:center; gap:7px; font-size:12px; color:#cbd5e1; cursor:pointer;">
@@ -13530,6 +13534,37 @@
             });
         }
 
+        function triggerAdminStoreMediaPicker(kind) {
+            const inp = document.getElementById('adminStoreProdMediaFile');
+            if (!inp) return;
+            if (kind === 'image') {
+                inp.accept = 'image/jpeg,image/png,image/webp,image/gif,image/avif';
+            } else if (kind === 'video') {
+                inp.accept = 'video/mp4,video/webm,video/quicktime,video/x-m4v';
+            } else {
+                inp.accept = 'image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,video/quicktime';
+            }
+            inp.click();
+        }
+
+        async function uploadMediaToLocalServer(file, prodSlug) {
+            const fd = new FormData();
+            fd.append('file', file);
+            fd.append('product_id', prodSlug || 'item');
+            const res = await fetch('api/upload_store_media.php', {
+                method: 'POST',
+                body: fd
+            });
+            if (!res.ok) {
+                throw new Error('HTTP ' + res.status);
+            }
+            const json = await res.json();
+            if (!json || json.status !== 'success' || !json.url) {
+                throw new Error((json && json.message) || 'Falha no upload local');
+            }
+            return json.url;
+        }
+
         async function handleAdminStoreMediaUpload(inputEl) {
             const file = inputEl && inputEl.files && inputEl.files[0];
             if (!file) return;
@@ -13544,9 +13579,11 @@
             }
 
             const btn = document.getElementById('btnUploadStoreMedia');
+            const btnPhoto = document.getElementById('btnUploadStorePhoto');
             const origHtml = btn ? btn.innerHTML : '';
             _isUploadingStoreMedia = true;
             if (btn) { btn.disabled = true; btn.style.opacity = '0.65'; }
+            if (btnPhoto) { btnPhoto.disabled = true; btnPhoto.style.opacity = '0.65'; }
 
             try {
                 let durLabel = '';
@@ -13572,7 +13609,7 @@
                 }
 
                 const curId = (document.getElementById('adminStoreProdId')?.value || '').trim() || ('prod_' + Date.now());
-                setStoreMediaStatus('Enviando para nuvem...', '#38bdf8');
+                setStoreMediaStatus('Enviando mídia...', '#38bdf8');
 
                 let finalUrl = '';
                 try {
@@ -13584,10 +13621,23 @@
                     showToast(isVideo ? `✅ Vídeo curto (${durLabel}) enviado com sucesso!` : '✅ Foto enviada com sucesso!');
                     return;
                 } catch(storageErr) {
-                    console.warn('[Store Storage fallback]', storageErr);
+                    console.warn('[Store Storage fallback -> PHP]', storageErr);
                 }
 
-                // Fallback sem bucket Storage criado ainda
+                // Fallback 1: Upload direto para servidor PHP (uploads/store/)
+                try {
+                    finalUrl = await uploadMediaToLocalServer(file, curId);
+                    const urlInp = document.getElementById('adminStoreProdMediaUrlInp');
+                    if (urlInp) urlInp.value = finalUrl;
+                    renderAdminStoreMediaPreview(finalUrl, isVideo ? 'video' : 'image');
+                    setStoreMediaStatus(isVideo ? `Vídeo pronto (${durLabel})` : 'Foto pronta (Servidor)', '#34d399');
+                    showToast(isVideo ? `✅ Vídeo (${durLabel}) enviado para o servidor!` : '✅ Foto enviada para o servidor!');
+                    return;
+                } catch(phpErr) {
+                    console.warn('[Store PHP upload fallback]', phpErr);
+                }
+
+                // Fallback 2: Base64 / Configuracoes
                 if (isImage) {
                     const b64 = await new Promise(res => {
                         if (mime === 'image/gif' && file.size <= 1.8 * 1024 * 1024) {
@@ -13603,8 +13653,8 @@
                     showToast('✅ Foto otimizada e carregada! Clique em "Salvar Item na Store".');
                 } else {
                     if (file.size > 3.5 * 1024 * 1024) {
-                        setStoreMediaStatus('Requer bucket store-media', '#fbbf24');
-                        showToast('⚠️ Rode o SQL do bucket "store-media" no Supabase para vídeos acima de 3,5 MB (ou cole uma URL direta).');
+                        setStoreMediaStatus('Arquivo muito grande', '#fbbf24');
+                        showToast('⚠️ Vídeo acima de 3,5 MB requer servidor PHP ativo ou bucket "store-media" no Supabase.');
                         return;
                     }
                     const dataUrl = await readFileAsDataUrl(file);
@@ -13612,7 +13662,7 @@
                     const savedCfg = await syncPriceToServer(mediaKey, dataUrl);
                     if (!savedCfg) {
                         setStoreMediaStatus('Falha ao salvar vídeo', '#f87171');
-                        showToast('⚠️ Crie o bucket "store-media" via SQL no Supabase para salvar vídeos na nuvem.');
+                        showToast('⚠️ Não foi possível salvar o vídeo na nuvem.');
                         return;
                     }
                     const cfgRef = `cfg:${mediaKey}`;
@@ -13632,6 +13682,10 @@
                     btn.disabled = false;
                     btn.style.opacity = '';
                     btn.innerHTML = origHtml;
+                }
+                if (btnPhoto) {
+                    btnPhoto.disabled = false;
+                    btnPhoto.style.opacity = '';
                 }
             }
         }
@@ -13655,28 +13709,32 @@
                 const mediaType = inferStoreMediaType(rawMedia, p.mediaType);
                 const resolvedSrc = rawMedia ? resolveStoreMediaSrc(rawMedia) : '';
                 const mediaHtml = rawMedia
-                    ? `<div style="width:100%; height:146px; border-radius:10px; overflow:hidden; background:#07090b; border:1px solid rgba(255,255,255,0.08); margin-bottom:10px; position:relative;">
+                    ? `<div style="width:100%; height:164px; overflow:hidden; background:#07090b; border-bottom:1px solid rgba(255,255,255,0.08); position:relative;">
                         ${mediaType === 'video'
-                            ? `<video data-store-media-key="${escapeStoreAdmin(rawMedia)}" src="${escapeStoreAdmin(resolvedSrc)}" autoplay muted loop playsinline preload="auto" onloadeddata="this.muted=true;this.play().catch(()=>{})" style="width:100%; height:100%; object-fit:cover; display:block;"></video><span style="position:absolute; top:7px; left:7px; background:rgba(0,0,0,0.72); color:#34d399; border:1px solid rgba(52,211,153,0.4); font-size:9.5px; font-weight:800; padding:2px 7px; border-radius:99px; pointer-events:none;">VÍDEO</span>`
-                            : `<img data-store-media-key="${escapeStoreAdmin(rawMedia)}" src="${escapeStoreAdmin(resolvedSrc)}" alt="${escapeStoreAdmin(p.title)}" style="width:100%; height:100%; object-fit:cover; display:block;">`
+                            ? `<video data-store-media-key="${escapeStoreAdmin(rawMedia)}" src="${escapeStoreAdmin(resolvedSrc)}" autoplay muted loop playsinline preload="auto" onloadeddata="this.muted=true;this.play().catch(()=>{})" style="width:100%; height:100%; object-fit:cover; display:block;"></video><span style="position:absolute; top:9px; left:9px; background:rgba(0,0,0,0.75); color:#34d399; border:1px solid rgba(52,211,153,0.4); font-size:9.5px; font-weight:800; padding:2px 8px; border-radius:99px; pointer-events:none;">▶ VÍDEO</span>`
+                            : `<img data-store-media-key="${escapeStoreAdmin(rawMedia)}" src="${escapeStoreAdmin(resolvedSrc)}" alt="${escapeStoreAdmin(p.title)}" style="width:100%; height:100%; object-fit:cover; display:block;"><span style="position:absolute; top:9px; left:9px; background:rgba(0,0,0,0.75); color:#38bdf8; border:1px solid rgba(56,189,248,0.4); font-size:9.5px; font-weight:800; padding:2px 8px; border-radius:99px; pointer-events:none;">📷 FOTO</span>`
                         }
                     </div>`
-                    : '';
+                    : `<button type="button" onclick="editAdminStoreProduct('${escapeStoreAdmin(p.id)}')" style="width:100%; height:90px; background:rgba(255,255,255,0.02); border:none; border-bottom:1px dashed rgba(255,255,255,0.1); color:#64748b; font-size:11.5px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:6px;">
+                        <span>+ Adicionar Foto ou Vídeo</span>
+                    </button>`;
                 return `
-                    <div style="background:#121417; border:1px solid #24292e; border-radius:12px; padding:14px; display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
-                        <div>
-                            ${mediaHtml}
-                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-                                <span style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">${escapeStoreAdmin(p.categoryLabel || p.category)}</span>
-                                ${visBadge}
+                    <div style="background:#121417; border:1px solid #24292e; border-radius:14px; overflow:hidden; display:flex; flex-direction:column; justify-content:space-between;">
+                        ${mediaHtml}
+                        <div style="padding:14px; display:flex; flex-direction:column; justify-content:space-between; gap:10px; flex:1;">
+                            <div>
+                                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                                    <span style="font-size:10px; font-weight:800; color:#64748b; text-transform:uppercase;">${escapeStoreAdmin(p.categoryLabel || p.category)}</span>
+                                    ${visBadge}
+                                </div>
+                                <div style="font-size:14.5px; font-weight:800; color:#fff;">${escapeStoreAdmin(p.title)}</div>
+                                <div style="font-size:17px; font-weight:800; color:#00dc82; margin:4px 0;">R$ ${pr}</div>
+                                <div style="font-size:12px; color:#94a3b8; line-height:1.45;">${escapeStoreAdmin(p.description || '')}</div>
                             </div>
-                            <div style="font-size:14.5px; font-weight:800; color:#fff;">${escapeStoreAdmin(p.title)}</div>
-                            <div style="font-size:17px; font-weight:800; color:#00dc82; margin:4px 0;">R$ ${pr}</div>
-                            <div style="font-size:12px; color:#94a3b8; line-height:1.45;">${escapeStoreAdmin(p.description || '')}</div>
-                        </div>
-                        <div style="display:flex; gap:8px; border-top:1px solid #1f2429; padding-top:10px;">
-                            <button type="button" class="btn-act edit-btn" onclick="editAdminStoreProduct('${escapeStoreAdmin(p.id)}')" style="flex:1; padding:6px 10px; font-size:11.5px;">Editar</button>
-                            <button type="button" class="btn-act block" onclick="deleteAdminStoreProduct('${escapeStoreAdmin(p.id)}')" style="padding:6px 10px; font-size:11.5px;">Excluir</button>
+                            <div style="display:flex; gap:8px; border-top:1px solid #1f2429; padding-top:10px;">
+                                <button type="button" class="btn-act edit-btn" onclick="editAdminStoreProduct('${escapeStoreAdmin(p.id)}')" style="flex:1; padding:6px 10px; font-size:11.5px;">Editar</button>
+                                <button type="button" class="btn-act block" onclick="deleteAdminStoreProduct('${escapeStoreAdmin(p.id)}')" style="padding:6px 10px; font-size:11.5px;">Excluir</button>
+                            </div>
                         </div>
                     </div>
                 `;

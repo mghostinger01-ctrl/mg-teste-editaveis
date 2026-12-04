@@ -273,11 +273,10 @@
             background: var(--bg-card);
             border: 1px solid var(--border-color);
             border-radius: 18px;
-            padding: 22px;
+            padding: 0;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            gap: 18px;
             transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
             position: relative;
             overflow: hidden;
@@ -291,12 +290,24 @@
         .product-card.is-soon-card {
             opacity: 0.94;
         }
+        .product-body {
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 18px;
+            flex: 1;
+        }
+        .product-card.has-media .product-body {
+            padding-top: 16px;
+        }
 
         .product-top {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 10px;
+            margin-bottom: 14px;
         }
         .product-icon {
             width: 46px;
@@ -318,13 +329,19 @@
         }
         .product-media-box {
             width: 100%;
-            height: 196px;
-            border-radius: 12px;
+            height: 220px;
             overflow: hidden;
             background: #07090b;
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
             position: relative;
-            margin-bottom: 14px;
+            cursor: pointer;
+        }
+        .product-media-box::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(7, 9, 11, 0.18) 0%, rgba(7, 9, 11, 0) 45%, rgba(7, 9, 11, 0.62) 100%);
+            pointer-events: none;
         }
         .product-media-box img,
         .product-media-box video {
@@ -332,29 +349,126 @@
             height: 100%;
             object-fit: cover;
             display: block;
+            transition: transform 0.35s ease;
+        }
+        .product-card:hover .product-media-box img,
+        .product-card:hover .product-media-box video {
+            transform: scale(1.03);
         }
         .product-media-box .product-badge {
             position: absolute;
-            top: 10px;
-            right: 10px;
+            top: 12px;
+            right: 12px;
+            z-index: 2;
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
         }
         .product-media-tag {
             position: absolute;
-            top: 10px;
-            left: 10px;
+            top: 12px;
+            left: 12px;
+            z-index: 2;
             font-size: 9.5px;
             font-weight: 800;
             letter-spacing: 0.4px;
             text-transform: uppercase;
             padding: 3px 9px;
             border-radius: 999px;
-            background: rgba(7, 9, 11, 0.78);
-            border: 1px solid rgba(0, 220, 130, 0.38);
+            background: rgba(7, 9, 11, 0.8);
+            border: 1px solid rgba(0, 220, 130, 0.4);
             color: var(--primary);
             pointer-events: none;
+            backdrop-filter: blur(6px);
+        }
+        .product-media-actions {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .product-media-btn {
+            height: 28px;
+            padding: 0 9px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(7, 9, 11, 0.78);
+            color: #e2e8f0;
+            font-size: 10.5px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            backdrop-filter: blur(6px);
+            transition: all 0.15s;
+        }
+        .product-media-btn:hover {
+            border-color: var(--primary);
+            color: #fff;
+            background: rgba(7, 9, 11, 0.94);
+        }
+        .store-media-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 10000;
+            background: rgba(3, 5, 7, 0.88);
+            backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .store-media-modal.open {
+            display: flex;
+        }
+        .store-media-modal-inner {
+            position: relative;
+            width: 100%;
+            max-width: 860px;
+            background: #101418;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+        }
+        .store-media-modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #fff;
+        }
+        .store-media-modal-close {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.05);
+            color: #cbd5e1;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .store-media-modal-body {
+            background: #050709;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            max-height: 75vh;
+        }
+        .store-media-modal-body img,
+        .store-media-modal-body video {
+            width: 100%;
+            max-height: 75vh;
+            object-fit: contain;
+            display: block;
         }
         .product-badge {
             font-size: 10px;
@@ -382,7 +496,7 @@
             letter-spacing: 0.6px;
             color: var(--text-muted);
             text-transform: uppercase;
-            margin-top: 14px;
+            margin-top: 0;
             margin-bottom: 4px;
         }
         .product-title {
@@ -566,6 +680,16 @@
     </main>
 
     <div id="toastContainer"></div>
+
+    <div class="store-media-modal" id="storeMediaModal" onclick="if(event.target===this) closeStoreMediaModal();">
+        <div class="store-media-modal-inner">
+            <div class="store-media-modal-head">
+                <span id="storeMediaModalTitle">Visualização do Item</span>
+                <button type="button" class="store-media-modal-close" onclick="closeStoreMediaModal()" aria-label="Fechar">✕</button>
+            </div>
+            <div class="store-media-modal-body" id="storeMediaModalBody"></div>
+        </div>
+    </div>
 
     <script>
         const DEFAULT_STORE_CONFIG = {
@@ -808,17 +932,25 @@
                 const resolvedSrc = rawMedia ? resolveMediaSrc(rawMedia) : '';
 
                 const headerMediaHtml = rawMedia
-                    ? `<div class="product-media-box">
+                    ? `<div class="product-media-box" onclick="openStoreMediaModal(this)">
                            ${mediaType === 'video'
-                               ? `<video data-store-media-key="${escapeHtml(rawMedia)}" src="${escapeHtml(resolvedSrc)}" autoplay muted loop playsinline preload="auto" onloadeddata="this.muted=true;this.play().catch(()=>{})"></video><span class="product-media-tag">Vídeo</span>`
-                               : `<img data-store-media-key="${escapeHtml(rawMedia)}" src="${escapeHtml(resolvedSrc)}" alt="${escapeHtml(prod.title)}">`
+                               ? `<video data-store-media-key="${escapeHtml(rawMedia)}" data-store-title="${escapeHtml(prod.title)}" src="${escapeHtml(resolvedSrc)}" autoplay muted loop playsinline preload="auto" onloadeddata="this.muted=true;this.play().catch(()=>{})"></video><span class="product-media-tag">▶ Vídeo</span>`
+                               : `<img data-store-media-key="${escapeHtml(rawMedia)}" data-store-title="${escapeHtml(prod.title)}" src="${escapeHtml(resolvedSrc)}" alt="${escapeHtml(prod.title)}"><span class="product-media-tag">📷 Foto</span>`
                            }
                            <span class="product-badge ${badgeCls}">${escapeHtml(badgeLbl)}</span>
+                           <div class="product-media-actions">
+                               ${mediaType === 'video' ? `<button type="button" class="product-media-btn" onclick="toggleStoreVideoMute(this, event)">🔇 Som</button>` : ''}
+                               <button type="button" class="product-media-btn" onclick="event.stopPropagation(); openStoreMediaModal(this.closest('.product-media-box'))">⤢ Ampliar</button>
+                           </div>
                        </div>`
-                    : `<div class="product-top">
+                    : '';
+
+                const topFallbackHtml = !rawMedia
+                    ? `<div class="product-top">
                            <div class="product-icon">${getCategoryIconSvg(prod.category)}</div>
                            <span class="product-badge ${badgeCls}">${escapeHtml(badgeLbl)}</span>
-                       </div>`;
+                       </div>`
+                    : '';
 
                 const wppHref = !isSoon ? buildProductWhatsappUrl(prod) : '';
 
@@ -833,23 +965,26 @@
                        </a>`;
 
                 return `
-                    <article class="product-card ${isSoon ? 'is-soon-card' : ''}" data-product-id="${escapeHtml(prod.id)}">
-                        <div>
-                            ${headerMediaHtml}
-                            <div class="product-cat">${escapeHtml(prod.categoryLabel || 'DOCUMENTO FÍSICO')}</div>
-                            <h2 class="product-title">${escapeHtml(prod.title)}</h2>
-                            <p class="product-desc">${escapeHtml(prod.description || '')}</p>
-                            ${specsHtml}
-                        </div>
-                        <div class="product-footer">
-                            <div class="product-price-row">
-                                <div>
-                                    <span class="product-price-lbl">Valor</span>
-                                    <div class="product-price-val"><span>R$</span>${formatMoney(prod.price)}</div>
-                                </div>
-                                <span class="product-prazo">${escapeHtml(prod.prazo || 'Envio Nacional')}</span>
+                    <article class="product-card ${isSoon ? 'is-soon-card' : ''} ${rawMedia ? 'has-media' : ''}" data-product-id="${escapeHtml(prod.id)}">
+                        ${headerMediaHtml}
+                        <div class="product-body">
+                            <div>
+                                ${topFallbackHtml}
+                                <div class="product-cat">${escapeHtml(prod.categoryLabel || 'DOCUMENTO FÍSICO')}</div>
+                                <h2 class="product-title">${escapeHtml(prod.title)}</h2>
+                                <p class="product-desc">${escapeHtml(prod.description || '')}</p>
+                                ${specsHtml}
                             </div>
-                            ${actionBtn}
+                            <div class="product-footer">
+                                <div class="product-price-row">
+                                    <div>
+                                        <span class="product-price-lbl">Valor</span>
+                                        <div class="product-price-val"><span>R$</span>${formatMoney(prod.price)}</div>
+                                    </div>
+                                    <span class="product-prazo">${escapeHtml(prod.prazo || 'Envio Nacional')}</span>
+                                </div>
+                                ${actionBtn}
+                            </div>
                         </div>
                     </article>
                 `;
@@ -861,6 +996,42 @@
                 v.loop = true;
                 v.play().catch(() => {});
             });
+        }
+
+        function toggleStoreVideoMute(btn, ev) {
+            if (ev) ev.stopPropagation();
+            const box = btn && btn.closest('.product-media-box');
+            const vid = box && box.querySelector('video');
+            if (!vid) return;
+            vid.muted = !vid.muted;
+            if (!vid.paused) vid.play().catch(() => {});
+            btn.textContent = vid.muted ? '🔇 Som' : '🔊 Ativo';
+        }
+
+        function openStoreMediaModal(boxEl) {
+            if (!boxEl) return;
+            const mediaEl = boxEl.querySelector('video, img');
+            if (!mediaEl) return;
+            const src = mediaEl.currentSrc || mediaEl.src || '';
+            if (!src) return;
+            const isVid = mediaEl.tagName === 'VIDEO';
+            const title = mediaEl.getAttribute('data-store-title') || mediaEl.getAttribute('alt') || 'Visualização do Item';
+            const modal = document.getElementById('storeMediaModal');
+            const titleEl = document.getElementById('storeMediaModalTitle');
+            const bodyEl = document.getElementById('storeMediaModalBody');
+            if (!modal || !bodyEl) return;
+            if (titleEl) titleEl.textContent = title;
+            bodyEl.innerHTML = isVid
+                ? `<video src="${escapeHtml(src)}" controls autoplay playsinline loop style="width:100%;max-height:75vh;"></video>`
+                : `<img src="${escapeHtml(src)}" alt="${escapeHtml(title)}">`;
+            modal.classList.add('open');
+        }
+
+        function closeStoreMediaModal() {
+            const modal = document.getElementById('storeMediaModal');
+            const bodyEl = document.getElementById('storeMediaModalBody');
+            if (modal) modal.classList.remove('open');
+            if (bodyEl) bodyEl.innerHTML = '';
         }
 
         function applyStoreConfigObject(cfg) {
