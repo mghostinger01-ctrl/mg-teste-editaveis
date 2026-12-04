@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-client.js"></script>
+    <script src="js/security-guard.js"></script>
+    <script src="js/auth-guard.js"></script>
+    <script src="js/doc-isolation-guard.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DUTs / ATPV-e Emitidos | MG Editáveis</title>
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <script src="saldo-sync.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-page: #121414;
+            --bg-header: #141716;
+            --bg-card: #191c1d;
+            --bg-card-hover: #1e2223;
+            --bg-input: #141617;
+            --border-color: #242829;
+            --primary: #00dc82;
+            --accent: #f97316;
+            --text-primary: #ffffff;
+            --text-secondary: #94a3b8;
+            --font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background-color: var(--bg-page);
+            color: var(--text-primary);
+            font-family: var(--font);
+            min-height: 100vh;
+            padding-top: 82px;
+        }
+        .header {
+            height: 62px;
+            background: var(--bg-header);
+            border-bottom: 1px solid var(--border-color);
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            z-index: 1000;
+        }
+        .header-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            height: 100%;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            color: #fff;
+            font-weight: 800;
+            font-size: 17px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px 24px 60px;
+        }
+        .page-top {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .page-title h1 { font-size: 24px; font-weight: 800; margin-bottom: 4px; }
+        .page-title p { color: var(--text-secondary); font-size: 13.5px; }
+        .btn-new {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--accent);
+            color: #fff;
+            padding: 11px 18px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 13.5px;
+            text-decoration: none;
+            box-shadow: 0 4px 16px rgba(249, 115, 22, 0.35);
+        }
+        .search-bar {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: #fff;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-family: inherit;
+            margin-bottom: 20px;
+            outline: none;
+        }
+        .search-bar:focus { border-color: var(--accent); }
+        .docs-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 16px;
+        }
+        .doc-item {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .doc-item:hover { background: var(--bg-card-hover); border-color: rgba(249, 115, 22, 0.45); }
+        .doc-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .doc-placa {
+            font-family: var(--font-mono);
+            font-size: 16px;
+            font-weight: 700;
+            color: #fb923c;
+        }
+        .doc-date { font-size: 11.5px; color: var(--text-secondary); }
+        .doc-meta { font-size: 13px; color: #e2e8f0; line-height: 1.5; }
+        .doc-meta span { color: var(--text-secondary); font-size: 12px; }
+        .doc-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: auto;
+            padding-top: 8px;
+            border-top: 1px solid #242829;
+        }
+        .btn-sm {
+            flex: 1;
+            text-align: center;
+            padding: 9px 12px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            border: 1px solid transparent;
+        }
+        .btn-edit { background: rgba(249, 115, 22, 0.14); color: #fb923c; border-color: rgba(249, 115, 22, 0.35); }
+        .btn-del { background: rgba(239, 68, 68, 0.12); color: #f87171; border-color: rgba(239, 68, 68, 0.3); max-width: 90px; }
+        .empty-state {
+            background: var(--bg-card);
+            border: 1px dashed var(--border-color);
+            border-radius: 16px;
+            padding: 48px 24px;
+            text-align: center;
+            color: var(--text-secondary);
+        }
+        .empty-state h3 { color: #fff; margin-bottom: 8px; font-size: 18px; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-inner">
+            <a href="editaveis.html" class="brand">
+                <div style="width:32px; height:32px; background:#00dc82; border-radius:9px; display:flex; align-items:center; justify-content:center;">
+                    <img src="logo-icone.png" alt="MG" style="width:20px; height:20px; object-fit:contain;">
+                </div>
+                <span>MG Editáveis</span>
+            </a>
+            <div style="display:flex; align-items:center; gap:12px;">
+                <a href="recargas.html" style="background:#141f1a; border:1px solid #1a3f2b; color:#00dc82; font-weight:700; font-size:12px; padding:6px 12px; border-radius:20px; text-decoration:none;">
+                    <span id="userSaldoBadge">Saldo R$ 0,00</span>
+                </a>
+                <a href="editaveis.html" style="color:#cbd5e1; text-decoration:none; font-size:13px; font-weight:700; padding:7px 14px; border:1px solid #2b3033; border-radius:8px;">← Catálogo</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="page-top">
+            <div class="page-title">
+                <h1>DUTs / ATPV-e Recentes</h1>
+                <p>Gerencie, edite ou emita uma nova Autorização para Transferência de Propriedade de Veículo.</p>
+            </div>
+            <a href="criar-dut.html" class="btn-new">+ Emitir Novo DUT / ATPV-e</a>
+        </div>
+
+        <input type="text" id="searchInput" class="search-bar" placeholder="Buscar por placa, RENAVAM, comprador ou vendedor..." oninput="renderList()">
+        <div id="docsContainer"></div>
+    </main>
+
+    <script>
+        function getUserEmail() {
+            try {
+                const u = JSON.parse((localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user')) || '{}');
+                return (u.email || 'cliente').toLowerCase().trim();
+            } catch (e) { return 'cliente'; }
+        }
+
+        function refreshSaldo() {
+            try {
+                const u = JSON.parse((localStorage.getItem('happynation_user') || sessionStorage.getItem('happynation_user')) || '{}');
+                const saldo = window.MGSaldo ? window.MGSaldo.get() : (parseFloat(u.saldo) || 0);
+                const el = document.getElementById('userSaldoBadge');
+                if (el) el.textContent = `Saldo R$ ${saldo.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+            } catch (e) {}
+        }
+
+        function getList() {
+            const key = 'happynation_duts_' + getUserEmail();
+            try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { return []; }
+        }
+
+        function deleteItem(id) {
+            if (!confirm('Deseja remover este DUT do seu histórico recente?')) return;
+            const key = 'happynation_duts_' + getUserEmail();
+            const next = getList().filter(x => x.id !== id);
+            localStorage.setItem(key, JSON.stringify(next));
+            renderList();
+        }
+
+        function renderList() {
+            const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+            const list = getList().filter(item => {
+                if (!q) return true;
+                const hay = [item.placa, item.renavam, item.comp_nome, item.vend_nome, item.num_atpve].join(' ').toLowerCase();
+                return hay.includes(q);
+            });
+            const container = document.getElementById('docsContainer');
+            if (!list.length) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <h3>Nenhum DUT / ATPV-e emitido ainda</h3>
+                        <p style="margin-bottom:18px;">Clique no botão abaixo para preencher e emitir seu primeiro DUT.</p>
+                        <a href="criar-dut.html" class="btn-new">+ Emitir Novo DUT / ATPV-e</a>
+                    </div>
+                `;
+                return;
+            }
+            container.innerHTML = '<div class="docs-grid">' + list.map(item => {
+                const dt = item.updated_at ? new Date(item.updated_at).toLocaleString('pt-BR') : '--';
+                return `
+                    <div class="doc-item">
+                        <div class="doc-head">
+                            <div>
+                                <div class="doc-placa">${item.placa || 'SEM PLACA'}</div>
+                                <div style="font-size:12px; color:#94a3b8; margin-top:2px;">${item.marca_modelo || 'Veículo'}</div>
+                            </div>
+                            <span class="doc-date">${dt}</span>
+                        </div>
+                        <div class="doc-meta">
+                            <div><span>RENAVAM:</span> ${item.renavam || '--'}</div>
+                            <div><span>Vendedor:</span> ${item.vend_nome || '--'}</div>
+                            <div><span>Comprador:</span> ${item.comp_nome || '--'}</div>
+                            <div><span>Valor:</span> R$ ${item.valor_venda || '--'}</div>
+                        </div>
+                        <div class="doc-actions">
+                            <a href="criar-dut.html?id=${encodeURIComponent(item.id || item.placa || '')}" class="btn-sm btn-edit">Editar / Reemitir</a>
+                            <button type="button" class="btn-sm btn-del" onclick="deleteItem('${String(item.id || '').replace(/'/g, '')}')">Excluir</button>
+                        </div>
+                    </div>
+                `;
+            }).join('') + '</div>';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            refreshSaldo();
+            renderList();
+            window.addEventListener('mg_saldo_updated', refreshSaldo);
+        });
+    </script>
+</body>
+</html>
