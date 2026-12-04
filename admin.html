@@ -13350,11 +13350,32 @@
             return 'image';
         }
 
+        window._storeBlobCache = window._storeBlobCache || {};
+        function toPlayableStoreUrl(rawVal) {
+            const s = String(rawVal || '').trim();
+            if (!s) return '';
+            if (!s.startsWith('data:video/')) return s;
+            if (window._storeBlobCache[s]) return window._storeBlobCache[s];
+            try {
+                const commaIdx = s.indexOf(',');
+                if (commaIdx === -1) return s;
+                const meta = s.slice(5, commaIdx);
+                const mime = meta.split(';')[0] || 'video/mp4';
+                const b64 = s.slice(commaIdx + 1);
+                const binStr = atob(b64);
+                const bytes = new Uint8Array(binStr.length);
+                for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+                const blobUrl = URL.createObjectURL(new Blob([bytes], { type: mime }));
+                window._storeBlobCache[s] = blobUrl;
+                return blobUrl;
+            } catch(e) { return s; }
+        }
+
         function resolveStoreMediaSrc(mediaUrl, onResolved) {
             const raw = String(mediaUrl || '').trim();
             if (!raw) return '';
-            if (!raw.startsWith('cfg:')) return raw;
-            if (window._storeMediaCache[raw]) return window._storeMediaCache[raw];
+            if (!raw.startsWith('cfg:')) return toPlayableStoreUrl(raw);
+            if (window._storeMediaCache[raw]) return toPlayableStoreUrl(window._storeMediaCache[raw]);
             const cfgKey = raw.slice(4);
             (async () => {
                 try {
@@ -13373,10 +13394,19 @@
                     }
                     if (val) {
                         window._storeMediaCache[raw] = val;
-                        if (typeof onResolved === 'function') onResolved(val);
+                        const playable = toPlayableStoreUrl(val);
+                        if (typeof onResolved === 'function') onResolved(playable);
                         document.querySelectorAll(`[data-store-media-key="${CSS.escape(raw)}"]`).forEach(el => {
-                            if (el.src !== val) el.src = val;
-                            if (el.tagName === 'VIDEO') { el.muted = true; el.play().catch(() => {}); }
+                            if (el.getAttribute('data-resolved-src') !== playable) {
+                                el.setAttribute('data-resolved-src', playable);
+                                el.src = playable;
+                            }
+                            if (el.tagName === 'VIDEO') {
+                                el.muted = true;
+                                el.playsInline = true;
+                                el.loop = true;
+                                el.play().catch(() => {});
+                            }
                         });
                     }
                 } catch(e) {}
@@ -13388,9 +13418,16 @@
             if (!container) return;
             container.querySelectorAll('video').forEach(v => {
                 v.muted = true;
+                v.defaultMuted = true;
                 v.playsInline = true;
                 v.loop = true;
-                v.play().catch(() => {});
+                if (!v.dataset.boundLoop) {
+                    v.dataset.boundLoop = '1';
+                    v.addEventListener('ended', () => {
+                        try { v.currentTime = 0; v.play().catch(() => {}); } catch(e) {}
+                    });
+                }
+                if (v.getAttribute('src')) v.play().catch(() => {});
             });
         }
 
